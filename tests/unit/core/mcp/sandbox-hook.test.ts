@@ -401,7 +401,7 @@ test("the hook's command tells a save it leaves the sandbox running where given 
   });
 });
 
-test("a save that fails leaves the server running, and the hook fails with why", async () => {
+test("a save that fails leaves the server running, and the hook fails with why, which the server's log says too", async () => {
   await withHookDir(async (dir) => {
     const { calls, handlers } = recording();
     const stop = await serveSandboxHook(dir, {
@@ -410,13 +410,33 @@ test("a save that fails leaves the server running, and the hook fails with why",
         throw new Error("storage is gone");
       },
     });
+    const said: string[] = [];
+    const stderr = spyOn(process.stderr, "write").mockImplementation(
+      (chunk) => {
+        said.push(String(chunk));
+        return true;
+      },
+    );
     try {
       await expect(runSandboxHook(dir, "save")).rejects.toThrow(
         `the bayma server of ${dir} could not save: storage is gone`,
       );
       expect(sandboxSaved()).toBe(false);
       expect(calls).toEqual([]);
+      // As is a restore refused, and a request the server cannot take.
+      await expect(runSandboxHook(dir, "restore")).rejects.toThrow(
+        "the server was not saved, to be restored",
+      );
+      expect(await ask(dir, "checkpoint\n")).toBe(
+        "the sandbox hook's mode must be save, restore, resume, stop, not checkpoint\n",
+      );
+      expect(said).toEqual([
+        "bayma: the sandbox hook's save failed: storage is gone\n",
+        "bayma: the sandbox hook's restore failed: the server was not saved, to be restored\n",
+        "bayma: the sandbox hook's request failed: the sandbox hook's mode must be save, restore, resume, stop, not checkpoint\n",
+      ]);
     } finally {
+      stderr.mockRestore();
       await stop();
     }
   });

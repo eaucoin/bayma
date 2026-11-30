@@ -24,6 +24,7 @@ import { histogram, inSpan, report } from "../telemetry/record.ts";
 import {
   MAX_STOP_REASON_BYTES,
   parseSandboxHookRequest,
+  SANDBOX_HOOK_MODES,
   sandboxHookSocket,
   type SandboxHookRequest,
 } from "./sandbox-hook-client.ts";
@@ -159,6 +160,14 @@ async function timed<T>(
       "bayma.sandbox.outcome": outcome,
     });
   }
+}
+
+/** The mode a request's line names, as the server's log says it: "request" where it names none it knows. */
+function modeOf(line: string): string {
+  const mode = line.split(" ", 1)[0];
+  return (SANDBOX_HOOK_MODES as readonly string[]).includes(mode ?? "")
+    ? mode!
+    : "request";
 }
 
 /**
@@ -378,6 +387,7 @@ export async function serveSandboxHook(
       if ((end === -1 ? request.length : end + 1) > MAX_REQUEST_BYTES) {
         socket.removeAllListeners("data");
         sendsNothing.clear();
+        report("bayma: the sandbox hook's request was refused: it is too long");
         socket.end("the sandbox hook's request is too long\n");
         return;
       }
@@ -385,12 +395,18 @@ export async function serveSandboxHook(
       socket.removeAllListeners("data");
       // What the mode takes may take longer than a request may.
       sendsNothing.clear();
-      queue(() =>
-        handle(parseSandboxHookRequest(request.subarray(0, end).toString())),
-      ).then(
+      const line = request.subarray(0, end).toString();
+      queue(() => handle(parseSandboxHookRequest(line))).then(
         (answer) =>
           socket.end(answer === undefined ? "ok\n" : `ok ${answer}\n`),
-        (error: unknown) => socket.end(`${failureMessage(error)}\n`),
+        (error: unknown) => {
+          // Said in the server's log too: a host may keep nothing of what
+          // its hook was answered, as runsc keeps nothing of a hook's
+          // output once it fails.
+          const why = failureMessage(error);
+          report(`bayma: the sandbox hook's ${modeOf(line)} failed: ${why}`);
+          socket.end(`${why}\n`);
+        },
       );
     });
     socket.on("error", () => socket.destroy());
