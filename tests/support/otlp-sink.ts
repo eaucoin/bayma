@@ -115,6 +115,8 @@ export class OtlpSink {
   readonly paths: string[] = [];
   /** Every request's Authorization header, or null for none, in order. */
   readonly authorizations: (string | null)[] = [];
+  /** Paths answered 400 Bad Request, which no SDK sends again, unkept. */
+  readonly refused = new Set<string>();
   private readonly server: ReturnType<typeof Bun.serve>;
   private readonly scheme: "http" | "https";
 
@@ -128,6 +130,7 @@ export class OtlpSink {
         const path = new URL(request.url).pathname;
         this.paths.push(path);
         this.authorizations.push(request.headers.get("authorization"));
+        if (this.refused.has(path)) return Response.json({}, { status: 400 });
         this.receive((await request.json()) as Payload);
         return Response.json({});
       },

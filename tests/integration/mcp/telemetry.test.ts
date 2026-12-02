@@ -349,6 +349,79 @@ test(
   TEST_TIMEOUT_MS,
 );
 
+test(
+  "a server sends metrics only as a reading has changed since it last sent them, or as its sandbox is restored, perhaps for another host; one it failed to send it sends again",
+  async () => {
+    const own = new OtlpSink();
+    const server = await launchMcpHttpServer({
+      env: exporting({
+        OTEL_EXPORTER_OTLP_ENDPOINT: own.url,
+        OTEL_METRIC_EXPORT_INTERVAL: "100",
+      }),
+    });
+    const ok = { status: 0, stderr: "" };
+    /** How many exports of metrics the sink has been sent, kept or not. */
+    const sent = () =>
+      own.paths.filter((path) => path === "/v1/metrics").length;
+    /** Whether `until` holds within 5 s. */
+    const within = async (until: () => boolean): Promise<boolean> => {
+      for (const deadline = Date.now() + 5_000; Date.now() < deadline;)
+        if (until()) return true;
+        else await sleep(20);
+      return until();
+    };
+    /** A save that leaves the sandbox running, and its resume, timed as metrics. */
+    const liveSave = async () => {
+      await runSandboxHook(server.stateDir, "save", { leavesRunning: true });
+      expect(await runSandboxHookCommand(server.stateDir, "resume")).toEqual(
+        ok,
+      );
+    };
+    /** How many exports the sink has kept carry a reading of the resumes. */
+    const resumes = () =>
+      own.metrics.filter(
+        (metric) =>
+          metric.name === "bayma.sandbox.resume.duration" &&
+          metric.points.length > 0,
+      ).length;
+    try {
+      await liveSave();
+      expect(await within(() => resumes() > 0)).toBe(true);
+      // Idle, through ten intervals: nothing has changed, nothing is sent.
+      const idle = sent();
+      await sleep(1_000);
+      expect(sent()).toBe(idle);
+
+      // Refused, what changed is sent again every interval until it is kept.
+      own.refused.add("/v1/metrics");
+      const kept = resumes();
+      await liveSave();
+      expect(await within(() => sent() >= idle + 3)).toBe(true);
+      own.refused.clear();
+      expect(await within(() => resumes() > kept)).toBe(true);
+      const after = sent();
+      await sleep(1_000);
+      expect(sent()).toBe(after);
+
+      // Restored, the next is sent though nothing has changed, then no more.
+      expect(await runSandboxHookCommand(server.stateDir, "save")).toEqual(ok);
+      const saved = sent();
+      expect(await runSandboxHookCommand(server.stateDir, "restore")).toEqual(
+        ok,
+      );
+      expect(await within(() => sent() > saved)).toBe(true);
+      await sleep(300);
+      const restored = sent();
+      await sleep(1_000);
+      expect(sent()).toBe(restored);
+    } finally {
+      await server.close();
+      own.stop();
+    }
+  },
+  TEST_TIMEOUT_MS,
+);
+
 /** The first span `spans` finds named `name`, once it does. */
 async function waitForSpan(
   spans: (name: string) => ReceivedSpan[],

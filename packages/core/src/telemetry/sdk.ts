@@ -7,6 +7,7 @@ import { logs } from "@opentelemetry/api-logs";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import {
   CompositePropagator,
+  ExportResultCode,
   getNumberFromEnv,
   getStringFromEnv,
   W3CBaggagePropagator,
@@ -31,8 +32,12 @@ import {
   LoggerProvider,
 } from "@opentelemetry/sdk-logs";
 import {
+  AggregationTemporality,
+  DataPointType,
   MeterProvider,
   PeriodicExportingMetricReader,
+  type PushMetricExporter,
+  type ResourceMetrics,
 } from "@opentelemetry/sdk-metrics";
 import {
   BasicTracerProvider,
@@ -49,7 +54,8 @@ import type { Sdk } from "./index.ts";
 // processor and reader its own settings, from OpenTelemetry's environment
 // variables; see config.ts. Only the exporters' HTTP agents are bayma's own,
 // made as the SDK would make them, so that a restored sandbox can end the
-// connections they keep (exportAgents).
+// connections they keep (exportAgents), and what the metrics reader exports
+// through, which sends only what changed (changesOnly).
 
 /** The bearer an export carries: the token a file holds, as last read. */
 interface Bearer {
@@ -168,6 +174,75 @@ function exportAgents(): Agents {
 }
 
 /**
+ * What `metrics` read: each metric's data points, their attributes and
+ * values but not when they were read, or undefined where one carries a delta,
+ * which is new however much it equals the last.
+ */
+function readingsOf(metrics: ResourceMetrics): string | undefined {
+  const read: unknown[] = [];
+  for (const { scope, metrics: scoped } of metrics.scopeMetrics)
+    for (const metric of scoped) {
+      if (
+        metric.dataPointType !== DataPointType.GAUGE &&
+        metric.aggregationTemporality === AggregationTemporality.DELTA &&
+        metric.dataPoints.length > 0
+      )
+        return undefined;
+      read.push([
+        scope.name,
+        scope.version,
+        metric.descriptor.name,
+        metric.dataPoints.map(({ attributes, value }) => [attributes, value]),
+      ]);
+    }
+  return JSON.stringify(read);
+}
+
+/** A metrics exporter that sends only what changed since it last sent. */
+interface ChangesExporter extends PushMetricExporter {
+  /** Has the next export sent, changed or not, as to a host never sent to. */
+  forget: () => void;
+}
+
+/**
+ * `exporter`, sending an export only where what it read differs from what
+ * the last export sent read, so that a server with nothing to tell, as one in
+ * an idle sandbox, sends nothing every interval, each export dirtying memory
+ * the sandbox's next save writes. An export that fails is not counted as
+ * sent: the next is sent, changed or not.
+ */
+function changesOnly(exporter: PushMetricExporter): ChangesExporter {
+  let sent: string | undefined;
+  return {
+    export: (metrics, done) => {
+      const readings = readingsOf(metrics);
+      if (readings !== undefined && readings === sent) {
+        done({ code: ExportResultCode.SUCCESS });
+        return;
+      }
+      sent = undefined;
+      exporter.export(metrics, (result) => {
+        if (result.code === ExportResultCode.SUCCESS) sent = readings;
+        done(result);
+      });
+    },
+    forceFlush: () => exporter.forceFlush(),
+    shutdown: () => exporter.shutdown(),
+    // The reader aggregates as the exporter it is given selects.
+    ...(exporter.selectAggregationTemporality && {
+      selectAggregationTemporality:
+        exporter.selectAggregationTemporality.bind(exporter),
+    }),
+    ...(exporter.selectAggregation && {
+      selectAggregation: exporter.selectAggregation.bind(exporter),
+    }),
+    forget: () => {
+      sent = undefined;
+    },
+  };
+}
+
+/**
  * Starts the SDK for `exports`, with `attributes` as the resource beneath
  * what the environment and the host and process detectors say, and with the
  * token `bearerTokenFile` holds, when given, as every export's bearer, read
@@ -200,6 +275,7 @@ export function startSdk(
   const exported = new Set(exports.map(({ signal }) => signal));
   const stops: (() => Promise<void>)[] = [];
   const flushes: (() => Promise<void>)[] = [];
+  let metricsExporter: ChangesExporter | undefined;
 
   context.setGlobalContextManager(
     new AsyncLocalStorageContextManager().enable(),
@@ -230,13 +306,16 @@ export function startSdk(
   if (exported.has("metrics")) {
     const exportIntervalMillis =
       getNumberFromEnv("OTEL_METRIC_EXPORT_INTERVAL") ?? 60_000;
+    metricsExporter = changesOnly(
+      json("metrics")
+        ? new JsonMetricExporter(exporterOptions("metrics"))
+        : new ProtobufMetricExporter(exporterOptions("metrics")),
+    );
     const meterProvider = new MeterProvider({
       resource,
       readers: [
         new PeriodicExportingMetricReader({
-          exporter: json("metrics")
-            ? new JsonMetricExporter(exporterOptions("metrics"))
-            : new ProtobufMetricExporter(exporterOptions("metrics")),
+          exporter: metricsExporter,
           exportIntervalMillis,
           // An export may take no longer than the interval between two, as
           // the reader requires: the timeout is clamped to the interval.
@@ -273,6 +352,9 @@ export function startSdk(
     reconnect: () => {
       agents.end();
       bearer?.reread();
+      // A restored sandbox may export for another host, which has been sent
+      // nothing yet.
+      metricsExporter?.forget();
     },
     disconnect: () => agents.end(),
     flush: async () => {

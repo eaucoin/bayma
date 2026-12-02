@@ -33,7 +33,8 @@ export interface Sdk {
    * Ends every connection the exporters keep open, which a restored sandbox's
    * network no longer carries: an export sent over one fails at once, and is
    * tried again, as every export after it goes, over a connection made anew;
-   * and reads the bearer token again, for the restored sandbox's host.
+   * reads the bearer token again, for the restored sandbox's host; and sends
+   * that host the next metrics, changed or not.
    */
   reconnect: () => void;
   /**
