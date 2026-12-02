@@ -59,11 +59,13 @@ test("no package bayma ships depends on the tooling", () => {
 test("only telemetry that is configured loads the SDK", () => {
   // Everything else records through OpenTelemetry's API, which records
   // nothing by itself; the SDK is sdk.ts's alone, and imported only when the
-  // environment configures telemetry.
+  // environment configures telemetry. sdk.ts's own unit tests load both, as
+  // no server does.
   const sdk = "packages/core/src/telemetry/sdk.ts";
+  const sdkTests = "tests/unit/core/telemetry/";
   const api = new Set(["@opentelemetry/api", "@opentelemetry/api-logs"]);
   for (const source of repositoryFiles("packages", "tooling", "tests")) {
-    if (!/\.ts$/.test(source)) continue;
+    if (!/\.ts$/.test(source) || source.startsWith(sdkTests)) continue;
     for (const { specifier, dynamic } of imports(source)) {
       if (specifier.startsWith("@opentelemetry/") && !api.has(specifier))
         expect(source).toBe(sdk);

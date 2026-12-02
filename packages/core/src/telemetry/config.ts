@@ -25,7 +25,7 @@
 //   OTEL_LOG_LEVEL                       the SDK's own diagnostics, on stderr
 //   OTEL_SDK_DISABLED=true               turns it all off
 //
-// All are as the specification describes, with four differences. Nothing is
+// All are as the specification describes, with five differences. Nothing is
 // exported, and the SDK is not even loaded, until a variable names somewhere
 // to export to. Each signal is exported only when an endpoint or an exporter
 // is set for it, or for every signal: an endpoint for logs alone exports logs
@@ -34,8 +34,9 @@
 // OTLP over gRPC would bring a gRPC client into what bayma ships. A variable set to
 // the empty string counts as unset, as otel.env.example's are and as CI sets
 // one whose secret is missing. And metrics are read every interval but sent
-// only where a reading has changed since they were last sent, as a server
-// idle has nothing new to tell.
+// only where a reading has changed since they were last sent, as an idle
+// server has nothing new to tell; delta sums and histograms, the first export
+// after a restore, and an export at least every five minutes are always sent.
 
 export const SIGNALS = ["traces", "metrics", "logs"] as const;
 export type Signal = (typeof SIGNALS)[number];

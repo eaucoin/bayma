@@ -198,31 +198,49 @@ function readingsOf(metrics: ResourceMetrics): string | undefined {
   return JSON.stringify(read);
 }
 
+/**
+ * The longest a server goes without sending its metrics, changed or not, so
+ * that a backend that counts a series stale after some minutes without a
+ * sample, or alerts on its absence, sees none go missing.
+ */
+export const UNCHANGED_METRICS_RESENT_MS = 5 * 60_000;
+
 /** A metrics exporter that sends only what changed since it last sent. */
-interface ChangesExporter extends PushMetricExporter {
+export interface ChangesExporter extends PushMetricExporter {
   /** Has the next export sent, changed or not, as to a host never sent to. */
   forget: () => void;
 }
 
 /**
- * `exporter`, sending an export only where what it read differs from what
- * the last export sent read, so that a server with nothing to tell, as one in
- * an idle sandbox, sends nothing every interval, each export dirtying memory
- * the sandbox's next save writes. An export that fails is not counted as
- * sent: the next is sent, changed or not.
+ * `exporter`, exporting every `intervalMs`, sending an export only where what
+ * it read differs from what the last export sent read, so that a server with
+ * nothing to tell, as one in an idle sandbox, sends nothing every interval,
+ * each export dirtying memory the sandbox's next save writes. Even so, an
+ * export is sent where the next would come more than
+ * UNCHANGED_METRICS_RESENT_MS after the last sent, by the clock `now`. An
+ * export that fails is not counted as sent: the next is sent, changed or not.
  */
-function changesOnly(exporter: PushMetricExporter): ChangesExporter {
-  let sent: string | undefined;
+export function changesOnly(
+  exporter: PushMetricExporter,
+  intervalMs: number,
+  now: () => number = Date.now,
+): ChangesExporter {
+  let sent: { readings: string | undefined; at: number } | undefined;
   return {
     export: (metrics, done) => {
       const readings = readingsOf(metrics);
-      if (readings !== undefined && readings === sent) {
+      const at = now();
+      if (
+        readings !== undefined &&
+        readings === sent?.readings &&
+        at + intervalMs - sent.at <= UNCHANGED_METRICS_RESENT_MS
+      ) {
         done({ code: ExportResultCode.SUCCESS });
         return;
       }
       sent = undefined;
       exporter.export(metrics, (result) => {
-        if (result.code === ExportResultCode.SUCCESS) sent = readings;
+        if (result.code === ExportResultCode.SUCCESS) sent = { readings, at };
         done(result);
       });
     },
@@ -310,6 +328,7 @@ export function startSdk(
       json("metrics")
         ? new JsonMetricExporter(exporterOptions("metrics"))
         : new ProtobufMetricExporter(exporterOptions("metrics")),
+      exportIntervalMillis,
     );
     const meterProvider = new MeterProvider({
       resource,
