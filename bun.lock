@@ -124,6 +124,7 @@
         "@opentelemetry/api": "1.9.1",
         "@opentelemetry/api-logs": "0.222.0",
         "fast-xml-parser": "5.11.1",
+        "typescript": "5.9.3",
       },
     },
   },

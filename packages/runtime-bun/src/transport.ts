@@ -1,6 +1,9 @@
 import { payloadValue, ProcessTransport, type PromptProbe } from "@bayma/core";
 
-const BUN_PROMPT_RE = /(?:^|[\r\n])(?:> |❯ )/g;
+// Bun's prompts, `> ` and `❯ `, the latter escaped: the build keeps the
+// bundle's source Latin-1 (tooling/src/one-byte-source.ts), and rewrites no
+// regular expression's source to.
+const BUN_PROMPT_RE = /(?:^|[\r\n])(?:> |\u276f )/g;
 
 /** A line that runs `code`, then prints `nonce` in base64. */
 function printingNonce(code: string, nonce: string): PromptProbe {

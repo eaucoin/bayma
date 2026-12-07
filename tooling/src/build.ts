@@ -8,6 +8,7 @@ import {
   statSync,
 } from "node:fs";
 import { basename, join } from "node:path";
+import { writeBundleOneByte } from "./one-byte-source.ts";
 import { readJson } from "./shared/files.ts";
 import { runOrThrow } from "./shared/process.ts";
 import { assertBundleShipsOwnTelemetry } from "./telemetry/boundary.ts";
@@ -60,17 +61,17 @@ export interface BuildResult {
   bundle: string;
 }
 
-/** Bundle the server for Node; the bundle must report the version. */
-export async function build(
+/**
+ * The server bundled for Node by bun build into `bundleDir`, as it writes it:
+ * its entry, bayma.js, and its chunks.
+ */
+export async function bundleServer(
   repoRoot: string,
-  outDir: string,
-): Promise<BuildResult> {
-  const { version } = packageManifest(repoRoot);
-  const bundleDir = join(outDir, BUNDLE_DIR);
+  bundleDir: string,
+): Promise<void> {
   // A build's chunks are named by their content: those of one before go.
   rmSync(bundleDir, { recursive: true, force: true });
   mkdirSync(bundleDir, { recursive: true });
-  const bundle = join(outDir, BUNDLE);
   await runOrThrow(
     [
       "bun",
@@ -92,6 +93,21 @@ export async function build(
     ],
     { cwd: repoRoot },
   );
+}
+
+/**
+ * Bundle the server for Node, its source one byte a character in V8's heap;
+ * the bundle must report the version.
+ */
+export async function build(
+  repoRoot: string,
+  outDir: string,
+): Promise<BuildResult> {
+  const { version } = packageManifest(repoRoot);
+  const bundleDir = join(outDir, BUNDLE_DIR);
+  const bundle = join(outDir, BUNDLE);
+  await bundleServer(repoRoot, bundleDir);
+  writeBundleOneByte(bundleDir);
   if (!existsSync(bundle) || !readFileSync(bundle, "utf8").startsWith(SHEBANG))
     throw new Error(`bun build produced no bundle at ${bundle}`);
   const files = readdirSync(bundleDir).map((file) => join(bundleDir, file));
