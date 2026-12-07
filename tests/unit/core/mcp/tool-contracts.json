@@ -1,984 +1,1214 @@
-[
-  {
-    "name": "session.create",
-    "title": "Create Session",
-    "description": "Start a long-lived Bayma session in exactly one language runtime. The selected runtime is fixed for the lifetime of the session.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "runtime": {
-          "type": "string",
-          "enum": ["bun"],
-          "description": "Language runtime for the new session. The selected runtime is fixed for the lifetime of the session."
-        },
-        "title": {
-          "type": "string",
-          "description": "Human-readable label for the session. This appears in resource names and client UIs."
-        },
-        "cwd": {
-          "type": "string",
-          "minLength": 1,
-          "description": "Working directory for the session. Relative paths, imports, packages, modules, script references, and local dependencies resolve from this directory according to the selected runtime."
-        },
-        "role": {
-          "description": "Use controller to execute code and mutate session state. Use observer for read-only access.",
-          "type": "string",
-          "enum": ["controller", "observer"]
-        }
-      },
-      "required": ["runtime", "title", "cwd"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "session": {
-          "type": "object",
-          "properties": {
-            "session_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
-            },
-            "runtime": {
-              "type": "string",
-              "enum": [
-                "bun",
-                "python",
-                "dotnet-script",
-                "rust",
-                "c",
-                "cpp",
-                "lean",
-                "go"
-              ]
-            },
-            "title": {
-              "type": "string"
-            },
-            "cwd": {
-              "type": "string",
-              "minLength": 1
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "live_idle",
-                "live_busy",
-                "suspended",
-                "recovering",
-                "quarantined",
-                "closed"
-              ]
-            },
-            "quarantine_reason": {
-              "type": "string"
-            },
-            "created_at_ms": {
-              "type": "number",
-              "minimum": 0
-            },
-            "updated_at_ms": {
-              "type": "number",
-              "minimum": 0
-            },
-            "controller_actor_id": {
-              "type": "string"
-            },
-            "observer_actor_ids": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "history_length": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            }
+{
+  "tools": [
+    {
+      "name": "session.create",
+      "title": "Create Session",
+      "description": "Start a long-lived Bayma session in exactly one language runtime. The selected runtime is fixed for the lifetime of the session.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "runtime": {
+            "type": "string",
+            "enum": ["bun"],
+            "description": "Language runtime for the new session. The selected runtime is fixed for the lifetime of the session."
           },
-          "required": [
-            "session_id",
-            "runtime",
-            "title",
-            "cwd",
-            "status",
-            "created_at_ms",
-            "updated_at_ms",
-            "observer_actor_ids",
-            "history_length"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": ["session"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
-    },
-    "annotations": {
-      "destructiveHint": true,
-      "idempotentHint": false,
-      "openWorldHint": false
-    }
-  },
-  {
-    "name": "session.acquire_controller",
-    "title": "Acquire Session Control",
-    "description": "Take exclusive control of a known session so this client can execute code, interrupt, resize, recover, or close it. Succeeds when the session has no controller, or its controller's client has no connection open, as when that client exited or reconnected as a new client; if that client lost its connections only moments ago, waits the few seconds it has to reconnect before taking over. Fails while another connected client controls it.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "session_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
-          "description": "Identifier of the Bayma session."
-        }
-      },
-      "required": ["session_id"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "session": {
-          "type": "object",
-          "properties": {
-            "session_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
-            },
-            "runtime": {
-              "type": "string",
-              "enum": [
-                "bun",
-                "python",
-                "dotnet-script",
-                "rust",
-                "c",
-                "cpp",
-                "lean",
-                "go"
-              ]
-            },
-            "title": {
-              "type": "string"
-            },
-            "cwd": {
-              "type": "string",
-              "minLength": 1
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "live_idle",
-                "live_busy",
-                "suspended",
-                "recovering",
-                "quarantined",
-                "closed"
-              ]
-            },
-            "quarantine_reason": {
-              "type": "string"
-            },
-            "created_at_ms": {
-              "type": "number",
-              "minimum": 0
-            },
-            "updated_at_ms": {
-              "type": "number",
-              "minimum": 0
-            },
-            "controller_actor_id": {
-              "type": "string"
-            },
-            "observer_actor_ids": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "history_length": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            }
+          "title": {
+            "type": "string",
+            "description": "Human-readable label for the session. This appears in resource names and client UIs."
           },
-          "required": [
-            "session_id",
-            "title",
-            "cwd",
-            "status",
-            "created_at_ms",
-            "updated_at_ms",
-            "observer_actor_ids",
-            "history_length"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": ["session"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
-    },
-    "annotations": {
-      "destructiveHint": false,
-      "idempotentHint": false,
-      "openWorldHint": false
-    }
-  },
-  {
-    "name": "session.release_controller",
-    "title": "Release Session Control",
-    "description": "Release exclusive control while keeping the session available for reconnect or observation.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "session_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
-          "description": "Identifier of the Bayma session."
-        }
-      },
-      "required": ["session_id"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "session": {
-          "type": "object",
-          "properties": {
-            "session_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
-            },
-            "runtime": {
-              "type": "string",
-              "enum": [
-                "bun",
-                "python",
-                "dotnet-script",
-                "rust",
-                "c",
-                "cpp",
-                "lean",
-                "go"
-              ]
-            },
-            "title": {
-              "type": "string"
-            },
-            "cwd": {
-              "type": "string",
-              "minLength": 1
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "live_idle",
-                "live_busy",
-                "suspended",
-                "recovering",
-                "quarantined",
-                "closed"
-              ]
-            },
-            "quarantine_reason": {
-              "type": "string"
-            },
-            "created_at_ms": {
-              "type": "number",
-              "minimum": 0
-            },
-            "updated_at_ms": {
-              "type": "number",
-              "minimum": 0
-            },
-            "controller_actor_id": {
-              "type": "string"
-            },
-            "observer_actor_ids": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "history_length": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            }
+          "cwd": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Working directory for the session. Relative paths, imports, packages, modules, script references, and local dependencies resolve from this directory according to the selected runtime."
           },
-          "required": [
-            "session_id",
-            "title",
-            "cwd",
-            "status",
-            "created_at_ms",
-            "updated_at_ms",
-            "observer_actor_ids",
-            "history_length"
-          ],
-          "additionalProperties": false
-        }
+          "role": {
+            "description": "Use controller to execute code and mutate session state. Use observer for read-only access.",
+            "type": "string",
+            "enum": ["controller", "observer"]
+          }
+        },
+        "required": ["runtime", "title", "cwd"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
-      "required": ["session"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
-    },
-    "annotations": {
-      "destructiveHint": false,
-      "idempotentHint": false,
-      "openWorldHint": false
-    }
-  },
-  {
-    "name": "exec",
-    "title": "Execute In Session",
-    "description": "Run code in a persistent Bayma session.\n- Evaluates the provided source in the session's selected language runtime.\n- State from previous exec calls in the same live session remains available.\n- The code field contains raw source text. Do not include Markdown code fences.\n- yield_time_ms asks exec to wait for an inline first snapshot. Defaults to 10000 ms.\n- max_output_tokens sets the approximate content-token budget for returned output. Defaults to 10000 tokens.\n- Images the code shows with its runtime's image helper follow the text as image content.\n- If the result has done: false, use wait with its session_id, exec_id, and next_seq.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "session_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
-          "description": "Identifier of the Bayma session in which to execute the code."
-        },
-        "code": {
-          "type": "string",
-          "description": "Source code to execute in the session's selected language runtime. Provide raw source text without Markdown code fences."
-        },
-        "yield_time_ms": {
-          "description": "How long to wait for inline output before yielding. Defaults to 10000 ms.",
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 300000
-        },
-        "max_output_tokens": {
-          "description": "Output token budget for this exec call. Defaults to 10000 tokens.",
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 1048576
-        }
-      },
-      "required": ["session_id", "code"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "session_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
-        },
-        "exec_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
-        },
-        "runtime": {
-          "type": "string",
-          "enum": [
-            "bun",
-            "python",
-            "dotnet-script",
-            "rust",
-            "c",
-            "cpp",
-            "lean",
-            "go"
-          ]
-        },
-        "status": {
-          "type": "string",
-          "enum": ["queued", "running", "ok", "error", "interrupted"]
-        },
-        "done": {
-          "type": "boolean"
-        },
-        "wall_time_seconds": {
-          "type": "number",
-          "minimum": 0
-        },
-        "from_seq": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "next_seq": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "changed": {
-          "type": "boolean"
-        },
-        "truncated": {
-          "type": "boolean"
-        },
-        "original_token_count": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "stdout_text": {
-          "type": "string"
-        },
-        "stderr_text": {
-          "type": "string"
-        },
-        "result_text": {
-          "type": "string"
-        },
-        "error_text": {
-          "type": "string"
-        },
-        "images": {
-          "type": "array",
-          "items": {
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "session": {
             "type": "object",
             "properties": {
-              "seq": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "mime_type": {
+              "session_id": {
                 "type": "string",
-                "enum": ["image/png", "image/jpeg", "image/gif", "image/webp"]
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
               },
-              "uri": {
+              "runtime": {
+                "type": "string",
+                "enum": [
+                  "bun",
+                  "python",
+                  "dotnet-script",
+                  "rust",
+                  "c",
+                  "cpp",
+                  "lean",
+                  "go"
+                ]
+              },
+              "title": {
                 "type": "string"
+              },
+              "cwd": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "live_idle",
+                  "live_busy",
+                  "suspended",
+                  "recovering",
+                  "quarantined",
+                  "closed"
+                ]
+              },
+              "quarantine_reason": {
+                "type": "string"
+              },
+              "created_at_ms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "updated_at_ms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "controller_actor_id": {
+                "type": "string"
+              },
+              "observer_actor_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "history_length": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
               }
             },
-            "required": ["seq", "mime_type", "uri"],
+            "required": [
+              "session_id",
+              "runtime",
+              "title",
+              "cwd",
+              "status",
+              "created_at_ms",
+              "updated_at_ms",
+              "observer_actor_ids",
+              "history_length"
+            ],
             "additionalProperties": false
           }
         },
-        "notice": {
-          "type": "string"
-        }
+        "required": ["session"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
-      "required": [
-        "session_id",
-        "exec_id",
-        "runtime",
-        "status",
-        "done",
-        "wall_time_seconds",
-        "from_seq",
-        "next_seq",
-        "changed",
-        "truncated",
-        "stdout_text",
-        "stderr_text",
-        "result_text",
-        "error_text",
-        "images"
-      ],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
     },
-    "annotations": {
-      "destructiveHint": true,
-      "idempotentHint": false,
-      "openWorldHint": true
-    }
-  },
-  {
-    "name": "wait",
-    "title": "Wait For Execution",
-    "description": "Waits on a yielded exec and returns new output or completion.\n- Use wait only after exec returns done: false.\n- session_id and exec_id identify the running execution to resume.\n- from_seq selects the first output sequence to return. Use next_seq from the preceding snapshot.\n- yield_time_ms controls how long to wait for more output before yielding again. Defaults to 10000 ms.\n- max_output_tokens limits how much output this wait call returns. Defaults to 10000 tokens.\n- wait returns only output at or after from_seq, or the terminal result when execution finishes.\n- If execution is still running, wait may yield again with the same session_id and exec_id.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "session_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
-          "description": "Identifier of the session that owns the running exec."
+    {
+      "name": "session.acquire_controller",
+      "title": "Acquire Session Control",
+      "description": "Take exclusive control of a known session so this client can execute code, interrupt, resize, recover, or close it. Succeeds when the session has no controller, or its controller's client has no connection open, as when that client exited or reconnected as a new client; if that client lost its connections only moments ago, waits the few seconds it has to reconnect before taking over. Fails while another connected client controls it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+            "description": "Identifier of the Bayma session."
+          }
         },
-        "exec_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
-          "description": "Identifier of the running exec to resume."
-        },
-        "from_seq": {
-          "description": "First output sequence number to return. Use next_seq from the preceding exec or wait result.",
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "yield_time_ms": {
-          "description": "How long to wait for more output before yielding again. Defaults to 10000 ms.",
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 300000
-        },
-        "max_output_tokens": {
-          "description": "Output token budget for this wait call. Defaults to 10000 tokens.",
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 1048576
-        }
+        "required": ["session_id"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
-      "required": ["session_id", "exec_id"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "session_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
-        },
-        "exec_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
-        },
-        "runtime": {
-          "type": "string",
-          "enum": [
-            "bun",
-            "python",
-            "dotnet-script",
-            "rust",
-            "c",
-            "cpp",
-            "lean",
-            "go"
-          ]
-        },
-        "status": {
-          "type": "string",
-          "enum": ["queued", "running", "ok", "error", "interrupted"]
-        },
-        "done": {
-          "type": "boolean"
-        },
-        "wall_time_seconds": {
-          "type": "number",
-          "minimum": 0
-        },
-        "from_seq": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "next_seq": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "changed": {
-          "type": "boolean"
-        },
-        "truncated": {
-          "type": "boolean"
-        },
-        "original_token_count": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
-        },
-        "stdout_text": {
-          "type": "string"
-        },
-        "stderr_text": {
-          "type": "string"
-        },
-        "result_text": {
-          "type": "string"
-        },
-        "error_text": {
-          "type": "string"
-        },
-        "images": {
-          "type": "array",
-          "items": {
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "session": {
             "type": "object",
             "properties": {
-              "seq": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
-              },
-              "mime_type": {
+              "session_id": {
                 "type": "string",
-                "enum": ["image/png", "image/jpeg", "image/gif", "image/webp"]
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
               },
-              "uri": {
+              "runtime": {
+                "type": "string",
+                "enum": [
+                  "bun",
+                  "python",
+                  "dotnet-script",
+                  "rust",
+                  "c",
+                  "cpp",
+                  "lean",
+                  "go"
+                ]
+              },
+              "title": {
                 "type": "string"
+              },
+              "cwd": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "live_idle",
+                  "live_busy",
+                  "suspended",
+                  "recovering",
+                  "quarantined",
+                  "closed"
+                ]
+              },
+              "quarantine_reason": {
+                "type": "string"
+              },
+              "created_at_ms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "updated_at_ms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "controller_actor_id": {
+                "type": "string"
+              },
+              "observer_actor_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "history_length": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
               }
             },
-            "required": ["seq", "mime_type", "uri"],
+            "required": [
+              "session_id",
+              "title",
+              "cwd",
+              "status",
+              "created_at_ms",
+              "updated_at_ms",
+              "observer_actor_ids",
+              "history_length"
+            ],
             "additionalProperties": false
           }
         },
-        "notice": {
-          "type": "string"
-        }
+        "required": ["session"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
-      "required": [
-        "session_id",
-        "exec_id",
-        "runtime",
-        "status",
-        "done",
-        "wall_time_seconds",
-        "from_seq",
-        "next_seq",
-        "changed",
-        "truncated",
-        "stdout_text",
-        "stderr_text",
-        "result_text",
-        "error_text",
-        "images"
-      ],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
     },
-    "annotations": {
-      "destructiveHint": false,
-      "idempotentHint": false,
-      "openWorldHint": false
-    }
-  },
-  {
-    "name": "session.interrupt",
-    "title": "Interrupt Execution",
-    "description": "Try a soft interrupt first. Bayma may recycle the selected language runtime if needed to recover a stuck session.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "session_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
-          "description": "Identifier of the Bayma session."
-        }
-      },
-      "required": ["session_id"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "session": {
-          "type": "object",
-          "properties": {
-            "session_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
-            },
-            "runtime": {
-              "type": "string",
-              "enum": [
-                "bun",
-                "python",
-                "dotnet-script",
-                "rust",
-                "c",
-                "cpp",
-                "lean",
-                "go"
-              ]
-            },
-            "title": {
-              "type": "string"
-            },
-            "cwd": {
-              "type": "string",
-              "minLength": 1
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "live_idle",
-                "live_busy",
-                "suspended",
-                "recovering",
-                "quarantined",
-                "closed"
-              ]
-            },
-            "quarantine_reason": {
-              "type": "string"
-            },
-            "created_at_ms": {
-              "type": "number",
-              "minimum": 0
-            },
-            "updated_at_ms": {
-              "type": "number",
-              "minimum": 0
-            },
-            "controller_actor_id": {
-              "type": "string"
-            },
-            "observer_actor_ids": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "history_length": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
-            }
-          },
-          "required": [
-            "session_id",
-            "title",
-            "cwd",
-            "status",
-            "created_at_ms",
-            "updated_at_ms",
-            "observer_actor_ids",
-            "history_length"
-          ],
-          "additionalProperties": false
-        }
-      },
-      "required": ["session"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
-    },
-    "annotations": {
-      "destructiveHint": true,
-      "idempotentHint": false,
-      "openWorldHint": false
-    }
-  },
-  {
-    "name": "session.resize",
-    "title": "Resize Session Terminal",
-    "description": "Update the terminal size for a session when output depends on PTY dimensions.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "session_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
-          "description": "Identifier of the Bayma session."
+    {
+      "name": "session.release_controller",
+      "title": "Release Session Control",
+      "description": "Release exclusive control while keeping the session available for reconnect or observation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+            "description": "Identifier of the Bayma session."
+          }
         },
-        "cols": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 65535,
-          "description": "Terminal width in columns."
+        "required": ["session_id"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+              },
+              "runtime": {
+                "type": "string",
+                "enum": [
+                  "bun",
+                  "python",
+                  "dotnet-script",
+                  "rust",
+                  "c",
+                  "cpp",
+                  "lean",
+                  "go"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "cwd": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "live_idle",
+                  "live_busy",
+                  "suspended",
+                  "recovering",
+                  "quarantined",
+                  "closed"
+                ]
+              },
+              "quarantine_reason": {
+                "type": "string"
+              },
+              "created_at_ms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "updated_at_ms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "controller_actor_id": {
+                "type": "string"
+              },
+              "observer_actor_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "history_length": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "session_id",
+              "title",
+              "cwd",
+              "status",
+              "created_at_ms",
+              "updated_at_ms",
+              "observer_actor_ids",
+              "history_length"
+            ],
+            "additionalProperties": false
+          }
         },
-        "rows": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 65535,
-          "description": "Terminal height in rows."
-        }
+        "required": ["session"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
-      "required": ["session_id", "cols", "rows"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
     },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "session": {
-          "type": "object",
-          "properties": {
-            "session_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
-            },
-            "runtime": {
-              "type": "string",
-              "enum": [
-                "bun",
-                "python",
-                "dotnet-script",
-                "rust",
-                "c",
-                "cpp",
-                "lean",
-                "go"
-              ]
-            },
-            "title": {
-              "type": "string"
-            },
-            "cwd": {
-              "type": "string",
-              "minLength": 1
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "live_idle",
-                "live_busy",
-                "suspended",
-                "recovering",
-                "quarantined",
-                "closed"
-              ]
-            },
-            "quarantine_reason": {
-              "type": "string"
-            },
-            "created_at_ms": {
-              "type": "number",
-              "minimum": 0
-            },
-            "updated_at_ms": {
-              "type": "number",
-              "minimum": 0
-            },
-            "controller_actor_id": {
-              "type": "string"
-            },
-            "observer_actor_ids": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "history_length": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
+    {
+      "name": "exec",
+      "title": "Execute In Session",
+      "description": "Run code in a persistent Bayma session.\n- Evaluates the provided source in the session's selected language runtime.\n- State from previous exec calls in the same live session remains available.\n- The code field contains raw source text. Do not include Markdown code fences.\n- yield_time_ms asks exec to wait for an inline first snapshot. Defaults to 10000 ms.\n- max_output_tokens sets the approximate content-token budget for returned output. Defaults to 10000 tokens.\n- Images the code shows with its runtime's image helper follow the text as image content.\n- If the result has done: false, use wait with its session_id, exec_id, and next_seq.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+            "description": "Identifier of the Bayma session in which to execute the code."
+          },
+          "code": {
+            "type": "string",
+            "description": "Source code to execute in the session's selected language runtime. Provide raw source text without Markdown code fences."
+          },
+          "yield_time_ms": {
+            "description": "How long to wait for inline output before yielding. Defaults to 10000 ms.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 300000
+          },
+          "max_output_tokens": {
+            "description": "Output token budget for this exec call. Defaults to 10000 tokens.",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 1048576
+          }
+        },
+        "required": ["session_id", "code"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+          },
+          "exec_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+          },
+          "runtime": {
+            "type": "string",
+            "enum": [
+              "bun",
+              "python",
+              "dotnet-script",
+              "rust",
+              "c",
+              "cpp",
+              "lean",
+              "go"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["queued", "running", "ok", "error", "interrupted"]
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "wall_time_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "from_seq": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "next_seq": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "original_token_count": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "stdout_text": {
+            "type": "string"
+          },
+          "stderr_text": {
+            "type": "string"
+          },
+          "result_text": {
+            "type": "string"
+          },
+          "error_text": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "seq": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "mime_type": {
+                  "type": "string",
+                  "enum": ["image/png", "image/jpeg", "image/gif", "image/webp"]
+                },
+                "uri": {
+                  "type": "string"
+                }
+              },
+              "required": ["seq", "mime_type", "uri"],
+              "additionalProperties": false
             }
           },
-          "required": [
-            "session_id",
-            "title",
-            "cwd",
-            "status",
-            "created_at_ms",
-            "updated_at_ms",
-            "observer_actor_ids",
-            "history_length"
-          ],
-          "additionalProperties": false
-        }
+          "notice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "exec_id",
+          "runtime",
+          "status",
+          "done",
+          "wall_time_seconds",
+          "from_seq",
+          "next_seq",
+          "changed",
+          "truncated",
+          "stdout_text",
+          "stderr_text",
+          "result_text",
+          "error_text",
+          "images"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
-      "required": ["session"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
     },
-    "annotations": {
-      "destructiveHint": false,
-      "idempotentHint": false,
-      "openWorldHint": false
-    }
-  },
-  {
-    "name": "session.close",
-    "title": "Close Session",
-    "description": "Permanently close the session and discard its live language state, persisted checkpoint, runtime scratch state, and execution history.",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "session_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
-          "description": "Identifier of the Bayma session."
-        }
+    {
+      "name": "wait",
+      "title": "Wait For Execution",
+      "description": "Waits on a yielded exec and returns new output or completion.\n- Use wait only after exec returns done: false.\n- session_id and exec_id identify the running execution to resume.\n- from_seq selects the first output sequence to return. Use next_seq from the preceding snapshot.\n- yield_time_ms controls how long to wait for more output before yielding again. Defaults to 10000 ms.\n- max_output_tokens limits how much output this wait call returns. Defaults to 10000 tokens.\n- wait returns only output at or after from_seq, or the terminal result when execution finishes.\n- If execution is still running, wait may yield again with the same session_id and exec_id.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+            "description": "Identifier of the session that owns the running exec."
+          },
+          "exec_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+            "description": "Identifier of the running exec to resume."
+          },
+          "from_seq": {
+            "description": "First output sequence number to return. Use next_seq from the preceding exec or wait result.",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "yield_time_ms": {
+            "description": "How long to wait for more output before yielding again. Defaults to 10000 ms.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 300000
+          },
+          "max_output_tokens": {
+            "description": "Output token budget for this wait call. Defaults to 10000 tokens.",
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 1048576
+          }
+        },
+        "required": ["session_id", "exec_id"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
-      "required": ["session_id"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "session": {
-          "type": "object",
-          "properties": {
-            "session_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
-            },
-            "runtime": {
-              "type": "string",
-              "enum": [
-                "bun",
-                "python",
-                "dotnet-script",
-                "rust",
-                "c",
-                "cpp",
-                "lean",
-                "go"
-              ]
-            },
-            "title": {
-              "type": "string"
-            },
-            "cwd": {
-              "type": "string",
-              "minLength": 1
-            },
-            "status": {
-              "type": "string",
-              "enum": [
-                "live_idle",
-                "live_busy",
-                "suspended",
-                "recovering",
-                "quarantined",
-                "closed"
-              ]
-            },
-            "quarantine_reason": {
-              "type": "string"
-            },
-            "created_at_ms": {
-              "type": "number",
-              "minimum": 0
-            },
-            "updated_at_ms": {
-              "type": "number",
-              "minimum": 0
-            },
-            "controller_actor_id": {
-              "type": "string"
-            },
-            "observer_actor_ids": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "history_length": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 9007199254740991
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+          },
+          "exec_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+          },
+          "runtime": {
+            "type": "string",
+            "enum": [
+              "bun",
+              "python",
+              "dotnet-script",
+              "rust",
+              "c",
+              "cpp",
+              "lean",
+              "go"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["queued", "running", "ok", "error", "interrupted"]
+          },
+          "done": {
+            "type": "boolean"
+          },
+          "wall_time_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "from_seq": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "next_seq": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "changed": {
+            "type": "boolean"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "original_token_count": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "stdout_text": {
+            "type": "string"
+          },
+          "stderr_text": {
+            "type": "string"
+          },
+          "result_text": {
+            "type": "string"
+          },
+          "error_text": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "seq": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "mime_type": {
+                  "type": "string",
+                  "enum": ["image/png", "image/jpeg", "image/gif", "image/webp"]
+                },
+                "uri": {
+                  "type": "string"
+                }
+              },
+              "required": ["seq", "mime_type", "uri"],
+              "additionalProperties": false
             }
           },
-          "required": [
-            "session_id",
-            "title",
-            "cwd",
-            "status",
-            "created_at_ms",
-            "updated_at_ms",
-            "observer_actor_ids",
-            "history_length"
-          ],
-          "additionalProperties": false
-        }
+          "notice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "exec_id",
+          "runtime",
+          "status",
+          "done",
+          "wall_time_seconds",
+          "from_seq",
+          "next_seq",
+          "changed",
+          "truncated",
+          "stdout_text",
+          "stderr_text",
+          "result_text",
+          "error_text",
+          "images"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
-      "required": ["session"],
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "additionalProperties": false
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
     },
-    "annotations": {
-      "destructiveHint": true,
-      "idempotentHint": false,
-      "openWorldHint": false
+    {
+      "name": "session.interrupt",
+      "title": "Interrupt Execution",
+      "description": "Try a soft interrupt first. Bayma may recycle the selected language runtime if needed to recover a stuck session.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+            "description": "Identifier of the Bayma session."
+          }
+        },
+        "required": ["session_id"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+              },
+              "runtime": {
+                "type": "string",
+                "enum": [
+                  "bun",
+                  "python",
+                  "dotnet-script",
+                  "rust",
+                  "c",
+                  "cpp",
+                  "lean",
+                  "go"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "cwd": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "live_idle",
+                  "live_busy",
+                  "suspended",
+                  "recovering",
+                  "quarantined",
+                  "closed"
+                ]
+              },
+              "quarantine_reason": {
+                "type": "string"
+              },
+              "created_at_ms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "updated_at_ms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "controller_actor_id": {
+                "type": "string"
+              },
+              "observer_actor_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "history_length": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "session_id",
+              "title",
+              "cwd",
+              "status",
+              "created_at_ms",
+              "updated_at_ms",
+              "observer_actor_ids",
+              "history_length"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["session"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "session.resize",
+      "title": "Resize Session Terminal",
+      "description": "Update the terminal size for a session when output depends on PTY dimensions.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+            "description": "Identifier of the Bayma session."
+          },
+          "cols": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 65535,
+            "description": "Terminal width in columns."
+          },
+          "rows": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 65535,
+            "description": "Terminal height in rows."
+          }
+        },
+        "required": ["session_id", "cols", "rows"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+              },
+              "runtime": {
+                "type": "string",
+                "enum": [
+                  "bun",
+                  "python",
+                  "dotnet-script",
+                  "rust",
+                  "c",
+                  "cpp",
+                  "lean",
+                  "go"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "cwd": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "live_idle",
+                  "live_busy",
+                  "suspended",
+                  "recovering",
+                  "quarantined",
+                  "closed"
+                ]
+              },
+              "quarantine_reason": {
+                "type": "string"
+              },
+              "created_at_ms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "updated_at_ms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "controller_actor_id": {
+                "type": "string"
+              },
+              "observer_actor_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "history_length": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "session_id",
+              "title",
+              "cwd",
+              "status",
+              "created_at_ms",
+              "updated_at_ms",
+              "observer_actor_ids",
+              "history_length"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["session"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "session.close",
+      "title": "Close Session",
+      "description": "Permanently close the session and discard its live language state, persisted checkpoint, runtime scratch state, and execution history.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+            "description": "Identifier of the Bayma session."
+          }
+        },
+        "required": ["session_id"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "session": {
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+              },
+              "runtime": {
+                "type": "string",
+                "enum": [
+                  "bun",
+                  "python",
+                  "dotnet-script",
+                  "rust",
+                  "c",
+                  "cpp",
+                  "lean",
+                  "go"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "cwd": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "live_idle",
+                  "live_busy",
+                  "suspended",
+                  "recovering",
+                  "quarantined",
+                  "closed"
+                ]
+              },
+              "quarantine_reason": {
+                "type": "string"
+              },
+              "created_at_ms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "updated_at_ms": {
+                "type": "number",
+                "minimum": 0
+              },
+              "controller_actor_id": {
+                "type": "string"
+              },
+              "observer_actor_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "history_length": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "session_id",
+              "title",
+              "cwd",
+              "status",
+              "created_at_ms",
+              "updated_at_ms",
+              "observer_actor_ids",
+              "history_length"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": ["session"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
     }
-  }
-]
+  ],
+  "refusals": [
+    {
+      "tool": "session.create",
+      "arguments": {
+        "runtime": "cobol",
+        "title": "x",
+        "cwd": ""
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.create: runtime: Invalid input: expected \"bun\", cwd: Too small: expected string to have >=1 characters"
+        }
+      ]
+    },
+    {
+      "tool": "session.create",
+      "arguments": {
+        "title": "x",
+        "cwd": "/"
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.create: runtime: Invalid input: expected \"bun\""
+        }
+      ]
+    },
+    {
+      "tool": "session.create",
+      "arguments": {
+        "runtime": "bun",
+        "title": 1,
+        "cwd": "/",
+        "role": "owner"
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.create: title: Invalid input: expected string, received number, role: Invalid option: expected one of \"controller\"|\"observer\""
+        }
+      ]
+    },
+    {
+      "tool": "session.acquire_controller",
+      "arguments": {
+        "session_id": "../x"
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.acquire_controller: session_id: Invalid string: must match pattern /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/"
+        }
+      ]
+    },
+    {
+      "tool": "session.release_controller",
+      "arguments": {
+        "session_id": 1
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.release_controller: session_id: Invalid input: expected string, received number"
+        }
+      ]
+    },
+    {
+      "tool": "exec",
+      "arguments": {
+        "session_id": "s",
+        "code": "1",
+        "yield_time_ms": -1
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool exec: yield_time_ms: Too small: expected number to be >=0"
+        }
+      ]
+    },
+    {
+      "tool": "exec",
+      "arguments": {
+        "session_id": "s",
+        "code": "1",
+        "yield_time_ms": 1.5
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool exec: yield_time_ms: Invalid input: expected int, received number"
+        }
+      ]
+    },
+    {
+      "tool": "exec",
+      "arguments": {
+        "session_id": "s",
+        "code": "1",
+        "max_output_tokens": 0
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool exec: max_output_tokens: Too small: expected number to be >0"
+        }
+      ]
+    },
+    {
+      "tool": "exec",
+      "arguments": {
+        "session_id": "s"
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool exec: code: Invalid input: expected string, received undefined"
+        }
+      ]
+    },
+    {
+      "tool": "wait",
+      "arguments": {
+        "session_id": "s",
+        "exec_id": "e",
+        "from_seq": 0
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool wait: from_seq: Too small: expected number to be >0"
+        }
+      ]
+    },
+    {
+      "tool": "wait",
+      "arguments": {
+        "session_id": "s",
+        "exec_id": "e",
+        "max_output_tokens": 1000000000
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool wait: max_output_tokens: Too big: expected number to be <=1048576"
+        }
+      ]
+    },
+    {
+      "tool": "session.interrupt",
+      "arguments": {
+        "session_id": "s",
+        "extra": true
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.interrupt: Unrecognized key: \"extra\""
+        }
+      ]
+    },
+    {
+      "tool": "session.resize",
+      "arguments": {
+        "session_id": "s",
+        "cols": 65536,
+        "rows": 1
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.resize: cols: Too big: expected number to be <=65535"
+        }
+      ]
+    },
+    {
+      "tool": "session.resize",
+      "arguments": {
+        "session_id": "s",
+        "cols": 80
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.resize: rows: Invalid input: expected number, received undefined"
+        }
+      ]
+    },
+    {
+      "tool": "session.close",
+      "arguments": {},
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.close: session_id: Invalid input: expected string, received undefined"
+        }
+      ]
+    },
+    {
+      "tool": "session.close",
+      "arguments": {
+        "session_id": null
+      },
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.close: session_id: Invalid input: expected string, received null"
+        }
+      ]
+    }
+  ]
+}

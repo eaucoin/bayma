@@ -19,8 +19,9 @@ import { withTempDir } from "../../../support/temp.ts";
 import { toolSchemas } from "../../../../packages/core/src/mcp/tools.ts";
 
 // What tools/list says of each tool, its input and output JSON Schemas among
-// it, as clients have been given it: a change to a schema's construction
-// leaves it byte for byte, as JSON is written to them.
+// it, and what each tool says as it refuses arguments its schema does not
+// admit, as clients have been given them: a change to a schema's
+// construction leaves them byte for byte, as JSON is written to them.
 const CONTRACTS = join(import.meta.dir, "tool-contracts.json");
 
 const SNAPSHOT_TOKEN_LIMIT = 10_000;
@@ -75,10 +76,43 @@ async function withServers(
   });
 }
 
-/** Each tool as tools/list says it, written as JSON. */
-async function listed(client: Client): Promise<string> {
+/** Arguments of each tool that its schema does not admit, each way it may not. */
+const REFUSED = [
+  ["session.create", { runtime: "cobol", title: "x", cwd: "" }],
+  ["session.create", { title: "x", cwd: "/" }],
+  ["session.create", { runtime: "bun", title: 1, cwd: "/", role: "owner" }],
+  ["session.acquire_controller", { session_id: "../x" }],
+  ["session.release_controller", { session_id: 1 }],
+  ["exec", { session_id: "s", code: "1", yield_time_ms: -1 }],
+  ["exec", { session_id: "s", code: "1", yield_time_ms: 1.5 }],
+  ["exec", { session_id: "s", code: "1", max_output_tokens: 0 }],
+  ["exec", { session_id: "s" }],
+  ["wait", { session_id: "s", exec_id: "e", from_seq: 0 }],
+  ["wait", { session_id: "s", exec_id: "e", max_output_tokens: 1e9 }],
+  ["session.interrupt", { session_id: "s", extra: true }],
+  ["session.resize", { session_id: "s", cols: 65_536, rows: 1 }],
+  ["session.resize", { session_id: "s", cols: 80 }],
+  ["session.close", {}],
+  ["session.close", { session_id: null }],
+] as const;
+
+/**
+ * Each tool as tools/list says it, and each refusal of REFUSED as the tool
+ * says it, written as JSON.
+ */
+async function contracts(client: Client): Promise<string> {
   const { tools } = await client.listTools();
-  return JSON.stringify(tools);
+  const refusals = [];
+  for (const [tool, args] of REFUSED) {
+    const refused = await client.callTool({ name: tool, arguments: args });
+    refusals.push({
+      tool,
+      arguments: args,
+      isError: refused.isError,
+      content: refused.content,
+    });
+  }
+  return JSON.stringify({ tools, refusals });
 }
 
 /** Each tool's contract as tool-contracts.json records it, written as JSON. */
@@ -88,7 +122,7 @@ function recorded(): string {
 
 test("each tool's contract is as tool-contracts.json records it", async () => {
   await withServers(1, async ([client]) => {
-    expect(await listed(client!)).toBe(recorded());
+    expect(await contracts(client!)).toBe(recorded());
   });
 });
 
@@ -208,14 +242,40 @@ test("every server of a process registers the same tool schemas", async () => {
   }
 });
 
+test("each tool schema's JSON Schema is made with the target and options the SDK gives it", () => {
+  for (const { input, output } of Object.values(
+    toolSchemas(["bun"], SNAPSHOT_TOKEN_LIMIT),
+  )) {
+    for (const schema of [input, output]) {
+      for (const io of ["input", "output"] as const) {
+        const converted = schema["~standard"].jsonSchema[io]({
+          target: "draft-07",
+          libraryOptions: {
+            override: ({
+              jsonSchema,
+            }: {
+              jsonSchema: Record<string, unknown>;
+            }) => {
+              jsonSchema["x-converted"] = io;
+            },
+          },
+        });
+        expect(converted["$schema"]).toBe(
+          "http://json-schema.org/draft-07/schema#",
+        );
+        expect(converted["x-converted"]).toBe(io);
+      }
+    }
+  }
+});
+
 test("a session through one server leaves every server's tool contracts and schemas as they were", async () => {
   const shared = toolSchemas(["bun"], SNAPSHOT_TOKEN_LIMIT);
   const before = fingerprint(shared);
   await withServers(2, async ([used, other]) => {
     await exercise(used!);
-    const contracts = recorded();
-    expect(await listed(used!)).toBe(contracts);
-    expect(await listed(other!)).toBe(contracts);
+    expect(await contracts(used!)).toBe(recorded());
+    expect(await contracts(other!)).toBe(recorded());
   });
   expect(toolSchemas(["bun"], SNAPSHOT_TOKEN_LIMIT)).toBe(shared);
   expect(fingerprint(shared)).toBe(before);

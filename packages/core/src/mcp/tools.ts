@@ -2,7 +2,8 @@ import type {
   McpServer,
   StandardSchemaWithJSON,
 } from "@modelcontextprotocol/server";
-import * as z from "zod/mini";
+import type { ToJSONSchemaParams } from "zod/v4/core";
+import { z } from "../zod.ts";
 import { SAFE_PERSISTED_ID_PATTERN } from "../ids.ts";
 import { RUNTIME_IDS, type RuntimeId } from "../runtime/id.ts";
 import { EXEC_IMAGE_MIME_TYPES, EXEC_STATUSES } from "../session/exec-types.ts";
@@ -23,21 +24,30 @@ import {
 // API, whose schemas carry no methods of their own: each of the classic API's
 // holds some forty closures, which a server's heap holds for as long as it runs.
 
+/** What the MCP SDK gives a schema's Standard JSON Schema converter. */
+type JsonSchemaOptions = Parameters<
+  StandardSchemaWithJSON["~standard"]["jsonSchema"]["input"]
+>[0];
+
 /**
  * `schema` with its JSON Schema under `~standard`, where the MCP SDK reads a
- * tool's (Standard JSON Schema): zod's classic API puts it there on every
+ * tool's (Standard JSON Schema), converted with the options it is given as
+ * zod's classic API converts them: the classic API puts this on every
  * schema, its mini API on none.
  */
 function withJsonSchema<T extends z.ZodMiniType>(
   schema: T,
 ): T & StandardSchemaWithJSON<z.input<T>, z.output<T>> {
+  const converted =
+    (io: "input" | "output") =>
+    ({ target, libraryOptions }: JsonSchemaOptions) =>
+      z.toJSONSchema(schema, {
+        ...(libraryOptions as ToJSONSchemaParams | undefined),
+        target,
+        io,
+      });
   Object.assign(schema["~standard"], {
-    jsonSchema: {
-      input: ({ target }: { target: string }) =>
-        z.toJSONSchema(schema, { target, io: "input" }),
-      output: ({ target }: { target: string }) =>
-        z.toJSONSchema(schema, { target, io: "output" }),
-    },
+    jsonSchema: { input: converted("input"), output: converted("output") },
   });
   return schema as T & StandardSchemaWithJSON<z.input<T>, z.output<T>>;
 }

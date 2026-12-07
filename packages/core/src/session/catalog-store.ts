@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
-import * as z from "zod/mini";
+import { z } from "../zod.ts";
 import { assertSafePersistedId, SAFE_PERSISTED_ID_PATTERN } from "../ids.ts";
 import { RUNTIME_IDS, type RuntimeId } from "../runtime/id.ts";
 import type { ProcessSnapshot } from "../runtime/process-snapshots.ts";

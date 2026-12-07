@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { randomInt } from "node:crypto";
 import { join } from "node:path";
-import * as z from "zod/mini";
+import { z } from "../zod.ts";
 import { report, SeverityNumber } from "../telemetry/record.ts";
 import type { SandboxSave } from "./model.ts";
 
