@@ -1,7 +1,10 @@
-import type { McpServer } from "@modelcontextprotocol/server";
-import * as z from "zod";
+import type {
+  McpServer,
+  StandardSchemaWithJSON,
+} from "@modelcontextprotocol/server";
+import * as z from "zod/mini";
 import { SAFE_PERSISTED_ID_PATTERN } from "../ids.ts";
-import { RUNTIME_IDS } from "../runtime/id.ts";
+import { RUNTIME_IDS, type RuntimeId } from "../runtime/id.ts";
 import { EXEC_IMAGE_MIME_TYPES, EXEC_STATUSES } from "../session/exec-types.ts";
 import { SESSION_STATUSES, type SessionSummary } from "../session/model.ts";
 import type { SessionManager } from "../session/session-manager.ts";
@@ -16,67 +19,233 @@ import {
 } from "./exec-snapshot.ts";
 
 // The tool surface. Every tool declares its input and output schema; results
-// are snake_case projections of the session model.
+// are snake_case projections of the session model. The schemas are zod's mini
+// API, whose schemas carry no methods of their own: each of the classic API's
+// holds some forty closures, which a server's heap holds for as long as it runs.
+
+/**
+ * `schema` with its JSON Schema under `~standard`, where the MCP SDK reads a
+ * tool's (Standard JSON Schema): zod's classic API puts it there on every
+ * schema, its mini API on none.
+ */
+function withJsonSchema<T extends z.ZodMiniType>(
+  schema: T,
+): T & StandardSchemaWithJSON<z.input<T>, z.output<T>> {
+  Object.assign(schema["~standard"], {
+    jsonSchema: {
+      input: ({ target }: { target: string }) =>
+        z.toJSONSchema(schema, { target, io: "input" }),
+      output: ({ target }: { target: string }) =>
+        z.toJSONSchema(schema, { target, io: "output" }),
+    },
+  });
+  return schema as T & StandardSchemaWithJSON<z.input<T>, z.output<T>>;
+}
+
+/** `schema` described as `description`, in its JSON Schema. */
+function described<T extends z.ZodMiniType>(schema: T, description: string): T {
+  return schema.check(z.describe(description));
+}
 
 const RuntimeIdSchema = z.enum(RUNTIME_IDS);
-const IdSchema = z.string().regex(SAFE_PERSISTED_ID_PATTERN);
-const SessionIdSchema = IdSchema.describe("Identifier of the Bayma session.");
+const IdSchema = z.string().check(z.regex(SAFE_PERSISTED_ID_PATTERN));
+const SessionIdSchema = IdSchema.check(
+  z.describe("Identifier of the Bayma session."),
+);
+const SequenceSchema = z
+  .number()
+  .check(z.int(), z.positive(), z.lte(Number.MAX_SAFE_INTEGER));
+const NonNegativeSchema = z.number().check(z.nonnegative());
 
 const SessionSummarySchema = z.strictObject({
   session_id: IdSchema,
-  runtime: RuntimeIdSchema.optional(),
+  runtime: z.optional(RuntimeIdSchema),
   title: z.string(),
-  cwd: z.string().min(1),
+  cwd: z.string().check(z.minLength(1)),
   status: z.enum(SESSION_STATUSES),
-  quarantine_reason: z.string().optional(),
-  created_at_ms: z.number().finite().nonnegative(),
-  updated_at_ms: z.number().finite().nonnegative(),
-  controller_actor_id: z.string().optional(),
+  quarantine_reason: z.optional(z.string()),
+  created_at_ms: NonNegativeSchema,
+  updated_at_ms: NonNegativeSchema,
+  controller_actor_id: z.optional(z.string()),
   observer_actor_ids: z.array(z.string()),
-  history_length: z.number().int().nonnegative(),
+  history_length: z.number().check(z.int(), z.nonnegative()),
 });
-const SessionResultSchema = z.strictObject({ session: SessionSummarySchema });
-const CreatedSessionResultSchema = z.strictObject({
-  session: SessionSummarySchema.extend({ runtime: RuntimeIdSchema }),
-});
-const ExecSnapshotSchema = z.strictObject({
-  session_id: IdSchema,
-  exec_id: IdSchema,
-  runtime: RuntimeIdSchema,
-  status: z.enum(EXEC_STATUSES),
-  done: z.boolean(),
-  wall_time_seconds: z.number().finite().nonnegative(),
-  from_seq: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-  next_seq: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-  changed: z.boolean(),
-  truncated: z.boolean(),
-  original_token_count: z.number().int().positive().optional(),
-  stdout_text: z.string(),
-  stderr_text: z.string(),
-  result_text: z.string(),
-  error_text: z.string(),
-  images: z.array(
-    z.strictObject({
-      seq: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-      mime_type: z.enum(EXEC_IMAGE_MIME_TYPES),
-      uri: z.string(),
-    }),
-  ),
-  notice: z.string().optional(),
-});
+const SessionResultSchema = withJsonSchema(
+  z.strictObject({ session: SessionSummarySchema }),
+);
+const CreatedSessionResultSchema = withJsonSchema(
+  z.strictObject({
+    session: z.extend(SessionSummarySchema, { runtime: RuntimeIdSchema }),
+  }),
+);
+const ExecSnapshotSchema = withJsonSchema(
+  z.strictObject({
+    session_id: IdSchema,
+    exec_id: IdSchema,
+    runtime: RuntimeIdSchema,
+    status: z.enum(EXEC_STATUSES),
+    done: z.boolean(),
+    wall_time_seconds: NonNegativeSchema,
+    from_seq: SequenceSchema,
+    next_seq: SequenceSchema,
+    changed: z.boolean(),
+    truncated: z.boolean(),
+    original_token_count: z.optional(z.number().check(z.int(), z.positive())),
+    stdout_text: z.string(),
+    stderr_text: z.string(),
+    result_text: z.string(),
+    error_text: z.string(),
+    images: z.array(
+      z.strictObject({
+        seq: SequenceSchema,
+        mime_type: z.enum(EXEC_IMAGE_MIME_TYPES),
+        uri: z.string(),
+      }),
+    ),
+    notice: z.optional(z.string()),
+  }),
+);
 
-const YieldTimeSchema = z
+const YieldTimeSchema = z.optional(
+  z.number().check(z.int(), z.nonnegative(), z.lte(MAX_EXEC_YIELD_TIME_MS)),
+);
+const MaxOutputTokensSchema = z.optional(
+  z.number().check(z.int(), z.positive(), z.lte(MAX_SNAPSHOT_OUTPUT_TOKENS)),
+);
+const TerminalSizeSchema = z
   .number()
-  .int()
-  .nonnegative()
-  .max(MAX_EXEC_YIELD_TIME_MS)
-  .optional();
-const MaxOutputTokensSchema = z
-  .number()
-  .int()
-  .positive()
-  .max(MAX_SNAPSHOT_OUTPUT_TOKENS)
-  .optional();
+  .check(z.int(), z.positive(), z.lte(65_535));
+
+/**
+ * Each tool's input and output schemas for a server that hosts `runtimeIds`
+ * and answers with snapshots of `snapshotTokenLimit` tokens by default.
+ */
+function buildToolSchemas(
+  runtimeIds: readonly RuntimeId[],
+  snapshotTokenLimit: number,
+) {
+  // Only runtimes this server hosts can be selected; a restored session may
+  // still name another, which the projections above admit.
+  const [first, ...rest] = runtimeIds;
+  const HostedRuntimeSchema = z.enum([first!, ...rest]);
+  const sessionOnly = {
+    input: withJsonSchema(z.strictObject({ session_id: SessionIdSchema })),
+    output: SessionResultSchema,
+  };
+  return {
+    "session.create": {
+      input: withJsonSchema(
+        z.strictObject({
+          runtime: described(
+            HostedRuntimeSchema,
+            "Language runtime for the new session. The selected runtime is fixed for the lifetime of the session.",
+          ),
+          title: described(
+            z.string(),
+            "Human-readable label for the session. This appears in resource names and client UIs.",
+          ),
+          cwd: described(
+            z.string().check(z.minLength(1)),
+            "Working directory for the session. Relative paths, imports, packages, modules, script references, and local dependencies resolve from this directory according to the selected runtime.",
+          ),
+          role: described(
+            z.optional(z.enum(["controller", "observer"])),
+            "Use controller to execute code and mutate session state. Use observer for read-only access.",
+          ),
+        }),
+      ),
+      output: CreatedSessionResultSchema,
+    },
+    "session.acquire_controller": sessionOnly,
+    "session.release_controller": sessionOnly,
+    exec: {
+      input: withJsonSchema(
+        z.strictObject({
+          session_id: described(
+            SessionIdSchema,
+            "Identifier of the Bayma session in which to execute the code.",
+          ),
+          code: described(
+            z.string(),
+            "Source code to execute in the session's selected language runtime. Provide raw source text without Markdown code fences.",
+          ),
+          yield_time_ms: described(
+            YieldTimeSchema,
+            "How long to wait for inline output before yielding. Defaults to 10000 ms.",
+          ),
+          max_output_tokens: described(
+            MaxOutputTokensSchema,
+            `Output token budget for this exec call. Defaults to ${snapshotTokenLimit} tokens.`,
+          ),
+        }),
+      ),
+      output: ExecSnapshotSchema,
+    },
+    wait: {
+      input: withJsonSchema(
+        z.strictObject({
+          session_id: described(
+            SessionIdSchema,
+            "Identifier of the session that owns the running exec.",
+          ),
+          exec_id: described(
+            IdSchema,
+            "Identifier of the running exec to resume.",
+          ),
+          from_seq: described(
+            z.optional(z.number().check(z.int(), z.positive())),
+            "First output sequence number to return. Use next_seq from the preceding exec or wait result.",
+          ),
+          yield_time_ms: described(
+            YieldTimeSchema,
+            "How long to wait for more output before yielding again. Defaults to 10000 ms.",
+          ),
+          max_output_tokens: described(
+            MaxOutputTokensSchema,
+            `Output token budget for this wait call. Defaults to ${snapshotTokenLimit} tokens.`,
+          ),
+        }),
+      ),
+      output: ExecSnapshotSchema,
+    },
+    "session.interrupt": sessionOnly,
+    "session.resize": {
+      input: withJsonSchema(
+        z.strictObject({
+          session_id: SessionIdSchema,
+          cols: described(TerminalSizeSchema, "Terminal width in columns."),
+          rows: described(TerminalSizeSchema, "Terminal height in rows."),
+        }),
+      ),
+      output: SessionResultSchema,
+    },
+    "session.close": sessionOnly,
+  };
+}
+
+type ToolSchemas = ReturnType<typeof buildToolSchemas>;
+
+let builtToolSchemas:
+  { readonly key: string; readonly schemas: ToolSchemas } | undefined;
+
+/**
+ * Each tool's schemas, built once for every server of the process, as each
+ * hosts the same runtimes with the same token limit; servers share them and
+ * change none, so a server for each MCP session adds none to the heap.
+ */
+export function toolSchemas(
+  runtimeIds: readonly RuntimeId[],
+  snapshotTokenLimit: number,
+): ToolSchemas {
+  const key = JSON.stringify([runtimeIds, snapshotTokenLimit]);
+  if (builtToolSchemas?.key !== key) {
+    builtToolSchemas = {
+      key,
+      schemas: buildToolSchemas(runtimeIds, snapshotTokenLimit),
+    };
+  }
+  return builtToolSchemas.schemas;
+}
 
 const MUTATING = {
   destructiveHint: true,
@@ -154,10 +323,7 @@ export function registerMcpTools(
   resolveActorId: (context: ToolContext) => string,
   snapshotTokenLimit: number,
 ): void {
-  // Only runtimes this server hosts can be selected; a restored session may
-  // still name another, which the projections above admit.
-  const [first, ...rest] = manager.runtimeIds();
-  const HostedRuntimeSchema = z.enum([first!, ...rest]);
+  const schemas = toolSchemas(manager.runtimeIds(), snapshotTokenLimit);
 
   server.registerTool(
     "session.create",
@@ -165,29 +331,8 @@ export function registerMcpTools(
       title: "Create Session",
       description:
         "Start a long-lived Bayma session in exactly one language runtime. The selected runtime is fixed for the lifetime of the session.",
-      inputSchema: z.strictObject({
-        runtime: HostedRuntimeSchema.describe(
-          "Language runtime for the new session. The selected runtime is fixed for the lifetime of the session.",
-        ),
-        title: z
-          .string()
-          .describe(
-            "Human-readable label for the session. This appears in resource names and client UIs.",
-          ),
-        cwd: z
-          .string()
-          .min(1)
-          .describe(
-            "Working directory for the session. Relative paths, imports, packages, modules, script references, and local dependencies resolve from this directory according to the selected runtime.",
-          ),
-        role: z
-          .enum(["controller", "observer"])
-          .optional()
-          .describe(
-            "Use controller to execute code and mutate session state. Use observer for read-only access.",
-          ),
-      }),
-      outputSchema: CreatedSessionResultSchema,
+      inputSchema: schemas["session.create"].input,
+      outputSchema: schemas["session.create"].output,
       annotations: MUTATING,
     },
     async ({ runtime, title, cwd, role }, context) => {
@@ -209,8 +354,8 @@ export function registerMcpTools(
       title: "Acquire Session Control",
       description:
         "Take exclusive control of a known session so this client can execute code, interrupt, resize, recover, or close it. Succeeds when the session has no controller, or its controller's client has no connection open, as when that client exited or reconnected as a new client; if that client lost its connections only moments ago, waits the few seconds it has to reconnect before taking over. Fails while another connected client controls it.",
-      inputSchema: z.strictObject({ session_id: SessionIdSchema }),
-      outputSchema: SessionResultSchema,
+      inputSchema: schemas["session.acquire_controller"].input,
+      outputSchema: schemas["session.acquire_controller"].output,
       annotations: READ_ONLY,
     },
     async ({ session_id }, context) => {
@@ -227,8 +372,8 @@ export function registerMcpTools(
       title: "Release Session Control",
       description:
         "Release exclusive control while keeping the session available for reconnect or observation.",
-      inputSchema: z.strictObject({ session_id: SessionIdSchema }),
-      outputSchema: SessionResultSchema,
+      inputSchema: schemas["session.release_controller"].input,
+      outputSchema: schemas["session.release_controller"].output,
       annotations: READ_ONLY,
     },
     async ({ session_id }, context) => {
@@ -253,23 +398,8 @@ export function registerMcpTools(
         "- Images the code shows with its runtime's image helper follow the text as image content.",
         "- If the result has done: false, use wait with its session_id, exec_id, and next_seq.",
       ].join("\n"),
-      inputSchema: z.strictObject({
-        session_id: SessionIdSchema.describe(
-          "Identifier of the Bayma session in which to execute the code.",
-        ),
-        code: z
-          .string()
-          .describe(
-            "Source code to execute in the session's selected language runtime. Provide raw source text without Markdown code fences.",
-          ),
-        yield_time_ms: YieldTimeSchema.describe(
-          "How long to wait for inline output before yielding. Defaults to 10000 ms.",
-        ),
-        max_output_tokens: MaxOutputTokensSchema.describe(
-          `Output token budget for this exec call. Defaults to ${snapshotTokenLimit} tokens.`,
-        ),
-      }),
-      outputSchema: ExecSnapshotSchema,
+      inputSchema: schemas["exec"].input,
+      outputSchema: schemas["exec"].output,
       annotations: {
         destructiveHint: true,
         idempotentHint: false,
@@ -310,27 +440,8 @@ export function registerMcpTools(
         "- wait returns only output at or after from_seq, or the terminal result when execution finishes.",
         "- If execution is still running, wait may yield again with the same session_id and exec_id.",
       ].join("\n"),
-      inputSchema: z.strictObject({
-        session_id: SessionIdSchema.describe(
-          "Identifier of the session that owns the running exec.",
-        ),
-        exec_id: IdSchema.describe("Identifier of the running exec to resume."),
-        from_seq: z
-          .number()
-          .int()
-          .positive()
-          .optional()
-          .describe(
-            "First output sequence number to return. Use next_seq from the preceding exec or wait result.",
-          ),
-        yield_time_ms: YieldTimeSchema.describe(
-          "How long to wait for more output before yielding again. Defaults to 10000 ms.",
-        ),
-        max_output_tokens: MaxOutputTokensSchema.describe(
-          `Output token budget for this wait call. Defaults to ${snapshotTokenLimit} tokens.`,
-        ),
-      }),
-      outputSchema: ExecSnapshotSchema,
+      inputSchema: schemas["wait"].input,
+      outputSchema: schemas["wait"].output,
       annotations: READ_ONLY,
     },
     async ({
@@ -359,8 +470,8 @@ export function registerMcpTools(
       title: "Interrupt Execution",
       description:
         "Try a soft interrupt first. Bayma may recycle the selected language runtime if needed to recover a stuck session.",
-      inputSchema: z.strictObject({ session_id: SessionIdSchema }),
-      outputSchema: SessionResultSchema,
+      inputSchema: schemas["session.interrupt"].input,
+      outputSchema: schemas["session.interrupt"].output,
       annotations: MUTATING,
     },
     async ({ session_id }, context) => {
@@ -377,22 +488,8 @@ export function registerMcpTools(
       title: "Resize Session Terminal",
       description:
         "Update the terminal size for a session when output depends on PTY dimensions.",
-      inputSchema: z.strictObject({
-        session_id: SessionIdSchema,
-        cols: z
-          .number()
-          .int()
-          .positive()
-          .max(65_535)
-          .describe("Terminal width in columns."),
-        rows: z
-          .number()
-          .int()
-          .positive()
-          .max(65_535)
-          .describe("Terminal height in rows."),
-      }),
-      outputSchema: SessionResultSchema,
+      inputSchema: schemas["session.resize"].input,
+      outputSchema: schemas["session.resize"].output,
       annotations: READ_ONLY,
     },
     async ({ session_id, cols, rows }, context) => {
@@ -409,8 +506,8 @@ export function registerMcpTools(
       title: "Close Session",
       description:
         "Permanently close the session and discard its live language state, persisted checkpoint, runtime scratch state, and execution history.",
-      inputSchema: z.strictObject({ session_id: SessionIdSchema }),
-      outputSchema: SessionResultSchema,
+      inputSchema: schemas["session.close"].input,
+      outputSchema: schemas["session.close"].output,
       annotations: MUTATING,
     },
     async ({ session_id }, context) => {

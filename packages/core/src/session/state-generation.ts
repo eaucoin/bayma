@@ -13,7 +13,7 @@ import {
 } from "node:fs";
 import { randomInt } from "node:crypto";
 import { join } from "node:path";
-import { z } from "zod";
+import * as z from "zod/mini";
 import { report, SeverityNumber } from "../telemetry/record.ts";
 import type { SandboxSave } from "./model.ts";
 
@@ -44,12 +44,10 @@ export const STATE_GENERATION_SCHEMA_VERSION = 1 as const;
 /** The size of the file, a write of which no disk tears. */
 const FILE_BYTES = 128;
 
-const StateGenerationSchema = z
-  .object({
-    schemaVersion: z.literal(STATE_GENERATION_SCHEMA_VERSION),
-    generation: z.number().int().nonnegative(),
-  })
-  .strict();
+const StateGenerationSchema = z.strictObject({
+  schemaVersion: z.literal(STATE_GENERATION_SCHEMA_VERSION),
+  generation: z.number().check(z.int(), z.nonnegative()),
+});
 
 /**
  * How what the server writes here reaches the disk: a file's data, and a

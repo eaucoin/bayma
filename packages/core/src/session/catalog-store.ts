@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
-import * as z from "zod";
+import * as z from "zod/mini";
 import { assertSafePersistedId, SAFE_PERSISTED_ID_PATTERN } from "../ids.ts";
 import { RUNTIME_IDS, type RuntimeId } from "../runtime/id.ts";
 import type { ProcessSnapshot } from "../runtime/process-snapshots.ts";
@@ -49,108 +49,116 @@ export type SessionCatalogWrite = Omit<SessionCatalogEntry, "schemaVersion"> & {
   schemaVersion?: typeof SESSION_CATALOG_SCHEMA_VERSION;
 };
 
-const ProcessSnapshotSchema: z.ZodType<ProcessSnapshot> = z
+const ProcessSnapshotSchema: z.ZodMiniType<ProcessSnapshot> = z
   .strictObject({
-    pid: z.number().int().positive(),
-    maxPid: z.number().int().positive(),
-    stdio: z.tuple([z.string().min(1), z.string().min(1), z.string().min(1)]),
-    stdioFds: z.tuple([
-      z.number().int().nonnegative(),
-      z.number().int().nonnegative(),
-      z.number().int().nonnegative(),
+    pid: z.number().check(z.int(), z.positive()),
+    maxPid: z.number().check(z.int(), z.positive()),
+    stdio: z.tuple([
+      z.string().check(z.minLength(1)),
+      z.string().check(z.minLength(1)),
+      z.string().check(z.minLength(1)),
     ]),
-    bootId: z.string().min(1),
-    baymaVersion: z.string().min(1),
-    createdAtMs: z.number().finite().nonnegative(),
+    stdioFds: z.tuple([
+      z.number().check(z.int(), z.nonnegative()),
+      z.number().check(z.int(), z.nonnegative()),
+      z.number().check(z.int(), z.nonnegative()),
+    ]),
+    bootId: z.string().check(z.minLength(1)),
+    baymaVersion: z.string().check(z.minLength(1)),
+    createdAtMs: z.number().check(z.nonnegative()),
   })
-  .refine((snapshot) => snapshot.maxPid >= snapshot.pid, {
-    message: "a process snapshot's highest PID precedes its root's",
-  });
+  .check(
+    z.refine((snapshot) => snapshot.maxPid >= snapshot.pid, {
+      message: "a process snapshot's highest PID precedes its root's",
+    }),
+  );
 
-const SessionCatalogEntrySchema: z.ZodType<SessionCatalogEntry> = z
+const SessionCatalogEntrySchema: z.ZodMiniType<SessionCatalogEntry> = z
   .strictObject({
     schemaVersion: z.literal(SESSION_CATALOG_SCHEMA_VERSION),
-    sessionId: z.string().regex(SAFE_PERSISTED_ID_PATTERN),
+    sessionId: z.string().check(z.regex(SAFE_PERSISTED_ID_PATTERN)),
     runtimeId: z.enum(RUNTIME_IDS),
     title: z.string(),
-    cwd: z.string().min(1),
+    cwd: z.string().check(z.minLength(1)),
     status: z.enum(SESSION_STATUSES),
     durabilityMode: z.enum(DURABILITY_MODES),
-    bootstrapCode: z.string().optional(),
-    checkpointRevision: z.string().optional(),
-    checkpointUpdatedAtMs: z.number().finite().nonnegative().optional(),
-    runtimeGeneration: z.number().int().nonnegative(),
-    quarantineReason: z.string().min(1).optional(),
-    createdAtMs: z.number().finite().nonnegative(),
-    updatedAtMs: z.number().finite().nonnegative(),
+    bootstrapCode: z.optional(z.string()),
+    checkpointRevision: z.optional(z.string()),
+    checkpointUpdatedAtMs: z.optional(z.number().check(z.nonnegative())),
+    runtimeGeneration: z.number().check(z.int(), z.nonnegative()),
+    quarantineReason: z.optional(z.string().check(z.minLength(1))),
+    createdAtMs: z.number().check(z.nonnegative()),
+    updatedAtMs: z.number().check(z.nonnegative()),
     closed: z.boolean(),
-    cols: z.number().int().positive().max(65_535),
-    rows: z.number().int().positive().max(65_535),
-    processSnapshot: ProcessSnapshotSchema.optional(),
+    cols: z.number().check(z.int(), z.positive(), z.lte(65_535)),
+    rows: z.number().check(z.int(), z.positive(), z.lte(65_535)),
+    processSnapshot: z.optional(ProcessSnapshotSchema),
   })
-  .superRefine((entry, context) => {
-    if (entry.closed !== (entry.status === "closed")) {
-      context.addIssue({
-        code: "custom",
-        message: "catalog closed flag and status disagree",
-      });
-    }
-    if (
-      (entry.checkpointRevision === undefined) !==
-      (entry.checkpointUpdatedAtMs === undefined)
-    ) {
-      context.addIssue({
-        code: "custom",
-        message:
-          "catalog checkpoint revision and timestamp must appear together",
-      });
-    }
-    if (entry.status === "quarantined" && !entry.quarantineReason) {
-      context.addIssue({
-        code: "custom",
-        message: "quarantined catalog entries require a reason",
-      });
-    }
-    if (entry.status !== "quarantined" && entry.quarantineReason) {
-      context.addIssue({
-        code: "custom",
-        message: "only quarantined catalog entries may carry a reason",
-      });
-    }
-    if (
-      entry.durabilityMode === "ephemeral" &&
-      entry.checkpointRevision !== undefined
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: "ephemeral catalog entries may not claim a checkpoint",
-      });
-    }
-    if (
-      entry.durabilityMode === "ephemeral" &&
-      entry.processSnapshot !== undefined
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: "ephemeral catalog entries may not claim a process snapshot",
-      });
-    }
-    if (entry.updatedAtMs < entry.createdAtMs) {
-      context.addIssue({
-        code: "custom",
-        message: "catalog update time precedes creation time",
-      });
-    }
-    if (
-      entry.checkpointUpdatedAtMs !== undefined &&
-      entry.updatedAtMs < entry.checkpointUpdatedAtMs
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: "catalog update time precedes its checkpoint time",
-      });
-    }
-  });
+  .check(
+    z.superRefine((entry, context) => {
+      if (entry.closed !== (entry.status === "closed")) {
+        context.addIssue({
+          code: "custom",
+          message: "catalog closed flag and status disagree",
+        });
+      }
+      if (
+        (entry.checkpointRevision === undefined) !==
+        (entry.checkpointUpdatedAtMs === undefined)
+      ) {
+        context.addIssue({
+          code: "custom",
+          message:
+            "catalog checkpoint revision and timestamp must appear together",
+        });
+      }
+      if (entry.status === "quarantined" && !entry.quarantineReason) {
+        context.addIssue({
+          code: "custom",
+          message: "quarantined catalog entries require a reason",
+        });
+      }
+      if (entry.status !== "quarantined" && entry.quarantineReason) {
+        context.addIssue({
+          code: "custom",
+          message: "only quarantined catalog entries may carry a reason",
+        });
+      }
+      if (
+        entry.durabilityMode === "ephemeral" &&
+        entry.checkpointRevision !== undefined
+      ) {
+        context.addIssue({
+          code: "custom",
+          message: "ephemeral catalog entries may not claim a checkpoint",
+        });
+      }
+      if (
+        entry.durabilityMode === "ephemeral" &&
+        entry.processSnapshot !== undefined
+      ) {
+        context.addIssue({
+          code: "custom",
+          message: "ephemeral catalog entries may not claim a process snapshot",
+        });
+      }
+      if (entry.updatedAtMs < entry.createdAtMs) {
+        context.addIssue({
+          code: "custom",
+          message: "catalog update time precedes creation time",
+        });
+      }
+      if (
+        entry.checkpointUpdatedAtMs !== undefined &&
+        entry.updatedAtMs < entry.checkpointUpdatedAtMs
+      ) {
+        context.addIssue({
+          code: "custom",
+          message: "catalog update time precedes its checkpoint time",
+        });
+      }
+    }),
+  );
 
 export interface SessionCatalogFailure {
   sessionId: string;

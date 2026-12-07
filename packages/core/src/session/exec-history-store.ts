@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import * as z from "zod";
+import * as z from "zod/mini";
 import { assertSafePersistedId, SAFE_PERSISTED_ID_PATTERN } from "../ids.ts";
 import {
   EXEC_IMAGE_MIME_TYPES,
@@ -22,175 +22,183 @@ export const EXEC_HISTORY_SCHEMA_VERSION = 1 as const;
 
 const ExecMessageRecordSchema = z
   .strictObject({
-    seq: z.number().int().positive(),
-    messageId: z.string().min(1),
+    seq: z.number().check(z.int(), z.positive()),
+    messageId: z.string().check(z.minLength(1)),
     kind: z.enum(EXEC_MESSAGE_KINDS),
     text: z.string(),
-    occurredAtMs: z.number().finite().nonnegative(),
-    image: z
-      .strictObject({
+    occurredAtMs: z.number().check(z.nonnegative()),
+    image: z.optional(
+      z.strictObject({
         mimeType: z.enum(EXEC_IMAGE_MIME_TYPES),
-        byteLength: z.number().int().positive(),
-      })
-      .optional(),
+        byteLength: z.number().check(z.int(), z.positive()),
+      }),
+    ),
   })
-  .refine(
-    (message) =>
-      message.kind === "image"
-        ? message.image !== undefined && message.text === ""
-        : message.image === undefined,
-    { message: "only an image message, without text, describes an image" },
+  .check(
+    z.refine(
+      (message) =>
+        message.kind === "image"
+          ? message.image !== undefined && message.text === ""
+          : message.image === undefined,
+      { message: "only an image message, without text, describes an image" },
+    ),
   );
 
-const ExecRecordSchema: z.ZodType<ExecRecord> = z
+const ExecRecordSchema: z.ZodMiniType<ExecRecord> = z
   .strictObject({
     execId: z
       .string()
-      .regex(
-        SAFE_PERSISTED_ID_PATTERN,
-        "exec ID must use the safe persisted ID grammar",
+      .check(
+        z.regex(
+          SAFE_PERSISTED_ID_PATTERN,
+          "exec ID must use the safe persisted ID grammar",
+        ),
       ),
     code: z.string(),
     status: z.enum(EXEC_STATUSES),
-    submittedAtMs: z.number().finite().nonnegative(),
-    startedAtMs: z.number().finite().nonnegative().optional(),
-    finishedAtMs: z.number().finite().nonnegative().optional(),
-    durationMs: z.number().finite().nonnegative().optional(),
-    interruptionReason: z.enum(EXEC_INTERRUPTION_REASONS).optional(),
-    notice: z
-      .strictObject({
+    submittedAtMs: z.number().check(z.nonnegative()),
+    startedAtMs: z.optional(z.number().check(z.nonnegative())),
+    finishedAtMs: z.optional(z.number().check(z.nonnegative())),
+    durationMs: z.optional(z.number().check(z.nonnegative())),
+    interruptionReason: z.optional(z.enum(EXEC_INTERRUPTION_REASONS)),
+    notice: z.optional(
+      z.strictObject({
         returnedFrom: z.enum(SESSION_RETURNS),
-        snapshotAtMs: z.number().finite().nonnegative().optional(),
-        stopReason: z.string().optional(),
-        memory: z
-          .strictObject({
-            grewBytes: z.number().int().positive(),
-            budgetBytes: z.number().int().positive(),
-            keepsOfEachCell: z.string().optional(),
+        snapshotAtMs: z.optional(z.number().check(z.nonnegative())),
+        stopReason: z.optional(z.string()),
+        memory: z.optional(
+          z.strictObject({
+            grewBytes: z.number().check(z.int(), z.positive()),
+            budgetBytes: z.number().check(z.int(), z.positive()),
+            keepsOfEachCell: z.optional(z.string()),
             from: z.enum(["checkpoint", "fresh"]),
-            stoodDownBytes: z.number().int().positive().optional(),
-          })
-          .optional(),
-        memoryKill: z
-          .strictObject({
-            limit: z.string().nullable(),
+            stoodDownBytes: z.optional(z.number().check(z.int(), z.positive())),
+          }),
+        ),
+        memoryKill: z.optional(
+          z.strictObject({
+            limit: z.nullable(z.string()),
             from: z.enum(["checkpoint", "fresh"]),
-            checkpointAtMs: z.number().finite().nonnegative().optional(),
-          })
-          .optional(),
-      })
-      .optional(),
+            checkpointAtMs: z.optional(z.number().check(z.nonnegative())),
+          }),
+        ),
+      }),
+    ),
     messages: z.array(ExecMessageRecordSchema),
   })
-  .superRefine((record, context) => {
-    const terminal = ["ok", "error", "interrupted"].includes(record.status);
-    if (
-      (record.finishedAtMs === undefined) !==
-        (record.durationMs === undefined) ||
-      terminal !== (record.finishedAtMs !== undefined)
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: `exec ${record.execId} terminal state and completion fields disagree`,
-      });
-    }
-    if (
-      (record.status === "interrupted") !==
-      (record.interruptionReason !== undefined)
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: `exec ${record.execId} interruption state and reason disagree`,
-      });
-    }
-    if (
-      (record.status === "queued" && record.startedAtMs !== undefined) ||
-      (record.status === "running" && record.startedAtMs === undefined) ||
-      (["ok", "error"].includes(record.status) &&
-        record.startedAtMs === undefined)
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: `exec ${record.execId} start fields disagree with status`,
-      });
-    }
-    const durationOrigin = record.startedAtMs ?? record.submittedAtMs;
-    const expectedDuration =
-      record.status === "interrupted" && record.startedAtMs === undefined
-        ? 0
-        : record.finishedAtMs !== undefined
-          ? record.finishedAtMs - durationOrigin
-          : undefined;
-    if (
-      (record.startedAtMs !== undefined &&
-        record.startedAtMs < record.submittedAtMs) ||
-      (record.finishedAtMs !== undefined &&
-        record.finishedAtMs < durationOrigin) ||
-      (record.durationMs !== undefined &&
-        record.durationMs !== expectedDuration)
-    ) {
-      context.addIssue({
-        code: "custom",
-        message: `exec ${record.execId} timing fields disagree`,
-      });
-    }
-    const messageIds = new Set<string>();
-    record.messages.forEach((message, index) => {
-      const previous = record.messages[index - 1];
+  .check(
+    z.superRefine((record, context) => {
+      const terminal = ["ok", "error", "interrupted"].includes(record.status);
       if (
-        message.seq !== index + 1 ||
-        messageIds.has(message.messageId) ||
-        message.occurredAtMs < durationOrigin ||
-        (previous !== undefined &&
-          message.occurredAtMs < previous.occurredAtMs) ||
-        (record.finishedAtMs !== undefined &&
-          message.occurredAtMs > record.finishedAtMs)
+        (record.finishedAtMs === undefined) !==
+          (record.durationMs === undefined) ||
+        terminal !== (record.finishedAtMs !== undefined)
       ) {
         context.addIssue({
           code: "custom",
-          message: `exec ${record.execId} messages are not a unique contiguous temporal sequence`,
+          message: `exec ${record.execId} terminal state and completion fields disagree`,
         });
       }
-      if (message.messageId !== `${record.execId}_${message.seq}`) {
+      if (
+        (record.status === "interrupted") !==
+        (record.interruptionReason !== undefined)
+      ) {
         context.addIssue({
           code: "custom",
-          message: `exec ${record.execId} message ${message.seq} has a noncanonical message id`,
+          message: `exec ${record.execId} interruption state and reason disagree`,
         });
       }
-      messageIds.add(message.messageId);
-    });
-    if (record.status === "queued" && record.messages.length > 0) {
-      context.addIssue({
-        code: "custom",
-        message: `queued exec ${record.execId} may not contain messages`,
+      if (
+        (record.status === "queued" && record.startedAtMs !== undefined) ||
+        (record.status === "running" && record.startedAtMs === undefined) ||
+        (["ok", "error"].includes(record.status) &&
+          record.startedAtMs === undefined)
+      ) {
+        context.addIssue({
+          code: "custom",
+          message: `exec ${record.execId} start fields disagree with status`,
+        });
+      }
+      const durationOrigin = record.startedAtMs ?? record.submittedAtMs;
+      const expectedDuration =
+        record.status === "interrupted" && record.startedAtMs === undefined
+          ? 0
+          : record.finishedAtMs !== undefined
+            ? record.finishedAtMs - durationOrigin
+            : undefined;
+      if (
+        (record.startedAtMs !== undefined &&
+          record.startedAtMs < record.submittedAtMs) ||
+        (record.finishedAtMs !== undefined &&
+          record.finishedAtMs < durationOrigin) ||
+        (record.durationMs !== undefined &&
+          record.durationMs !== expectedDuration)
+      ) {
+        context.addIssue({
+          code: "custom",
+          message: `exec ${record.execId} timing fields disagree`,
+        });
+      }
+      const messageIds = new Set<string>();
+      record.messages.forEach((message, index) => {
+        const previous = record.messages[index - 1];
+        if (
+          message.seq !== index + 1 ||
+          messageIds.has(message.messageId) ||
+          message.occurredAtMs < durationOrigin ||
+          (previous !== undefined &&
+            message.occurredAtMs < previous.occurredAtMs) ||
+          (record.finishedAtMs !== undefined &&
+            message.occurredAtMs > record.finishedAtMs)
+        ) {
+          context.addIssue({
+            code: "custom",
+            message: `exec ${record.execId} messages are not a unique contiguous temporal sequence`,
+          });
+        }
+        if (message.messageId !== `${record.execId}_${message.seq}`) {
+          context.addIssue({
+            code: "custom",
+            message: `exec ${record.execId} message ${message.seq} has a noncanonical message id`,
+          });
+        }
+        messageIds.add(message.messageId);
       });
-    }
-  });
+      if (record.status === "queued" && record.messages.length > 0) {
+        context.addIssue({
+          code: "custom",
+          message: `queued exec ${record.execId} may not contain messages`,
+        });
+      }
+    }),
+  );
 
 const ExecHistorySchema = z
   .strictObject({
     schemaVersion: z.literal(EXEC_HISTORY_SCHEMA_VERSION),
     history: z.array(ExecRecordSchema),
   })
-  .superRefine((value, context) => {
-    const ids = value.history.map((record) => record.execId);
-    if (new Set(ids).size !== ids.length) {
-      context.addIssue({
-        code: "custom",
-        message: "exec history contains duplicate exec ids",
-      });
-    }
-    value.history.forEach((record, index) => {
-      const previous = value.history[index - 1];
-      if (previous && record.submittedAtMs < previous.submittedAtMs) {
+  .check(
+    z.superRefine((value, context) => {
+      const ids = value.history.map((record) => record.execId);
+      if (new Set(ids).size !== ids.length) {
         context.addIssue({
           code: "custom",
-          message:
-            "exec history is not ordered by nondecreasing submission time",
+          message: "exec history contains duplicate exec ids",
         });
       }
-    });
-  });
+      value.history.forEach((record, index) => {
+        const previous = value.history[index - 1];
+        if (previous && record.submittedAtMs < previous.submittedAtMs) {
+          context.addIssue({
+            code: "custom",
+            message:
+              "exec history is not ordered by nondecreasing submission time",
+          });
+        }
+      });
+    }),
+  );
 
 export class ExecHistoryStore {
   readonly rootDir: string;
