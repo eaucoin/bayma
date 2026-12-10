@@ -136,6 +136,9 @@ const CLIENT_PING_MS = 30_000;
 // hook's `ending`), and keepAliveRunning closes one past this only once what
 // came on it is read.
 const KEEP_ALIVE_MS = 600_000;
+// Node times a connection kept alive for a second more than its keep-alive
+// timeout, on a timer that holds no longer than MAX_TIMER_DELAY_MS.
+const MAX_KEEP_ALIVE_MS = MAX_TIMER_DELAY_MS - 1_000;
 const HTTP_ACTOR_ID_PREFIX = "actor_mcp_http_";
 // The longest a request waits for a saved server to run on, of the time it
 // runs: long enough for a restored sandbox's hook to reach it.
@@ -283,10 +286,10 @@ export async function serveMcpHttp(
   if (
     !Number.isSafeInteger(keepAliveMs) ||
     keepAliveMs < 1 ||
-    keepAliveMs > MAX_TIMER_DELAY_MS
+    keepAliveMs > MAX_KEEP_ALIVE_MS
   ) {
     throw new Error(
-      `MCP HTTP keep-alive timeout must be an integer between 1 and ${MAX_TIMER_DELAY_MS} ms`,
+      `MCP HTTP keep-alive timeout must be an integer between 1 and ${MAX_KEEP_ALIVE_MS} ms`,
     );
   }
   const stopWaitMs = config.stopWaitMs ?? 0;
@@ -360,8 +363,11 @@ export async function serveMcpHttp(
     if (guardLoopbackRequest && !guardLoopbackRequest(request, response))
       return;
     if (authorizeRequest && !authorizeRequest(request)) {
+      // A connection is kept alive for a client the server serves alone: one
+      // it refuses holds none of its sockets for KEEP_ALIVE_MS.
       response.statusCode = 401;
       response.setHeader("WWW-Authenticate", "Bearer");
+      response.setHeader("Connection", "close");
       response.end();
       return;
     }
@@ -750,9 +756,10 @@ export async function serveMcpHttp(
     shutdownAndExit(async () => {
       const toolbeltStopped = config.toolbelt?.stop();
       // A stopping server keeps no connection for a next request: close
-      // ends those idle now, and one whose response ends after, as each
-      // client's stream does as its session closes, is closed as Node's
-      // keep-alive allowance runs out, a second on, not KEEP_ALIVE_MS on.
+      // ends those idle now, and those each client's stream leaves idle as
+      // its session closes are ended once the sessions have closed. One
+      // whose response ends later still is closed as Node's keep-alive
+      // allowance runs out, a second on, not KEEP_ALIVE_MS on.
       server.keepAliveTimeout = 1;
       const serverClosed = new Promise<void>((resolveClose, rejectClose) => {
         server.close((error) => {
@@ -765,12 +772,19 @@ export async function serveMcpHttp(
       });
       const clients = [...sessions.values()];
       sessions.clear();
-      const cleanup = await Promise.allSettled([
-        serverClosed,
-        stopSandboxHook(),
+      const clientsClosed = Promise.allSettled([
         ...clients.map((session) => session.application.server.close()),
         ...clients.map((session) => session.close()),
-      ]);
+      ]).then(async (closed) => {
+        // Once the streams' ends are read, which ends their responses.
+        await new Promise((resolveTurn) => setImmediate(resolveTurn));
+        server.closeIdleConnections();
+        return closed;
+      });
+      const cleanup = [
+        ...(await Promise.allSettled([serverClosed, stopSandboxHook()])),
+        ...(await clientsClosed),
+      ];
       const failures = cleanup.flatMap((result) =>
         result.status === "rejected" ? [result.reason] : [],
       );

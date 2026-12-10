@@ -142,12 +142,13 @@ Commands:
       closed, as is one holding a stream open that answers no ping on it,
       sent every --client-ping-ms, 30 seconds unless given, within as long
       again; a client's connection is kept open idle for its next request
-      for --keep-alive-ms, ten minutes unless given; with --token-file, every request must carry the file's
-      token as Authorization: Bearer, read again once its sandbox is
-      restored, for its new host's token; with --telemetry-token-file,
-      each export of its telemetry carries that file's token as its
-      bearer, read as it starts and again once its sandbox is restored.
-      GET /status answers, as JSON, how
+      for --keep-alive-ms, ten minutes unless given, and one refused for
+      its token is closed as it is answered; with --token-file, every
+      request must carry the file's token as Authorization: Bearer, read
+      again once its sandbox is restored, for its new host's token; with
+      --telemetry-token-file, each export of its telemetry carries that
+      file's token as its bearer, read as it starts and again once its
+      sandbox is restored. GET /status answers, as JSON, how
       many execs are running and queued in every session (execsRunning,
       execsQueued), those running by their sessions' and their own IDs
       (running: sessionId, execId), when none is, since when

@@ -89,7 +89,7 @@ test(
 );
 
 test(
-  "a stopping server keeps no connection for a next request: a client's stream, ended as the stop closes its session, leaves its connection closed within two seconds",
+  "a stopping server keeps no connection for a next request: a client's stream, ended as the stop closes its session, leaves its connection closed at once, not a second on",
   async () => {
     const server = await launchMcpHttpServer();
     const { host } = new URL(server.url);
@@ -122,13 +122,70 @@ test(
       expect(connection.answers()).toStartWith("HTTP/1.1 200");
       // The stop closes the session, which ends its stream and leaves the
       // connection idle after the server has begun to close; the process
-      // itself may take longer to end, as its toolbelt install stops.
+      // itself may take longer to end, as its toolbelt install stops. Node's
+      // keep-alive allowance, the stop's backstop, would take a second.
       process.kill(server.child.pid!, "SIGTERM");
-      const deadline = Date.now() + 2_000;
+      const deadline = Date.now() + 500;
       while (!connection.closed() && Date.now() < deadline) await sleep(20);
       expect(connection.closed()).toBe(true);
     } finally {
       connection.socket.destroy();
+      await server.close();
+    }
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "--keep-alive-ms takes up to a second short of the longest timer Node holds, which it times a kept connection a second past, and no more",
+  async () => {
+    const longest = 2_147_483_647 - 1_000;
+    const server = await launchMcpHttpServer({ keepAliveMs: longest });
+    const connection = await connect(server.url);
+    try {
+      expect(await connection.status()).toEqual({
+        statuses: ["HTTP/1.1 200"],
+        keepAlive: `timeout=${Math.floor(longest / 1000)}`,
+      });
+    } finally {
+      connection.socket.destroy();
+      await server.close();
+    }
+    await expect(
+      launchMcpHttpServer({ keepAliveMs: longest + 1 }),
+    ).rejects.toThrow();
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "a connection the server refuses for its token is closed as it is answered, one it serves kept alive",
+  async () => {
+    const server = await launchMcpHttpServer({
+      bearerToken: "keep-alive-token",
+    });
+    const { host } = new URL(server.url);
+    const ask = async (authorization?: string) => {
+      const connection = await connect(server.url);
+      connection.socket.write(
+        `GET /status HTTP/1.1\r\nHost: ${host}\r\n` +
+          (authorization ? `Authorization: ${authorization}\r\n` : "") +
+          "\r\n",
+      );
+      while (!connection.answers().includes("\r\n\r\n")) await sleep(20);
+      await sleep(300);
+      return connection;
+    };
+    const refused = await ask();
+    const served = await ask("Bearer keep-alive-token");
+    try {
+      expect(refused.answers()).toStartWith("HTTP/1.1 401");
+      expect(refused.closed()).toBe(true);
+      expect(served.answers()).toStartWith("HTTP/1.1 200");
+      expect(served.closed()).toBe(false);
+    } finally {
+      refused.socket.destroy();
+      served.socket.destroy();
       await server.close();
     }
   },
