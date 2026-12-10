@@ -135,13 +135,14 @@ Commands:
       [--snapshot-token-limit N] [--cols N] [--rows N]
       [--default-durability checkpointed|ephemeral]
       [--runtime-memory-budget-mb N] [--checkpoint-reuse on|off]
-      [--client-idle-timeout-ms N] [--client-ping-ms N]
+      [--client-idle-timeout-ms N] [--client-ping-ms N] [--keep-alive-ms N]
       [--token-file PATH] [--telemetry-token-file PATH] [--stop-wait-ms N]
       serve MCP over Streamable HTTP; a client session with no request or
       stream open for the idle timeout, five minutes unless given, is
       closed, as is one holding a stream open that answers no ping on it,
       sent every --client-ping-ms, 30 seconds unless given, within as long
-      again; with --token-file, every request must carry the file's
+      again; a client's connection is kept open idle for its next request
+      for --keep-alive-ms, ten minutes unless given; with --token-file, every request must carry the file's
       token as Authorization: Bearer, read again once its sandbox is
       restored, for its new host's token; with --telemetry-token-file,
       each export of its telemetry carries that file's token as its
@@ -383,6 +384,7 @@ async function runCommand(adapters: readonly RuntimeAdapter[]): Promise<void> {
         "--path",
         "--client-idle-timeout-ms",
         "--client-ping-ms",
+        "--keep-alive-ms",
         "--token-file",
         "--telemetry-token-file",
         "--stop-wait-ms",
@@ -408,6 +410,7 @@ async function runCommand(adapters: readonly RuntimeAdapter[]): Promise<void> {
             option(parsed, "--client-idle-timeout-ms", "300000"),
           ),
           clientPingMs: Number(option(parsed, "--client-ping-ms", "30000")),
+          keepAliveMs: Number(option(parsed, "--keep-alive-ms", "600000")),
           tokenFile: parsed.get("--token-file"),
           stopWaitMs: Number(option(parsed, "--stop-wait-ms", "0")),
           ...serverConfig(parsed),

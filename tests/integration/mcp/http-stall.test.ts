@@ -17,8 +17,10 @@ import { withTempDir } from "../../support/temp.ts";
 // that SIGUSR2 tells to run no more, for as long, in a turn of its loop.
 
 const TEST_TIMEOUT_MS = 60_000;
-// Longer than Node keeps a connection alive for a next request, five
-// seconds and its one second to spare.
+// How long these servers keep a connection alive for a next request.
+const KEEP_ALIVE_MS = 2_000;
+// Longer than a connection is kept alive for a next request, KEEP_ALIVE_MS
+// and Node's one second to spare.
 const STALL_MS = 7_500;
 const SHORT_IDLE_TIMEOUT_MS = 2_000;
 
@@ -39,6 +41,7 @@ async function withStallingServer<T>(
     );
     const server = await launchMcpHttpServer({
       ...options,
+      keepAliveMs: KEEP_ALIVE_MS,
       env: {
         ...process.env,
         NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=${preload}`,

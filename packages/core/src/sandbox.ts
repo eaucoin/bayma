@@ -152,6 +152,9 @@ export function runningTimeout(
  * then, as `runningTimeout` calls its callback: Node itself closes it as the
  * timeout fires, before it reads a request that came while it did not run.
  * What came is the connection's bytes read on, a request or part of one.
+ * This only delays a close the keep-alive timeout makes, and so keeps no
+ * connection open longer than that timeout, or past a save's ending the idle
+ * ones.
  */
 export function keepAliveRunning(server: Server): void {
   server.on("timeout", (socket: Socket) => {

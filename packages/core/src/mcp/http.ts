@@ -64,6 +64,11 @@ export interface McpHttpConfig extends Pick<
    */
   clientPingMs?: number;
   /**
+   * How long a client's connection is kept open idle for its next request:
+   * KEEP_ALIVE_MS unless given.
+   */
+  keepAliveMs?: number;
+  /**
    * When given, every request must carry the token this file holds as
    * `Authorization: Bearer`. The file is read as the server starts, and
    * again as its sandbox is restored, for a restored server to answer its
@@ -121,6 +126,16 @@ const CLIENT_RECONNECT_GRACE_MS = 10_000;
 // loop stalled is read first, and a stall alone closes no client that
 // answered.
 const CLIENT_PING_MS = 30_000;
+// A client's connection is kept open idle this long for its next request, as
+// a host's proxy keeps its connections to the server open across the gaps
+// between an agent's turns: a new connection into a sandbox costs a request
+// more than one kept, and Node's five seconds would close it between most
+// turns. Node counts its headers timeout only from a request's first byte,
+// never the idle time before it, so that stays as Node has it. A save that
+// ends the sandbox ends the idle connections whatever this is (the sandbox
+// hook's `ending`), and keepAliveRunning closes one past this only once what
+// came on it is read.
+const KEEP_ALIVE_MS = 600_000;
 const HTTP_ACTOR_ID_PREFIX = "actor_mcp_http_";
 // The longest a request waits for a saved server to run on, of the time it
 // runs: long enough for a restored sandbox's hook to reach it.
@@ -262,6 +277,16 @@ export async function serveMcpHttp(
   ) {
     throw new Error(
       `MCP HTTP client ping interval must be an integer between 1 and ${MAX_TIMER_DELAY_MS} ms`,
+    );
+  }
+  const keepAliveMs = config.keepAliveMs ?? KEEP_ALIVE_MS;
+  if (
+    !Number.isSafeInteger(keepAliveMs) ||
+    keepAliveMs < 1 ||
+    keepAliveMs > MAX_TIMER_DELAY_MS
+  ) {
+    throw new Error(
+      `MCP HTTP keep-alive timeout must be an integer between 1 and ${MAX_TIMER_DELAY_MS} ms`,
     );
   }
   const stopWaitMs = config.stopWaitMs ?? 0;
@@ -659,6 +684,7 @@ export async function serveMcpHttp(
       }
     }
   });
+  server.keepAliveTimeout = keepAliveMs;
   keepAliveRunning(server);
 
   // SIGTERM's stop, held for a save of the sandbox where the config says to.
@@ -723,6 +749,11 @@ export async function serveMcpHttp(
     shuttingDown = true;
     shutdownAndExit(async () => {
       const toolbeltStopped = config.toolbelt?.stop();
+      // A stopping server keeps no connection for a next request: close
+      // ends those idle now, and one whose response ends after, as each
+      // client's stream does as its session closes, is closed as Node's
+      // keep-alive allowance runs out, a second on, not KEEP_ALIVE_MS on.
+      server.keepAliveTimeout = 1;
       const serverClosed = new Promise<void>((resolveClose, rejectClose) => {
         server.close((error) => {
           if (error) {
