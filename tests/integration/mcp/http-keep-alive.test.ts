@@ -25,6 +25,7 @@ async function connect(url: string) {
   return {
     socket,
     closed: () => closed,
+    answers: () => answers,
     /** Asks for the server's status on this connection, and waits for its answer. */
     status: async (): Promise<{ statuses: string[]; keepAlive?: string }> => {
       const count = statuses().length;
@@ -78,6 +79,53 @@ test(
       await sleep(1_500);
       expect(connection.closed()).toBe(false);
       await sleep(1_500);
+      expect(connection.closed()).toBe(true);
+    } finally {
+      connection.socket.destroy();
+      await server.close();
+    }
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "a stopping server keeps no connection for a next request: a client's stream, ended as the stop closes its session, leaves its connection closed within two seconds",
+  async () => {
+    const server = await launchMcpHttpServer();
+    const { host } = new URL(server.url);
+    const initialized = await fetch(server.url, {
+      method: "POST",
+      headers: {
+        accept: "application/json, text/event-stream",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: {
+          protocolVersion: "2025-06-18",
+          capabilities: {},
+          clientInfo: { name: "bayma-test-client", version: "1.0.0" },
+        },
+      }),
+    });
+    await initialized.text();
+    const mcpSessionId = initialized.headers.get("mcp-session-id")!;
+    const connection = await connect(server.url);
+    try {
+      connection.socket.write(
+        `GET /mcp HTTP/1.1\r\nHost: ${host}\r\nAccept: text/event-stream\r\n` +
+          `Mcp-Session-Id: ${mcpSessionId}\r\n\r\n`,
+      );
+      while (!connection.answers().includes("\r\n\r\n")) await sleep(20);
+      expect(connection.answers()).toStartWith("HTTP/1.1 200");
+      // The stop closes the session, which ends its stream and leaves the
+      // connection idle after the server has begun to close; the process
+      // itself may take longer to end, as its toolbelt install stops.
+      process.kill(server.child.pid!, "SIGTERM");
+      const deadline = Date.now() + 2_000;
+      while (!connection.closed() && Date.now() < deadline) await sleep(20);
       expect(connection.closed()).toBe(true);
     } finally {
       connection.socket.destroy();
