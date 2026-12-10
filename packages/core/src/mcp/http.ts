@@ -306,6 +306,10 @@ export async function serveMcpHttp(
     },
   );
   const { manager } = engine;
+  const modelSurface = createModelSurface(
+    engine.registry,
+    config.snapshotTokenLimit,
+  );
 
   // A loopback server refuses requests whose Host or Origin is not local, so
   // a browser page cannot reach it through DNS rebinding.
@@ -449,7 +453,7 @@ export async function serveMcpHttp(
           manager,
           (context) => actorIdForSession(context.sessionId),
           config.snapshotTokenLimit,
-          createModelSurface(engine.registry, config.snapshotTokenLimit),
+          modelSurface,
         );
         // A client that ends its process without ending its MCP session sends
         // nothing more, so bayma closes a session no request or stream has

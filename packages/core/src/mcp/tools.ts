@@ -29,23 +29,49 @@ type JsonSchemaOptions = Parameters<
   StandardSchemaWithJSON["~standard"]["jsonSchema"]["input"]
 >[0];
 
+/** `value`, and every object and array it holds, frozen. */
+function frozen<T>(value: T): T {
+  if (value !== null && typeof value === "object") {
+    for (const entry of Object.values(value)) frozen(entry);
+    Object.freeze(value);
+  }
+  return value;
+}
+
 /**
  * `schema` with its JSON Schema under `~standard`, where the MCP SDK reads a
  * tool's (Standard JSON Schema), converted with the options it is given as
  * zod's classic API converts them: the classic API puts this on every
  * schema, its mini API on none.
+ *
+ * The SDK converts a tool's schemas as each server registers the tool, and
+ * again as each client lists the tools, with a target and no other options:
+ * so the JSON Schema for each target is made once, frozen, and shared by
+ * every server, where a server for each MCP session made its own as it
+ * started. One asked for with options of zod's, which may hold functions no
+ * key compares, is made anew.
  */
 function withJsonSchema<T extends z.ZodMiniType>(
   schema: T,
 ): T & StandardSchemaWithJSON<z.input<T>, z.output<T>> {
-  const converted =
-    (io: "input" | "output") =>
-    ({ target, libraryOptions }: JsonSchemaOptions) =>
-      z.toJSONSchema(schema, {
-        ...(libraryOptions as ToJSONSchemaParams | undefined),
-        target,
-        io,
-      });
+  const converted = (io: "input" | "output") => {
+    const byTarget = new Map<string, Record<string, unknown>>();
+    return ({ target, libraryOptions }: JsonSchemaOptions) => {
+      if (libraryOptions !== undefined) {
+        return z.toJSONSchema(schema, {
+          ...(libraryOptions as ToJSONSchemaParams),
+          target,
+          io,
+        });
+      }
+      let json = byTarget.get(target);
+      if (json === undefined) {
+        json = frozen(z.toJSONSchema(schema, { target, io }));
+        byTarget.set(target, json);
+      }
+      return json;
+    };
+  };
   Object.assign(schema["~standard"], {
     jsonSchema: { input: converted("input"), output: converted("output") },
   });
