@@ -167,6 +167,10 @@ function bearerAuthorization(
   };
 }
 
+/** An MCP session's id, as the server makes one: a UUID. */
+const MCP_SESSION_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+
 class HttpRequestError extends Error {
   readonly statusCode: number;
   readonly rpcCode: number;
@@ -419,7 +423,15 @@ export async function serveMcpHttp(
         existing?.track(response);
         const body = await readJsonBody(request);
 
-        if (headerSessionId) {
+        // An initialize may name the MCP session it is to open, as a proxy that
+        // answered its client before the server ran does: with an id not in
+        // use, of the form the server's own have.
+        const opensNamed =
+          headerSessionId !== undefined &&
+          existing === undefined &&
+          MCP_SESSION_ID.test(headerSessionId) &&
+          isInitializeRequest(body);
+        if (headerSessionId && !opensNamed) {
           if (!existing || sessions.get(headerSessionId) !== existing) {
             sendJson(response, 404, {
               jsonrpc: "2.0",
@@ -469,6 +481,17 @@ export async function serveMcpHttp(
         let clientSession: HttpClientSession | undefined;
         const transport = new NodeStreamableHTTPServerTransport({
           sessionIdGenerator: () => {
+            if (headerSessionId !== undefined) {
+              // Opened meanwhile by another initialize that named it.
+              if (sessions.has(headerSessionId)) {
+                throw new HttpRequestError(
+                  409,
+                  -32000,
+                  "the MCP session named is open already",
+                );
+              }
+              return headerSessionId;
+            }
             while (true) {
               const candidate = randomUUID();
               if (!sessions.has(candidate)) return candidate;
