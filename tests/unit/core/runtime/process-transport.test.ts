@@ -932,6 +932,49 @@ test("a runtime collects its garbage as its probe has it, and one that does not 
   ).toBeUndefined();
 });
 
+test("a probe that times out before its input is written fails, and leaves no rejection unhandled, which would end the server", async () => {
+  const transport = new ProcessTransport({
+    platformId: "test",
+    promptRe: /(?:^|[\r\n])READY> /g,
+    // The input's Enter is held back past the timeout, as it is where the
+    // server stops running meanwhile, its pages still loading after a restore.
+    lineSubmitDelayMs: 300,
+    garbageCollectionProbe: (nonce) => ({
+      input: `${nonce}\n`,
+      expectedOutput: nonce,
+    }),
+    command: () => ({
+      file: process.execPath,
+      args: [
+        "-e",
+        'process.stdout.write("READY> "); setInterval(() => {}, 1_000)',
+      ],
+    }),
+  });
+  const handle = await transport.startSession({
+    sessionId: "sess_probe_timeout",
+    title: "probe timeout",
+    cwd: process.cwd(),
+    cols: 80,
+    rows: 24,
+    scratchDir: tmpdir(),
+  });
+  const unhandled: unknown[] = [];
+  const onUnhandled = (error: unknown) => unhandled.push(error);
+  process.on("unhandledRejection", onUnhandled);
+  try {
+    await transport.waitForInitialPrompt(handle);
+    await expect(transport.collectGarbage!(handle, 50)).rejects.toThrow(
+      "timed out waiting for the runtime of sess_probe_timeout to answer its probe",
+    );
+    await sleep(400);
+    expect(unhandled).toEqual([]);
+  } finally {
+    process.off("unhandledRejection", onUnhandled);
+    await transport.terminate(handle);
+  }
+});
+
 test("interrupt exit rejects internal backpressure without notifying observers", async () => {
   const transport = new ProcessTransport({
     platformId: "test",

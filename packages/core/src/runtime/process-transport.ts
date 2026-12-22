@@ -1030,8 +1030,13 @@ export class ProcessTransport implements RuntimeTransport {
       arm,
     );
     try {
-      await this.write(state.handle, probe.input);
-      await readiness.promise;
+      // Together, as the timeout may end before the write does, where the
+      // server stopped running meanwhile: a rejection nothing waits for yet
+      // would end the server.
+      await Promise.all([
+        this.write(state.handle, probe.input),
+        readiness.promise,
+      ]);
     } finally {
       readiness.cancel();
     }
