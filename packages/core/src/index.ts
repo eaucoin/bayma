@@ -30,7 +30,7 @@ export * from "./session/exec-types.ts";
 export * from "./session/events.ts";
 export {
   DEFAULT_RUNTIME_MEMORY_BUDGET_BYTES,
-  MEMORY_KILLS_APART_MS,
+  RUNTIME_ENDS_APART_MS,
   runtimeMemoryBudgetOf,
   ServerStopping,
   SessionManager,

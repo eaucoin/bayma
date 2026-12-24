@@ -189,7 +189,7 @@ test("resize and interrupt transport failures quarantine their sessions", async 
   });
 });
 
-test("in-flight transport exits cannot overwrite quarantine", async () => {
+test("a runtime that exits as it is resized or interrupted comes back, the exec it ran ended", async () => {
   await withTempDir(async (dir) => {
     const createManager = (transport: FakeTransport) =>
       new SessionManager(
@@ -212,16 +212,15 @@ test("in-flight transport exits cannot overwrite quarantine", async () => {
       "resize exit",
       dir,
     );
-    await expect(
-      resizeManager.resize(
-        resizeSession.sessionId,
-        "actor_resize_exit",
-        120,
-        40,
-      ),
-    ).rejects.toThrow("runtime exited during resize");
+    await resizeManager.resize(
+      resizeSession.sessionId,
+      "actor_resize_exit",
+      120,
+      40,
+    );
+    await Bun.sleep(10);
     expect(resizeManager.detail(resizeSession.sessionId).status).toBe(
-      "quarantined",
+      "live_idle",
     );
     await resizeManager.shutdown();
 
@@ -236,14 +235,13 @@ test("in-flight transport exits cannot overwrite quarantine", async () => {
       "actor_interrupt_exit",
       "await Bun.sleep(60_000)",
     );
-    await expect(
-      interruptManager.interrupt(
-        interruptSession.sessionId,
-        "actor_interrupt_exit",
-      ),
-    ).rejects.toThrow("runtime exited during interrupt");
+    await interruptManager.interrupt(
+      interruptSession.sessionId,
+      "actor_interrupt_exit",
+    );
+    await Bun.sleep(10);
     expect(interruptManager.detail(interruptSession.sessionId).status).toBe(
-      "quarantined",
+      "live_idle",
     );
     expect(
       interruptManager.exec(interruptSession.sessionId, submitted.execId),

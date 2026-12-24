@@ -256,7 +256,14 @@ test("a host exit that ends an exec, and a quarantine, are on the disk before th
     log.length = 0;
     transport.exit(sessionId);
     expect(log.slice(0, 3)).toEqual(["sync", "exec/error", "exec/finished"]);
-    expect(log).toContain("session/quarantined");
+    expect(log).not.toContain("session/quarantined");
+    await Bun.sleep(10);
+    // One that ends with no exec running, soon after the last that did.
+    transport.exit(sessionId);
+    await Bun.sleep(10);
+    log.length = 0;
+    transport.exit(sessionId);
+    expect(log.slice(0, 2)).toEqual(["sync", "session/quarantined"]);
   });
 });
 

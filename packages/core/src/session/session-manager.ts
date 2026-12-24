@@ -172,10 +172,10 @@ interface LiveRuntimeSession {
   /** Whether the server has been told the host's memory cannot be told, as it is once for each host. */
   untoldReported?: boolean;
   /**
-   * Whether the host has ended, the kernel having killed it for its memory,
-   * and waits to be started again: no exec starts on it meanwhile.
+   * Whether the host has ended and waits to be started again: no exec starts
+   * on it meanwhile.
    */
-  memoryKilled?: boolean;
+  ended?: boolean;
 }
 
 interface RecoveryState {
@@ -201,11 +201,13 @@ interface SessionEntry {
    */
   budgetStoodDown?: boolean;
   /**
-   * When the kernel last killed the session's runtime for its memory, by the
-   * monotonic clock (performance.now): one it kills again sooner than
-   * MEMORY_KILLS_APART_MS after is not started again.
+   * When the kernel last killed the session's runtime for its memory, and when
+   * it last ended otherwise with no exec running, by the monotonic clock
+   * (performance.now): one that ends so again sooner than RUNTIME_ENDS_APART_MS
+   * after is not started again.
    */
   memoryKilledAtMs?: number;
+  endedIdleAtMs?: number;
   eventLog: EventLog;
   persistable?: boolean;
   catalogFailure?: {
@@ -301,12 +303,14 @@ export interface RuntimeMemoryBudget {
 export const DEFAULT_RUNTIME_MEMORY_BUDGET_BYTES = 2 * 1024 ** 3;
 
 /**
- * How long after the kernel killed a session's runtime for its memory one
- * it kills again is not started again, its session quarantined instead: a
- * runtime that runs out of memory as it comes back, or at once after, would
- * otherwise be started again without end.
+ * How long after the kernel killed a session's runtime for its memory one it
+ * kills again is not started again, its session quarantined instead, and the
+ * same of one that ended otherwise with no exec running: a runtime that ends
+ * as it comes back, or at once after, would otherwise be started again without
+ * end. One that an exec ends is started again however often, as each takes a
+ * client to ask for it.
  */
-export const MEMORY_KILLS_APART_MS = 60_000;
+export const RUNTIME_ENDS_APART_MS = 60_000;
 
 /** `bytes` in MiB, whole, as the budget's reports say them. */
 function mebibytes(bytes: number): string {
@@ -1330,6 +1334,10 @@ export class SessionManager {
         throw error;
       }
       if (interruptMode === "recycle") {
+        this.tellNextExec(session, {
+          returnedFrom: "interrupt",
+          restart: this.restartOf(session),
+        });
         await this.recycleRuntime(session, "interrupt", {
           allowFresh: true,
         });
@@ -1416,7 +1424,7 @@ export class SessionManager {
           !runtime ||
           session.record.status !== "live_idle" ||
           runtime.activeExec ||
-          runtime.memoryKilled
+          runtime.ended
         )
           return false;
         const transport = this.transport(session);
@@ -2721,7 +2729,7 @@ export class SessionManager {
     while (
       session.runtime &&
       !session.runtime.activeExec &&
-      !session.runtime.memoryKilled &&
+      !session.runtime.ended &&
       session.runtime.queue.length > 0
     ) {
       if (sandboxSaved()) {
@@ -2810,7 +2818,7 @@ export class SessionManager {
       session.budgetStoodDown ||
       !runtime ||
       runtime.activeExec ||
-      runtime.memoryKilled ||
+      runtime.ended ||
       runtime.startedHolding === undefined ||
       session.record.status === "quarantined"
     )
@@ -2845,9 +2853,7 @@ export class SessionManager {
           from,
         };
         const notice: ExecNotice = { returnedFrom: "memory_budget", memory };
-        const pending = entry.history.find(isPendingExec);
-        if (pending) pending.notice = notice;
-        else entry.notice = notice;
+        this.tellNextExec(entry, notice);
         report(
           `session ${sessionId}'s ${this.adapter(entry).runtimeId} host has come to hold ${mebibytes(grewBytes)} more than it started with, past the runtime memory budget of ${mebibytes(budgetBytes)}${keepsOfEachCell === undefined ? "" : `, as it keeps ${keepsOfEachCell}`}: it is started again ${from === "checkpoint" ? "from the session's checkpoint" : "afresh, the session having no checkpoint"}`,
           entry.record,
@@ -2998,43 +3004,79 @@ export class SessionManager {
     error: Error,
   ): void {
     if (session.runtime?.handle !== handle) return;
-    const reason = `runtime process exited: ${failureDetail(error)}`;
-    if (!(error instanceof RuntimeMemoryKilled)) {
-      this.containRuntimeFailure(session, session.runtime.activeExec, reason);
-      return;
+    const runtime = session.runtime;
+    const reason = `runtime process exited: ${failureMessage(error)}`;
+    const kill = error instanceof RuntimeMemoryKilled ? error.kill : undefined;
+    if (kill || !runtime.activeExec) {
+      const which = kill ? "memoryKilledAtMs" : "endedIdleAtMs";
+      const lastEndedAtMs = session[which];
+      // The monotonic clock, as the wall clock may be set back or forth.
+      const endedAtMs = performance.now();
+      session[which] = endedAtMs;
+      if (
+        lastEndedAtMs !== undefined &&
+        endedAtMs - lastEndedAtMs < RUNTIME_ENDS_APART_MS
+      ) {
+        const again = kill
+          ? "the kernel killed it for its memory again"
+          : "it ended with no exec running again";
+        this.containRuntimeFailure(
+          session,
+          runtime.activeExec,
+          `${reason}\n${again} within ${RUNTIME_ENDS_APART_MS / 1_000} s of the last time, so it is not started again`,
+        );
+        return;
+      }
     }
-    const lastKilledAtMs = session.memoryKilledAtMs;
-    // The monotonic clock, as the wall clock may be set back or forth.
-    session.memoryKilledAtMs = performance.now();
-    if (
-      lastKilledAtMs !== undefined &&
-      session.memoryKilledAtMs - lastKilledAtMs < MEMORY_KILLS_APART_MS
-    ) {
-      this.containRuntimeFailure(
-        session,
-        session.runtime.activeExec,
-        `${reason}\nthe kernel killed it for its memory again within ${MEMORY_KILLS_APART_MS / 1_000} s of the last time, so it is not started again`,
-      );
-      return;
-    }
-    this.comeBackFromMemoryKill(session, session.runtime, error.kill, reason);
+    this.comeBackFromEnd(session, runtime, kill, reason);
   }
 
   /**
-   * Has a session whose runtime the kernel killed for its memory come back
-   * from its checkpoint, or afresh where it committed none, rather than be
-   * quarantined, as a host past the runtime memory budget is started again:
-   * the exec it ran ends with `reason`, its queued execs wait for the runtime
-   * started again, and the next exec, queued or not yet submitted, is told.
+   * What a session's runtime started again comes back from: the session's
+   * checkpoint, or nothing where it committed none.
    */
-  private comeBackFromMemoryKill(
+  private restartOf(session: SessionEntry): NonNullable<ExecNotice["restart"]> {
+    try {
+      const checkpoint =
+        session.record.durabilityMode === "checkpointed"
+          ? this.compatibleCheckpoint(session.record.sessionId)
+          : null;
+      if (checkpoint !== null)
+        return { from: "checkpoint", checkpointAtMs: checkpoint.updatedAtMs };
+    } catch {
+      // The recycle fails as it reads it, and quarantines the session.
+    }
+    return { from: "fresh" };
+  }
+
+  /** Tells the session's next exec, queued or not yet submitted, how the session came back. */
+  private tellNextExec(session: SessionEntry, notice: ExecNotice): void {
+    const pending = session.history.find(isPendingExec);
+    if (pending) pending.notice = notice;
+    else session.notice = notice;
+  }
+
+  /**
+   * Has a session whose runtime ended, a cell having exited or crashed it, or
+   * the kernel killed it for its memory (`kill`), come back from its
+   * checkpoint, or afresh where it committed none, as a host past the runtime
+   * memory budget is started again: the exec it ran ends with `reason`, its
+   * queued execs wait for the runtime started again, and the next exec, queued
+   * or not yet submitted, is told.
+   */
+  private comeBackFromEnd(
     session: SessionEntry,
     runtime: LiveRuntimeSession,
-    kill: MemoryKill,
+    kill: MemoryKill | undefined,
     reason: string,
   ): void {
     const { sessionId } = session.record;
-    runtime.memoryKilled = true;
+    runtime.ended = true;
+    const restart = this.restartOf(session);
+    const restarted =
+      restart.from === "fresh"
+        ? "afresh, the session having no checkpoint"
+        : "from the session's checkpoint";
     const active = runtime.activeExec;
     let message: ExecMessageRecord | undefined;
     if (active) {
@@ -3044,29 +3086,22 @@ export class SessionManager {
         "error",
         execTimestampAtOrAfterHistory(active.record, Date.now()),
       );
-      message = appendExecMessage(active.record, "error", reason);
+      message = appendExecMessage(
+        active.record,
+        "error",
+        `${reason}\nThe session's live state was lost: its runtime is started again ${restarted}.`,
+      );
       runtime.activeExec = undefined;
     }
-    let checkpoint: SessionCheckpoint | null = null;
-    try {
-      if (session.record.durabilityMode === "checkpointed")
-        checkpoint = this.compatibleCheckpoint(sessionId);
-    } catch {
-      // The recycle fails as it reads it, and quarantines the session.
-    }
-    const notice: ExecNotice = {
-      returnedFrom: "memory_kill",
-      memoryKill: {
-        limit: kill.limit,
-        from: checkpoint === null ? "fresh" : "checkpoint",
-        ...(checkpoint === null
-          ? {}
-          : { checkpointAtMs: checkpoint.updatedAtMs }),
-      },
-    };
-    const pending = session.history.find(isPendingExec);
-    if (pending) pending.notice = notice;
-    else session.notice = notice;
+    this.tellNextExec(
+      session,
+      kill
+        ? {
+            returnedFrom: "memory_kill",
+            memoryKill: { limit: kill.limit, ...restart },
+          }
+        : { returnedFrom: "runtime_exit", restart },
+    );
     session.record.status = "recovering";
     this.touchSession(session);
     // Told only once the state generation has moved on.
@@ -3076,7 +3111,7 @@ export class SessionManager {
     } catch (error) {
       tellable = !(error instanceof StateGenerationNotMoved);
       report(
-        `session ${sessionId}'s exec the kernel killed its runtime in was not persisted: ${failureDetail(error)}`,
+        `session ${sessionId}'s exec its runtime ended in was not persisted: ${failureDetail(error)}`,
         session.record,
       );
     }
@@ -3104,7 +3139,7 @@ export class SessionManager {
       active.resolveCompletion();
     }
     report(
-      `session ${sessionId}'s ${this.adapter(session).runtimeId} runtime ${ranOutOf(kill)} and was killed by the kernel: it is started again ${checkpoint === null ? "afresh, the session having no checkpoint" : "from the session's checkpoint"}`,
+      `session ${sessionId}'s ${this.adapter(session).runtimeId} runtime ${kill ? `${ranOutOf(kill)} and was killed by the kernel` : `ended (${reason})`}: it is started again ${restarted}`,
       session.record,
     );
     void this.withSessionMutation(
@@ -3113,14 +3148,18 @@ export class SessionManager {
         if (entry.runtime !== runtime) return;
         // None is started again while the sandbox is saved.
         if (sandboxSaved()) await sandboxRunsOn();
-        await this.recycleRuntime(entry, "memory kill", { allowFresh: true });
+        await this.recycleRuntime(
+          entry,
+          kill ? "memory kill" : "runtime exit",
+          { allowFresh: true },
+        );
       },
       { admittedBeforeShutdown: true },
     ).catch((error) => {
       // A recycle that failed quarantined the session; a server stopping
       // starts nothing again.
       report(
-        `session ${sessionId}'s runtime was not started again after the kernel killed it for its memory: ${failureDetail(error)}`,
+        `session ${sessionId}'s runtime was not started again after it ended: ${failureDetail(error)}`,
         session.record,
       );
     });

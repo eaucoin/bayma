@@ -18,8 +18,13 @@ inline constexpr int WorkerFailedToStart = 3;
 /// status. `RunWorker` runs in each forked worker and never returns.
 int supervise(llvm::unique_function<void()> RunWorker);
 
-/// In a worker: the cell with this event prefix is about to run.
-void recordCellStart(llvm::StringRef Prefix);
+/// In a worker: the cell with this event prefix is about to run. A checkpointed
+/// one owes bayma what became of the session's checkpoint, which the supervisor
+/// says was preserved if the cell ends the worker before saying so itself.
+void recordCellStart(llvm::StringRef Prefix, bool Checkpointed);
+
+/// In a worker: the running cell is about to say what became of the checkpoint.
+void recordCheckpointOutcome();
 
 /// In a worker: the running cell has reported its outcome.
 void recordCellEnd();

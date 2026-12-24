@@ -25,9 +25,9 @@ test(
 );
 
 test(
-  "a REPL that exits while a process it spawned holds its stdio ends its exec at once, as its runtime having exited, with what it printed",
+  "a REPL that exits while a process it spawned holds its stdio ends its exec at once, as its runtime having exited, with what it printed, and the session goes on",
   async () => {
-    await withEngine(async ({ harness, actor }) => {
+    await withEngine(async ({ actor }) => {
       const { sessionId } = await actor.create("held stdio");
       const exec = await actor.run(
         sessionId,
@@ -48,9 +48,9 @@ test(
           ),
         }),
       ]);
-      expect(harness.manager.detail(sessionId).quarantineReason).toContain(
-        "runtime process exited",
-      );
+      const next = await actor.run(sessionId, "console.log(6 * 7)", 5_000);
+      expect(next.status).toBe("ok");
+      expect(next.notice?.returnedFrom).toBe("runtime_exit");
     });
   },
   { timeout: 20_000 },

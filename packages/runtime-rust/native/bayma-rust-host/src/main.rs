@@ -1,4 +1,4 @@
-use evcxr::{CommandContext, EvalCallbacks, EvalContextOutputs};
+use evcxr::{CommandContext, Error, EvalCallbacks, EvalContextOutputs};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::env;
@@ -353,6 +353,15 @@ fn run_exec(
                         emit(&spec.event_prefix, "result", Some(text), None);
                     }
                 }
+                // The evaluator starts another child in its place, which holds nothing.
+                Err(error @ Error::SubprocessTerminated(_)) => emit(
+                    &spec.event_prefix,
+                    "error",
+                    Some(&format!(
+                        "{error}\nThe session's state was lost; it continues in a fresh evaluator."
+                    )),
+                    None,
+                ),
                 Err(error) => {
                     emit(&spec.event_prefix, "error", Some(&format!("{error}")), None);
                 }

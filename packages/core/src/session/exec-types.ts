@@ -58,14 +58,17 @@ export type RecoverySource = (typeof RECOVERY_SOURCES)[number];
 /**
  * How a session came back: as a session does after its server stopped, or
  * whole, with the sandbox bayma runs in, from a snapshot of the sandbox, or
- * its runtime started again, as it outgrew the runtime memory budget, or as
- * the kernel killed it for its memory.
+ * its runtime started again, as it outgrew the runtime memory budget, as the
+ * kernel killed it for its memory, as it ended otherwise, a cell exiting or
+ * crashing it, or as an interrupt could stop its exec no other way.
  */
 export const SESSION_RETURNS = [
   ...RECOVERY_SOURCES,
   "sandbox_snapshot",
   "memory_budget",
   "memory_kill",
+  "runtime_exit",
+  "interrupt",
 ] as const;
 export type SessionReturn = (typeof SESSION_RETURNS)[number];
 
@@ -104,6 +107,15 @@ export interface ExecNotice {
    */
   memoryKill?: {
     limit: string | null;
+    from: "checkpoint" | "fresh";
+    checkpointAtMs?: number;
+  };
+  /**
+   * For `runtime_exit` and `interrupt`, whether the runtime started again came
+   * back from the session's checkpoint, committed at `checkpointAtMs`, or
+   * afresh, as one that committed none does.
+   */
+  restart?: {
     from: "checkpoint" | "fresh";
     checkpointAtMs?: number;
   };

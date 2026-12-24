@@ -5,7 +5,7 @@ import {
   ExecHistoryStore,
   markSandboxResumed,
   markSandboxSaved,
-  MEMORY_KILLS_APART_MS,
+  RUNTIME_ENDS_APART_MS,
   RuntimeMemoryKilled,
   RuntimeRegistry,
   SessionCatalogStore,
@@ -209,7 +209,7 @@ test("a runtime the kernel kills for its memory while idle, of a session that co
   });
 });
 
-test("a runtime the kernel kills for its memory again within MEMORY_KILLS_APART_MS of the last, by the monotonic clock, is not started again, its session quarantined saying so; one killed later comes back again", async () => {
+test("a runtime the kernel kills for its memory again within RUNTIME_ENDS_APART_MS of the last, by the monotonic clock, is not started again, its session quarantined saying so; one killed later comes back again", async () => {
   await withTempDir(async (dir) => {
     const setup = managerFor(dir);
     const sessionId = await session(setup, dir, "checkpointed");
@@ -228,14 +228,14 @@ test("a runtime the kernel kills for its memory again within MEMORY_KILLS_APART_
       expect(setup.transport.starts).toBe(2);
 
       // Past the bound, the wall clock set back meanwhile: it comes back again.
-      monotonicMs += MEMORY_KILLS_APART_MS;
+      monotonicMs += RUNTIME_ENDS_APART_MS;
       wallMs -= 3_600_000;
       setup.transport.exit(sessionId, killed(sessionId));
       await liveAgain(setup.manager, sessionId);
       expect(setup.transport.starts).toBe(3);
 
       // Within it, the wall clock set forth an hour meanwhile: it does not.
-      monotonicMs += MEMORY_KILLS_APART_MS - 1;
+      monotonicMs += RUNTIME_ENDS_APART_MS - 1;
       wallMs += 2 * 3_600_000;
       setup.transport.exit(sessionId, killed(sessionId));
       await settle();
@@ -246,7 +246,7 @@ test("a runtime the kernel kills for its memory again within MEMORY_KILLS_APART_
         "ran out of its memory (768Mi) and was killed by the kernel",
       );
       expect(quarantined.quarantineReason).toInclude(
-        `the kernel killed it for its memory again within ${MEMORY_KILLS_APART_MS / 1_000} s of the last time, so it is not started again`,
+        `the kernel killed it for its memory again within ${RUNTIME_ENDS_APART_MS / 1_000} s of the last time, so it is not started again`,
       );
     } finally {
       wall.mockRestore();
@@ -422,13 +422,64 @@ test("the runtime memory budget never counts a host the kernel killed, as it wou
   });
 });
 
-test("a runtime that exits otherwise is quarantined, as before", async () => {
+test("a runtime an exec ends comes back from the session's checkpoint however often, each next exec told so", async () => {
   await withTempDir(async (dir) => {
     const setup = managerFor(dir);
     const sessionId = await session(setup, dir, "checkpointed");
+    for (let ended = 1; ended <= 3; ended += 1) {
+      const checkpointAtMs = new CheckpointStore(dir).read(
+        sessionId,
+      )!.updatedAtMs;
+      const exits = await setup.manager.submitExec(
+        sessionId,
+        "actor_1",
+        "process.exit(3)",
+      );
+      await settle();
+      setup.transport.exit(sessionId);
+      await liveAgain(setup.manager, sessionId);
+      expect(setup.transport.starts).toBe(1 + ended);
+      const said = setup.manager.exec(sessionId, exits.execId);
+      expect(said.status).toBe("error");
+      expect(said.messages.at(-1)?.text).toBe(
+        "runtime process exited: fake runtime exited\nThe session's live state was lost: its runtime is started again from the session's checkpoint.",
+      );
+
+      const next = await setup.manager.submitExec(sessionId, "actor_1", "2");
+      await settle();
+      setup.transport.completeNext(sessionId);
+      await settle();
+      const told = setup.manager.exec(sessionId, next.execId);
+      expect(told.status).toBe("ok");
+      const notice: ExecNotice = {
+        returnedFrom: "runtime_exit",
+        restart: { from: "checkpoint", checkpointAtMs },
+      };
+      expect(told.notice).toEqual(notice);
+      expect(new ExecHistoryStore(dir).read(sessionId).at(-1)?.notice).toEqual(
+        notice,
+      );
+      expect(describeExecNotice(notice)).toBe(
+        `bayma: this session's runtime process ended, so it was started again from its checkpoint committed at ${new Date(checkpointAtMs).toISOString()}: only its checkpointed state survived, and the rest of its live state is gone.`,
+      );
+    }
+  });
+});
+
+test("a runtime that ends with no exec running comes back once, and again within RUNTIME_ENDS_APART_MS is quarantined", async () => {
+  await withTempDir(async (dir) => {
+    const setup = managerFor(dir);
+    const sessionId = await session(setup, dir, "ephemeral");
+    setup.transport.exit(sessionId);
+    await liveAgain(setup.manager, sessionId);
+    expect(setup.transport.starts).toBe(2);
     setup.transport.exit(sessionId);
     await settle();
-    expect(setup.transport.starts).toBe(1);
-    expect(setup.manager.detail(sessionId).status).toBe("quarantined");
+    expect(setup.transport.starts).toBe(2);
+    const { status, quarantineReason } = setup.manager.detail(sessionId);
+    expect(status).toBe("quarantined");
+    expect(quarantineReason).toBe(
+      `runtime process exited: fake runtime exited\nit ended with no exec running again within ${RUNTIME_ENDS_APART_MS / 1_000} s of the last time, so it is not started again`,
+    );
   });
 });

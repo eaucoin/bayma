@@ -331,6 +331,13 @@ unsafe def Host.exec (host : Host) (sessionRef : IO.Ref Session) (specPath : Str
     host.emit eventPrefix "done"
   | .error error, none => IO.eprintln s!"bayma-lean-host: invalid execution spec: {error}"
 
+/-- Has the process end as soon as anything asks it to, with the status asked.
+Otherwise C's exit first locks each of its streams, stdin among them, which
+`readLines` holds while it waits for a line: a cell that calls
+`IO.Process.exit` would never end. All the host wrote is flushed already. -/
+@[extern c inline "__extension__ ({ extern void _exit(int); extern int on_exit(void (*)(int, void *), void *); on_exit((void (*)(int, void *))_exit, 0); lean_io_result_mk_ok(lean_box(0)); })"]
+opaque exitAtOnce : IO Unit
+
 def removeScratch (scratch : FilePath) : IO Unit := do
   if ← scratch.pathExists then IO.FS.removeDirAll scratch
 
@@ -359,6 +366,7 @@ unsafe def main (_ : List String) : IO UInt32 := do
   let host : Host := { out := ← IO.getStdout, scratch }
   let session ← IO.mkRef ({} : Session)
   let lines ← Std.Channel.Sync.new
+  exitAtOnce
   discard <| IO.asTask (readLines lines scratch) .dedicated
   host.write prompt
   repeat

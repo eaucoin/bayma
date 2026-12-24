@@ -218,17 +218,24 @@ export function describeExecNotice(notice: ExecNotice): string {
         kill === undefined || kill.limit === null
           ? "ran out of memory"
           : `ran out of its container's memory (${kill.limit})`;
-      const started =
-        kill?.from === "fresh"
-          ? "afresh: the session had no checkpoint committed, and none of its state survived"
-          : `from its checkpoint${
-              kill?.checkpointAtMs === undefined
-                ? ""
-                : ` committed at ${new Date(kill.checkpointAtMs).toISOString()}`
-            }: only its checkpointed state survived, and the rest of its live state is gone`;
-      return `bayma: this session's runtime ${ranOut} and was killed by the kernel, so it was started again ${started}.`;
+      return `bayma: this session's runtime ${ranOut} and was killed by the kernel, so it was started again ${describeStartedAgain(kill)}.`;
     }
+    case "runtime_exit":
+      return `bayma: this session's runtime process ended, so it was started again ${describeStartedAgain(notice.restart)}.`;
+    case "interrupt":
+      return `bayma: the interrupted exec could be stopped only with this session's runtime, which was started again ${describeStartedAgain(notice.restart)}.`;
   }
+}
+
+/** What a session whose runtime was started again came back from, and so what of it survived. */
+function describeStartedAgain(restart: ExecNotice["restart"]): string {
+  if (restart?.from === "fresh")
+    return "afresh: the session had no checkpoint committed, and none of its state survived";
+  const committed =
+    restart?.checkpointAtMs === undefined
+      ? ""
+      : ` committed at ${new Date(restart.checkpointAtMs).toISOString()}`;
+  return `from its checkpoint${committed}: only its checkpointed state survived, and the rest of its live state is gone`;
 }
 
 export function projectExecText(

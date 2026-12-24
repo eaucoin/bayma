@@ -615,7 +615,7 @@ void Session::execute(llvm::StringRef SpecPath) {
   CellApi.Images.clear();
   takeDiagnostics();
 
-  recordCellStart(Prefix);
+  recordCellStart(Prefix, Spec->Checkpointed);
   Capture.begin(Prefix);
   Rollback->begin();
   Jit->begin();
@@ -676,6 +676,7 @@ void Session::execute(llvm::StringRef SpecPath) {
   // A successful cell commits the checkpoint as it stands; a failed one
   // leaves the committed checkpoint as it was.
   if (Spec->Checkpointed) {
+    recordCheckpointOutcome();
     if (Failed || CheckpointRefused)
       writeProtocol(envelope(Prefix, "checkpoint-preserved"));
     else

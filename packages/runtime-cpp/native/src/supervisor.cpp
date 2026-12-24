@@ -19,6 +19,8 @@ namespace {
 /// What a worker tells its supervisor about the cell it is running.
 struct RunningCell {
   std::atomic<bool> Running{false};
+  /// Whether bayma is yet to be told what became of the session's checkpoint.
+  std::atomic<bool> OwesCheckpoint{false};
   char Prefix[512] = {};
   char Reason[4096] = {};
 };
@@ -70,15 +72,20 @@ int supervise(llvm::unique_function<void()> RunWorker) {
     writeProtocol(envelope(Cell->Prefix, "error",
                            Reason + "\nThe session's state was lost; it "
                                     "continues in a fresh interpreter."));
+    if (Cell->OwesCheckpoint)
+      writeProtocol(envelope(Cell->Prefix, "checkpoint-preserved"));
     writeProtocol(envelope(Cell->Prefix, "done"));
   }
 }
 
-void recordCellStart(llvm::StringRef Prefix) {
+void recordCellStart(llvm::StringRef Prefix, bool Checkpointed) {
   copyBounded(Cell->Prefix, sizeof(Cell->Prefix), Prefix);
   Cell->Reason[0] = '\0';
+  Cell->OwesCheckpoint = Checkpointed;
   Cell->Running = true;
 }
+
+void recordCheckpointOutcome() { Cell->OwesCheckpoint = false; }
 
 void recordCellEnd() { Cell->Running = false; }
 

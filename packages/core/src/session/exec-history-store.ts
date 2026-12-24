@@ -82,6 +82,12 @@ const ExecRecordSchema: z.ZodMiniType<ExecRecord> = z
             checkpointAtMs: z.optional(z.number().check(z.nonnegative())),
           }),
         ),
+        restart: z.optional(
+          z.strictObject({
+            from: z.enum(["checkpoint", "fresh"]),
+            checkpointAtMs: z.optional(z.number().check(z.nonnegative())),
+          }),
+        ),
       }),
     ),
     messages: z.array(ExecMessageRecordSchema),

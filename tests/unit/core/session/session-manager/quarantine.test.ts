@@ -247,7 +247,7 @@ test("runtime write failures quarantine instead of reusing a broken runtime", as
   });
 });
 
-test("unexpected runtime exits terminalize active work and quarantine", async () => {
+test("an unexpected runtime exit ends the exec it ran, and the session goes on afresh", async () => {
   await withTempDir(async (dir) => {
     const transport = new FakeTransport(false);
     const manager = new SessionManager(
@@ -271,7 +271,7 @@ test("unexpected runtime exits terminalize active work and quarantine", async ()
     );
 
     transport.exit(created.sessionId, new Error("simulated child exit"));
-    await Bun.sleep(0);
+    for (let tick = 0; tick < 20; tick += 1) await Bun.sleep(0);
 
     expect(manager.exec(created.sessionId, submitted.execId)).toEqual(
       expect.objectContaining({
@@ -286,13 +286,13 @@ test("unexpected runtime exits terminalize active work and quarantine", async ()
     );
     expect(manager.detail(created.sessionId)).toEqual(
       expect.objectContaining({
-        status: "quarantined",
-        quarantineReason: expect.stringContaining("runtime process exited"),
+        status: "live_idle",
+        quarantineReason: undefined,
         activeExecId: undefined,
         queuedExecIds: [],
       }),
     );
-    expect(transport.sessions.size).toBe(0);
+    expect(transport.sessions.size).toBe(1);
   });
 });
 
