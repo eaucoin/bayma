@@ -113,6 +113,46 @@ test("a compile error is the exec's error, and the session keeps its state", asy
   });
 }, 240_000);
 
+test("a failed cell's redeclarations leave what they redeclare as it was", async () => {
+  await withMcpStdio(async (client) => {
+    for (const runtime of ["c", "cpp"] as const) {
+      const session = await createSession(client, runtime);
+      await run(client, session, "long f(long x) { return x + 1; }");
+      await run(client, session, "struct pair;");
+      for (const added of [2, 3]) {
+        const again = await run(
+          client,
+          session,
+          `long f(long x) { return x + ${added}; }`,
+        );
+        expect(again.status).toBe("error");
+        expect(again.error_text).toContain("redefinition of 'f'");
+        expect((await run(client, session, "f(1)")).result_text).toBe("2");
+      }
+      // Clang says nothing of a use of an invalid declaration: the call would
+      // be left out of the cell, or end the interpreter.
+      if (runtime === "cpp") {
+        await run(client, session, "long called = f(1);");
+        expect((await run(client, session, "called")).result_text).toBe("2");
+      }
+      const broken = await run(
+        client,
+        session,
+        "struct pair { int a; };\nint broken = nope;",
+      );
+      expect(broken.status).toBe("error");
+      const defined = await run(
+        client,
+        session,
+        "struct pair { int a; int b; };\nstruct pair both = {1, 2};",
+      );
+      expect(defined.status).toBe("ok");
+      expect((await run(client, session, "both.b")).result_text).toBe("2");
+      await client.callTool("session.close", { session_id: session });
+    }
+  });
+}, 240_000);
+
 test("a cell that ends its process ends only that exec", async () => {
   await withMcpStdio(async (client) => {
     const session = await createSession(client, "cpp");

@@ -101,6 +101,67 @@ clang::NamedDecl *declaredBefore(const clang::NamedDecl &D,
   return nullptr;
 }
 
+/// The link a declaration holds to its entity's others, which Clang keeps to
+/// its own classes.
+template <class T> struct Links : clang::Redeclarable<T> {
+  static auto &of(T &D) {
+    return static_cast<clang::Redeclarable<T> &>(D).*&Links::RedeclLink;
+  }
+};
+
+/// The definition a C++ class's declarations share, which Clang keeps to them.
+/// An explicit instantiation may name what its class keeps private.
+auto definitionOfClass();
+template <auto Member> struct SharedDefinition {
+  friend auto definitionOfClass() { return Member; }
+};
+template struct SharedDefinition<&clang::CXXRecordDecl::DefinitionData>;
+
+/// Takes `D` out of the chain of its entity's declarations. Clang resolves a
+/// name to its entity's latest declaration, so a failed cell's would be what
+/// later cells' uses refer to; and Clang says nothing of a use of one it found
+/// invalid, as it said so where it was declared: the cell that called a
+/// function would run without the call.
+template <class T> void unlink(T &D) {
+  T *First = D.getFirstDecl();
+  // An entity the failed cell declared first has no earlier one to return to.
+  if (First == &D)
+    return;
+  T *Before = D.getPreviousDecl();
+  T *After = First->getMostRecentDecl();
+  if (After == &D) {
+    Links<T>::of(*First).setLatest(Before);
+    return;
+  }
+  while (After->getPreviousDecl() != &D)
+    After = After->getPreviousDecl();
+  Links<T>::of(*After).setPrevious(Before);
+}
+
+/// As above, for whatever kind of declaration `D` is.
+void unlinkDeclaration(clang::Decl &D) {
+  if (auto *Template = llvm::dyn_cast<clang::RedeclarableTemplateDecl>(&D)) {
+    unlink(*Template);
+    if (clang::NamedDecl *Templated = Template->getTemplatedDecl())
+      unlinkDeclaration(*Templated);
+  } else if (auto *Function = llvm::dyn_cast<clang::FunctionDecl>(&D)) {
+    unlink(*Function);
+  } else if (auto *Variable = llvm::dyn_cast<clang::VarDecl>(&D)) {
+    unlink(*Variable);
+  } else if (auto *Tag = llvm::dyn_cast<clang::TagDecl>(&D)) {
+    // A class defined by the failed cell is declared alone, as before it.
+    if (auto *Class = llvm::dyn_cast<clang::CXXRecordDecl>(Tag);
+        Class && Class->isThisDeclarationADefinition())
+      for (clang::CXXRecordDecl *Earlier = Class->getPreviousDecl(); Earlier;
+           Earlier = Earlier->getPreviousDecl())
+        if (Earlier->getDefinition() == Class)
+          Earlier->*definitionOfClass() = nullptr;
+    unlink(*Tag);
+  } else if (auto *Type = llvm::dyn_cast<clang::TypedefNameDecl>(&D)) {
+    unlink(*Type);
+  }
+}
+
 /// Reverts the names `Declared`, a context of `Failed`'s, declared in the
 /// files reverted, and in the namespaces it reopened; and finds again those
 /// the files kept declared at the top level, which Clang forgot.
@@ -132,6 +193,9 @@ void revertDeclarations(clang::DeclContext &Declared,
         if (Found.isNull())
           Names->erase(Name);
       }
+    if (Named && Location.isValid() &&
+        Reverted(Sources.getFileID(Sources.getExpansionLoc(Location))))
+      unlinkDeclaration(*Named);
     // An unscoped enumeration's enumerators are named in the context around
     // it, as what an `extern "C"` block declares is.
     auto *Enum = llvm::dyn_cast<clang::EnumDecl>(D);
