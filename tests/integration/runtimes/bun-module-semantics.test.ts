@@ -22,6 +22,27 @@ test("import and require behave as in the Bun REPL", async () => {
   });
 });
 
+test("a cell that is a block runs as one, and one that is an object is that object", async () => {
+  await withEngine(async ({ actor }) => {
+    const { sessionId } = await actor.create("blocks");
+    const text = async (code: string) => {
+      const exec = await actor.run(sessionId, code);
+      return {
+        status: exec.status,
+        text: exec.messages.map((message) => message.text).join(""),
+      };
+    };
+    expect(
+      await text("{\n  const n = 20;\n  console.log(`block ${n + 1}`);\n}"),
+    ).toEqual({ status: "ok", text: expect.stringContaining("block 21") });
+    expect(await text("{ answer: 42 }")).toEqual({
+      status: "ok",
+      text: expect.stringMatching(/answer: 42/u),
+    });
+    expect((await text("{ const n =")).status).toBe("error");
+  });
+});
+
 test("TypeScript syntax evaluates as in the Bun REPL, and JavaScript is unchanged", async () => {
   await withEngine(async ({ actor }) => {
     const { sessionId } = await actor.create("typescript");

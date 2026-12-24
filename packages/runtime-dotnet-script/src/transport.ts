@@ -1,3 +1,4 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cacheRoot, payloadValue, ProcessTransport } from "@bayma/core";
 import { ensureRuntimeAsset } from "@bayma/core";
@@ -10,10 +11,10 @@ import {
 import { resolveDotnetScriptLibraryDirFromToolsRoot } from "./paths.ts";
 
 const DOTNET_PROMPT = "BAYMA> ";
-// The first contained host can initialize and compile on startup. Keep a finite
-// product deadline with room for the observed cold-start tail instead of
-// turning a healthy host into a timeout.
-const DOTNET_STARTUP_TIMEOUT_MS = 20_000;
+// The first host on a machine restores and compiles its harness before its
+// prompt, on one core of a busy machine for most of a minute; a finite guard
+// still reports a host that never becomes ready.
+const DOTNET_STARTUP_TIMEOUT_MS = 120_000;
 export const DOTNET_CHECKPOINT_CODEC = {
   codecId: "dotnet-system-text-json-v2",
   codecVersion: 2,
@@ -994,6 +995,34 @@ while ((line = System.Console.ReadLine()) != null)
 `;
 }
 
+/**
+ * dotnet-script restores each script, the harness too, as a project under its
+ * cache, for the machine's runtime identifier, for which the SDK would download
+ * the runtime packs a self-contained publish bundles, over 150 MB: a script runs
+ * on the payload's runtime, and never reads them. The project's own directories
+ * say so, and not the host's environment, which what a session starts inherits.
+ */
+const PROJECT_PROPS = `<Project>
+  <PropertyGroup>
+    <EnableRuntimePackDownload>false</EnableRuntimePackDownload>
+    <EnableAppHostPackDownload>false</EnableAppHostPackDownload>
+  </PropertyGroup>
+</Project>
+`;
+
+function ensureProjectProps(root: string): void {
+  const path = join(root, "Directory.Build.props");
+  try {
+    if (readFileSync(path, "utf8") === PROJECT_PROPS) return;
+  } catch {
+    // Not written yet.
+  }
+  mkdirSync(root, { recursive: true });
+  const temporary = `${path}.${process.pid}`;
+  writeFileSync(temporary, PROJECT_PROPS);
+  renameSync(temporary, path);
+}
+
 // The harness references the tool's own assemblies where the payload holds
 // them, and lives among bayma's cached assets: the payload is read-only.
 function dotnetHarnessPath(libraryDir: string): string {
@@ -1021,6 +1050,7 @@ export function createDotnetScriptTransport(): RuntimeTransport {
         throw new Error(
           "BAYMA_DOTNET_ROOT is not set; the payload is not resolved",
         );
+      ensureProjectProps(resolveDotnetScriptCacheRoot());
       return {
         file: payloadValue("BAYMA_DOTNET_SCRIPT_BIN"),
         args: [dotnetHarnessPath(dotnetScriptLibraryDir())],

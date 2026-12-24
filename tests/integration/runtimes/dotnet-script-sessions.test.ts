@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
+  processEnvironment,
   waitForSettledExec,
   withMcpStdio,
   type ExecSnapshot,
@@ -129,6 +133,46 @@ test(
         serverArgs: ["--runtime-memory-budget-mb", "96"],
       },
     );
+  },
+  TEST_TIMEOUT_MS,
+);
+
+// Nothing listens on port 1: whatever asks the package server fails.
+const NO_NETWORK = "http://127.0.0.1:1";
+
+test(
+  "the first dotnet-script session of a machine without a network starts",
+  async () => {
+    const home = mkdtempSync(join(tmpdir(), "bayma-dotnet-offline-"));
+    try {
+      await withMcpStdio(
+        async (client) => {
+          const created = await client.callTool<{
+            session: { session_id: string };
+          }>("session.create", {
+            runtime: "dotnet-script",
+            title: "dotnet-offline",
+            cwd: process.cwd(),
+          });
+          expect(
+            await count(client, created.session.session_id, "40 + 2"),
+          ).toBe(42);
+        },
+        {
+          env: {
+            ...processEnvironment(),
+            BAYMA_CACHE_DIR: join(home, "cache"),
+            NUGET_PACKAGES: join(home, "packages"),
+            HTTP_PROXY: NO_NETWORK,
+            HTTPS_PROXY: NO_NETWORK,
+            http_proxy: NO_NETWORK,
+            https_proxy: NO_NETWORK,
+          },
+        },
+      );
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
   },
   TEST_TIMEOUT_MS,
 );
