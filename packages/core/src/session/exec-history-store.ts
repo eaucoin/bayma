@@ -66,6 +66,7 @@ const ExecRecordSchema: z.ZodMiniType<ExecRecord> = z
         returnedFrom: z.enum(SESSION_RETURNS),
         snapshotAtMs: z.optional(z.number().check(z.nonnegative())),
         stopReason: z.optional(z.string()),
+        // Read of what 0.15.20 wrote, and written no more (asWritten).
         unrestorable: z.optional(z.string()),
         memory: z.optional(
           z.strictObject({
@@ -207,6 +208,18 @@ const ExecHistorySchema = z
     }),
   );
 
+/**
+ * `record` as a history on disk holds it: without why a snapshot could not be
+ * restored, which the exec's result told, as the versions of bayma before
+ * notices said it read no history that holds it, and one may take this one's
+ * place again.
+ */
+function asWritten(record: ExecRecord): ExecRecord {
+  if (record.notice?.unrestorable === undefined) return record;
+  const { unrestorable: _told, ...notice } = record.notice;
+  return { ...record, notice };
+}
+
 export class ExecHistoryStore {
   readonly rootDir: string;
 
@@ -264,7 +277,7 @@ export class ExecHistoryStore {
     mkdirSync(this.historiesDir, { recursive: true });
     const validated = ExecHistorySchema.parse({
       schemaVersion: EXEC_HISTORY_SCHEMA_VERSION,
-      history,
+      history: history.map(asWritten),
     });
     const finalPath = this.historyPath(sessionId);
     const tempPath = `${finalPath}.tmp`;

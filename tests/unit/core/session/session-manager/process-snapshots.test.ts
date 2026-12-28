@@ -378,6 +378,12 @@ test("a snapshot only the bayma that took it can restore is kept for it until it
       unrestorable: reason,
     });
     await manager.shutdown();
+    // Kept without the reason, which a bayma of before it was told reads no history with.
+    expect(
+      stores(dir)
+        .historyStore.read(used)
+        .map(({ notice }) => notice),
+    ).toEqual([{ returnedFrom: "checkpoint" }]);
 
     // The bayma that took it in this one's place again.
     const back = new SnapshottingTransport();
