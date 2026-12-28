@@ -122,16 +122,23 @@ test("the restored PID is known once the restore writes it", async () => {
   });
 });
 
-test("a snapshot from another bayma or another boot cannot be restored", () => {
+test("a snapshot from a bayma with another runtime, or from another boot, cannot be restored", () => {
   const snapshotter = new CriuSnapshotter("/opt/criu", "/opt/advance-pids");
 
-  expect(snapshotter.unrestorableReason(snapshot)).toBeUndefined();
+  expect(snapshotter.unrestorable(snapshot, false)).toBeUndefined();
+  const another = { ...snapshot, baymaVersion: "0.0.1" };
+  expect(snapshotter.unrestorable(another, false)).toEqual({
+    reason: `it was taken by bayma 0.0.1, whose runtime is not the one this bayma, ${BAYMA_VERSION}, has`,
+    elsewhere: true,
+  });
+  // Its runtime is this bayma's too, whatever else of it changed.
+  expect(snapshotter.unrestorable(another, true)).toBeUndefined();
   expect(
-    snapshotter.unrestorableReason({ ...snapshot, baymaVersion: "0.0.1" }),
-  ).toBe(`it was taken by bayma 0.0.1, and this is ${BAYMA_VERSION}`);
-  expect(
-    snapshotter.unrestorableReason({ ...snapshot, bootId: "another-boot" }),
-  ).toBe("the machine has restarted since it was taken");
+    snapshotter.unrestorable({ ...snapshot, bootId: "another-boot" }, true),
+  ).toEqual({
+    reason: "the machine has restarted since it was taken",
+    elsewhere: false,
+  });
 });
 
 test("a failed restore is explained by how CRIU ended, what it printed, and its log's errors", async () => {

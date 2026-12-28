@@ -19,6 +19,12 @@ export interface PayloadRuntime {
   envPaths: Record<string, string>;
   pathEnvPrepend: Record<string, string[]>;
   pins: Record<string, string>;
+  /**
+   * What its processes map of the payload and speak with the server as
+   * (runtime-digest.ts), digested as the payload was assembled; none in a
+   * payload that does not say.
+   */
+  digest?: string;
 }
 
 export interface PayloadManifest {
@@ -240,12 +246,15 @@ function parseRuntime(runtimeId: RuntimeId, value: unknown): PayloadRuntime {
       fail(`${runtimeId}.envPaths omits ${required}`);
   }
   if (!pathEnvPrepend.PATH) fail(`${runtimeId}.pathEnvPrepend omits PATH`);
+  if (value.digest !== undefined && typeof value.digest !== "string")
+    fail(`${runtimeId}.digest must be a string`);
   return {
     root: value.root,
     env,
     envPaths,
     pathEnvPrepend,
     pins: parsePins(value.pins, `${runtimeId}.pins`),
+    ...(value.digest === undefined ? {} : { digest: value.digest }),
   };
 }
 
@@ -399,6 +408,11 @@ export function applyPayloadEnvironment(payloadRoot: string): void {
   }
   Object.assign(process.env, resolved);
   applied = { root, manifest, prepared: new Set() };
+}
+
+/** The digest of runtime `runtimeId` in the payload this process put its environment from, where it says one. */
+export function payloadRuntimeDigest(runtimeId: RuntimeId): string | undefined {
+  return applied?.manifest.runtimes[runtimeId].digest;
 }
 
 /**

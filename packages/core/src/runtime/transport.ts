@@ -1,4 +1,4 @@
-import type { ProcessSnapshot } from "./process-snapshots.ts";
+import type { ProcessSnapshot, Unrestorable } from "./process-snapshots.ts";
 
 export interface TransportSessionHandle {
   sessionId: string;
@@ -41,8 +41,15 @@ export interface TransportSnapshots {
     snapshot: ProcessSnapshot,
     directory: string,
   ): Promise<TransportSessionHandle>;
-  /** Why `snapshot` cannot be restored here, or undefined if it can. */
-  unrestorableReason(snapshot: ProcessSnapshot): string | undefined;
+  /**
+   * Why `snapshot` cannot be restored here, or undefined if it can, given
+   * whether it is `ofThisRuntime`, the runtime this bayma has
+   * (runtime-digest.ts).
+   */
+  unrestorable(
+    snapshot: ProcessSnapshot,
+    ofThisRuntime: boolean,
+  ): Unrestorable | undefined;
   /**
    * Why no snapshot can be taken here, as a snapshot of a process started for
    * it finds once, or undefined if one can: asked before a session is dumped.

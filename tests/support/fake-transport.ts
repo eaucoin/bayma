@@ -11,6 +11,7 @@ import type {
   TransportExitListener,
   TransportSessionHandle,
   TransportSnapshots,
+  Unrestorable,
 } from "@bayma/core";
 
 interface FakeTransportSession {
@@ -262,8 +263,8 @@ export class SnapshottingTransport extends FakeTransport {
   snapshotFailure?: string;
   /** Set to make restores fail with this message. */
   restoreFailure?: string;
-  /** Set to make every snapshot unrestorable, for this reason. */
-  unrestorable?: string;
+  /** Set to make every snapshot unrestorable, so. */
+  unrestorable?: Unrestorable;
   /** Set to make snapshots impossible to take here, for this reason. */
   unavailable?: string;
   /** What a restored runtime answers its doctor probe with. */
@@ -275,7 +276,7 @@ export class SnapshottingTransport extends FakeTransport {
     snapshot: (handle, directory) => this.snapshot(handle, directory),
     restore: (input, snapshot, directory) =>
       this.restore(input, snapshot, directory),
-    unrestorableReason: () => this.unrestorable,
+    unrestorable: () => this.unrestorable,
     unavailableReason: async () => this.unavailable,
   };
 
@@ -375,7 +376,7 @@ export class PidReservingSnapshotter implements ProcessSnapshotter {
     throw new Error("the session manager restores through its transports");
   }
 
-  unrestorableReason(): string | undefined {
+  unrestorable(): Unrestorable | undefined {
     throw new Error("the session manager asks its transports");
   }
 }

@@ -21,7 +21,10 @@ import {
   type RunningTimeout,
 } from "../sandbox.ts";
 import type { RuntimeId } from "../runtime/id.ts";
-import { preparePayloadRuntime } from "../runtime/payload-environment.ts";
+import {
+  payloadRuntimeDigest,
+  preparePayloadRuntime,
+} from "../runtime/payload-environment.ts";
 import {
   PID_ADVANCE_BUDGET,
   pidReservation,
@@ -29,7 +32,12 @@ import {
   restoreLostPids,
   type ProcessSnapshot,
   type ProcessSnapshotter,
+  type Unrestorable,
 } from "../runtime/process-snapshots.ts";
+import {
+  ofThisRuntime,
+  recordRuntimeDigest,
+} from "../runtime/runtime-digest.ts";
 import type { RuntimeBinding, RuntimeRegistry } from "../runtime/registry.ts";
 import type {
   RuntimeAdapter,
@@ -194,6 +202,8 @@ interface SessionEntry {
   recovery: RecoveryState;
   /** How the session came back, for the next exec it runs to be told. */
   notice?: ExecNotice;
+  /** Why its process snapshot cannot be restored here, as its catalog entry was loaded. */
+  unrestorable?: string;
   /**
    * Whether the runtime memory budget stands down for the session until it
    * is closed, as a host restored from its checkpoint already held more than
@@ -370,6 +380,8 @@ const ENDED_HOSTS_WAIT_MS = 10_000;
 const ENDED_HOSTS_POLL_MS = 50;
 // How long a runtime restored from a process snapshot has to answer a probe.
 const PROBE_TIMEOUT_MS = 30_000;
+/** How long a process snapshot only another version of bayma can restore is kept for it (keepsUnrestorable): a week, as its images take tens of MB or more. */
+const UNRESTORABLE_KEPT_MS = 7 * 24 * 60 * 60_000;
 // How long a runtime has to collect its garbage as a save that ends the
 // sandbox is taken, which its host bounds: Bun collects a session that worked
 // on 200 MiB in some 75 ms.
@@ -533,8 +545,11 @@ export class SessionManager {
       }
       const metadata = {
         ...stored,
-        processSnapshot: this.restorableSnapshot(stored),
+        processSnapshot: stored.processSnapshot,
       };
+      const unrestorable = this.unrestorable(stored);
+      if (unrestorable && !this.keepsUnrestorable(stored, unrestorable))
+        metadata.processSnapshot = undefined;
       let history: ExecRecord[] = [];
       let historyFailure: string | undefined;
       try {
@@ -600,6 +615,7 @@ export class SessionManager {
         cols: normalized.cols,
         rows: normalized.rows,
         recovery,
+        unrestorable: unrestorable?.reason,
         eventLog: new EventLog(),
         persistable: historyFailure === undefined,
         mutationTail: Promise.resolve(),
@@ -741,22 +757,52 @@ export class SessionManager {
     return join(this.catalogStore.rootDir, "snapshots", sessionId);
   }
 
-  /** An entry's process snapshot, if this server can restore it. */
-  private restorableSnapshot(
-    entry: SessionCatalogEntry,
-  ): ProcessSnapshot | undefined {
+  /**
+   * Why a stored session's process snapshot cannot be restored by this
+   * server, which says so; undefined where it can, or there is none.
+   */
+  private unrestorable(entry: SessionCatalogEntry): Unrestorable | undefined {
     const snapshot = entry.processSnapshot;
     if (!snapshot) return undefined;
-    const snapshots = this.registry.get(entry.runtimeId).transport.snapshots;
-    const reason = snapshots
-      ? snapshots.unrestorableReason(snapshot)
-      : "this server cannot restore process snapshots";
-    if (!reason) return snapshot;
-    report(
-      `session ${entry.sessionId}'s process snapshot cannot be restored: ${reason}`,
-      entry,
+    const { sessionId, runtimeId } = entry;
+    const { snapshots } = this.registry.get(runtimeId).transport;
+    const unrestorable = snapshots
+      ? snapshots.unrestorable(
+          snapshot,
+          ofThisRuntime(
+            snapshot,
+            this.snapshotDir(sessionId),
+            runtimeId,
+            payloadRuntimeDigest(runtimeId),
+          ),
+        )
+      : {
+          reason: "this server cannot restore process snapshots",
+          elsewhere: false,
+        };
+    if (unrestorable)
+      report(
+        `session ${sessionId}'s process snapshot cannot be restored: ${unrestorable.reason}`,
+        entry,
+      );
+    return unrestorable;
+  }
+
+  /**
+   * Whether a snapshot this server cannot restore is kept all the same, for
+   * the bayma that took it to restore where it takes this one's place again:
+   * until its session next runs, which comes back from its checkpoint, or for
+   * UNRESTORABLE_KEPT_MS after it was taken.
+   */
+  private keepsUnrestorable(
+    { processSnapshot }: SessionCatalogEntry,
+    { elsewhere }: Unrestorable,
+  ): boolean {
+    return (
+      elsewhere &&
+      processSnapshot !== undefined &&
+      Date.now() - processSnapshot.createdAtMs < UNRESTORABLE_KEPT_MS
     );
-    return undefined;
   }
 
   /**
@@ -801,7 +847,10 @@ export class SessionManager {
    */
   private async reservePidsForSnapshots(): Promise<void> {
     const snapshots = [...this.sessions.values()].flatMap(
-      (session) => session.record.processSnapshot ?? [],
+      (session) =>
+        (session.unrestorable === undefined &&
+          session.record.processSnapshot) ||
+        [],
     );
     const snapshotter = this.snapshotter();
     if (snapshots.length === 0 || !snapshotter) return;
@@ -2102,7 +2151,13 @@ export class SessionManager {
     });
     const source =
       snapshot && !snapshotFailure ? "process_snapshot" : "checkpoint";
-    session.notice = { returnedFrom: source };
+    session.notice = {
+      returnedFrom: source,
+      ...(source === "checkpoint" && session.unrestorable !== undefined
+        ? { unrestorable: session.unrestorable }
+        : {}),
+    };
+    session.unrestorable = undefined;
     return source;
   }
 
@@ -2261,6 +2316,12 @@ export class SessionManager {
       session.record.processSnapshot = await traceSnapshot(session.record, () =>
         snapshots.snapshot(runtime.handle, this.snapshotDir(sessionId)),
       );
+      session.unrestorable = undefined;
+      if (session.record.runtimeId)
+        recordRuntimeDigest(
+          this.snapshotDir(sessionId),
+          payloadRuntimeDigest(session.record.runtimeId),
+        );
     } catch (error) {
       report(
         `session ${sessionId} will come back from its checkpoint, not a process snapshot: ${failureMessage(error)}`,
@@ -2299,8 +2360,7 @@ export class SessionManager {
       if (!snapshots) {
         throw new Error("this server cannot restore process snapshots");
       }
-      const unrestorable = snapshots.unrestorableReason(snapshot);
-      if (unrestorable) throw new Error(unrestorable);
+      if (session.unrestorable) throw new Error(session.unrestorable);
       const handle = await snapshots.restore(
         this.startInput(session),
         snapshot,

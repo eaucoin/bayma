@@ -366,8 +366,8 @@ export class ProcessTransport implements RuntimeTransport {
           this.snapshot(snapshotter, handle, directory),
         restore: (input, snapshot, directory) =>
           this.restore(snapshotter, input, snapshot, directory),
-        unrestorableReason: (snapshot) =>
-          snapshotter.unrestorableReason(snapshot),
+        unrestorable: (snapshot, ofThisRuntime) =>
+          snapshotter.unrestorable(snapshot, ofThisRuntime),
         unavailableReason: () => snapshotsUnavailableHere(snapshotter),
       };
     }

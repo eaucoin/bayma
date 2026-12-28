@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   describeExecNotice,
+  digestBefore,
   DOCTOR_RESULT_SCHEMA_VERSION,
   doctorSuccessOutput,
   RUNTIME_IDS,
@@ -28,6 +29,7 @@ import {
 } from "../support/mcp-stdio-client.ts";
 import { expectExactMcpSurface } from "../support/mcp-surface.ts";
 import { OtlpSink } from "../support/otlp-sink.ts";
+import { RUNTIMES_LABEL } from "../../tooling/src/image.ts";
 
 // bayma as its users run it: the image `bun run image` builds, started with
 // `docker run` as the bayma command starts it, as the invoking user with a
@@ -151,7 +153,13 @@ async function serve(
     firstPid,
     settingCounter = false,
     docker = [],
-  }: { firstPid?: number; settingCounter?: boolean; docker?: string[] } = {},
+    image = IMAGE,
+  }: {
+    firstPid?: number;
+    settingCounter?: boolean;
+    docker?: string[];
+    image?: string;
+  } = {},
 ): Promise<{
   client: McpStdioClient;
   name: string;
@@ -172,7 +180,7 @@ async function serve(
         ...(settingCounter ? COUNTER_SETTING_FLAGS : []),
         ...docker,
         ...(firstPid === undefined
-          ? [IMAGE]
+          ? [image]
           : await entrypointFrom(firstPid, settingCounter)),
       ],
       binaryLabel: "bayma image",
@@ -532,6 +540,104 @@ test.serial(
         }
       }
       // Restored snapshots are deleted, and closed sessions leave nothing.
+      expect(readdirSync(join(stateDir, "snapshots"))).toEqual([]);
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
+  },
+  IMAGE_TIMEOUT_MS,
+);
+
+// The release before snapshots recorded which runtime they are of.
+const RELEASED = "0.15.19";
+const RELEASED_IMAGE =
+  "ghcr.io/eaucoin/bayma@sha256:f44581271abe3c560e6480c3277b0034601333fd6c261e008270aefdcfdacaa1";
+
+test.serial(
+  "REPL sessions another version of bayma left come back whole where their runtime is the same, and from their checkpoints, saying so, where it is not",
+  async () => {
+    const { home, stateDir } = makeHome();
+    try {
+      const inspected = await run([
+        "docker",
+        "image",
+        "inspect",
+        "--format",
+        `{{index .Config.Labels "${RUNTIMES_LABEL}"}}`,
+        IMAGE,
+      ]);
+      expect(inspected.exitCode).toBe(0);
+      const here = JSON.parse(inspected.stdout) as Record<RuntimeId, string>;
+      // Lean's sessions are never snapshotted.
+      const runtimes = RUNTIME_IDS.filter((id) => id !== "lean");
+      const sessions = new Map<RuntimeId, string>();
+      // Before its server is waited for, which answers within a minute.
+      const pulled = await run(["docker", "pull", "--quiet", RELEASED_IMAGE]);
+      expect({ ...pulled }).toMatchObject({ exitCode: 0 });
+      const released = await serve(home, stateDir, { image: RELEASED_IMAGE });
+      try {
+        for (const runtimeId of runtimes) {
+          const created = await released.client.callTool<{
+            session: { session_id: string };
+          }>("session.create", {
+            runtime: runtimeId,
+            title: `released-${runtimeId}`,
+            cwd: home,
+          });
+          sessions.set(runtimeId, created.session.session_id);
+          const defined = await execSettled(
+            released.client,
+            created.session.session_id,
+            LIVE_STATE[runtimeId].define,
+          );
+          expect(defined.status).toBe("ok");
+        }
+      } finally {
+        await released.stop();
+      }
+
+      const next = await serve(home, stateDir);
+      try {
+        const came: Record<string, unknown> = {};
+        const expected: Record<string, unknown> = {};
+        for (const runtimeId of runtimes) {
+          const sessionId = sessions.get(runtimeId)!;
+          await next.client.callTool("session.acquire_controller", {
+            session_id: sessionId,
+          });
+          const read = await execSettled(
+            next.client,
+            sessionId,
+            LIVE_STATE[runtimeId].read,
+          );
+          const same = digestBefore(RELEASED, runtimeId) === here[runtimeId];
+          console.log(
+            `${runtimeId}: ${same ? "the same runtime as" : "another runtime than"} ${RELEASED}'s`,
+          );
+          const whole =
+            read.notice ===
+            describeExecNotice({ returnedFrom: "process_snapshot" });
+          came[runtimeId] = {
+            whole,
+            result: whole ? read.result_text?.trim() : undefined,
+            told: whole || /cannot be restored here/.test(read.notice ?? ""),
+          };
+          expected[runtimeId] = {
+            whole: same,
+            result: same ? "42" : undefined,
+            told: true,
+          };
+          await next.client.callTool("session.close", {
+            session_id: sessionId,
+          });
+        }
+        expect({ came, servers: next.client.serverOutput() }).toEqual({
+          came: expected,
+          servers: expect.any(String),
+        });
+      } finally {
+        await next.stop();
+      }
       expect(readdirSync(join(stateDir, "snapshots"))).toEqual([]);
     } finally {
       rmSync(home, { recursive: true, force: true });

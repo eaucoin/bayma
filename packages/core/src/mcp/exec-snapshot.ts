@@ -175,7 +175,11 @@ export function renderExecSnapshotText(
 export function describeExecNotice(notice: ExecNotice): string {
   switch (notice.returnedFrom) {
     case "checkpoint":
-      return "bayma: this session came back from its checkpoint after the server it ran in stopped; only its checkpointed state survived, and the rest of its live state is gone.";
+      return `bayma: this session came back from its checkpoint after the server it ran in stopped${
+        notice.unrestorable === undefined
+          ? ""
+          : `, as its process snapshot cannot be restored here: ${notice.unrestorable}`
+      }; only its checkpointed state survived, and the rest of its live state is gone, any threads and processes it ran in the background among it.`;
     // CRIU restores every TCP connection closed, as bayma runs it with
     // --tcp-close, those whose both ends it restored, over loopback, too.
     case "process_snapshot":

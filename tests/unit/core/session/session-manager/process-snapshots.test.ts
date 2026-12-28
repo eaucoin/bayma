@@ -314,7 +314,10 @@ test("an unrestorable snapshot is dropped as the catalog loads", async () => {
     const { catalogStore } = stores(dir);
     const sessionId = await snapshottedSession(dir);
     const transport = new SnapshottingTransport();
-    transport.unrestorable = "the machine has restarted since it was taken";
+    transport.unrestorable = {
+      reason: "the machine has restarted since it was taken",
+      elsewhere: false,
+    };
     const snapshotter = new PidReservingSnapshotter();
     const manager = managerFor(stores(dir), transport, snapshotter);
 
@@ -336,6 +339,53 @@ test("an unrestorable snapshot is dropped as the catalog loads", async () => {
     expect(transport.restores).toEqual([]);
     expect(transport.starts).toHaveLength(1);
     await manager.shutdown();
+  });
+});
+
+test("a snapshot only the bayma that took it can restore is kept for it until its session runs, which is told why it lost its live state, or a week", async () => {
+  await withTempDir(async (dir) => {
+    const { catalogStore } = stores(dir);
+    const used = await snapshottedSession(dir);
+    const unused = await snapshottedSession(dir);
+    const old = await snapshottedSession(dir);
+    const entry = catalogStore.read(old)!;
+    catalogStore.write({
+      ...entry,
+      processSnapshot: {
+        ...entry.processSnapshot!,
+        createdAtMs: Date.now() - 8 * 24 * 60 * 60_000,
+      },
+    });
+    const transport = new SnapshottingTransport();
+    const reason = "it was taken by bayma 0.0.1";
+    transport.unrestorable = { reason, elsewhere: true };
+    const snapshotter = new PidReservingSnapshotter();
+    const manager = managerFor(stores(dir), transport, snapshotter);
+
+    await manager.loadCatalog();
+    expect(
+      [used, unused, old].map((id) => existsSync(snapshotDir(dir, id))),
+    ).toEqual([true, true, false]);
+    // No PID is kept free for a tree this server restores none of.
+    expect(snapshotter.advancedPast).toEqual([]);
+
+    expect((await recoverAfterReload(manager, used)).status).toBe("live_idle");
+    expect(transport.restores).toEqual([]);
+    expect(existsSync(snapshotDir(dir, used))).toBe(false);
+    const { execId } = await manager.submitExec(used, "actor_2", "1 + 1");
+    expect(manager.exec(used, execId).notice).toEqual({
+      returnedFrom: "checkpoint",
+      unrestorable: reason,
+    });
+    await manager.shutdown();
+
+    // The bayma that took it in this one's place again.
+    const back = new SnapshottingTransport();
+    const again = managerFor(stores(dir), back);
+    await again.loadCatalog();
+    expect((await recoverAfterReload(again, unused)).status).toBe("live_idle");
+    expect(back.restores.map(({ sessionId }) => sessionId)).toEqual([unused]);
+    await again.shutdown();
   });
 });
 

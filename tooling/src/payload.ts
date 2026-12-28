@@ -7,7 +7,13 @@ import {
   rmSync,
 } from "node:fs";
 import { join } from "node:path";
-import { bindToolbelt, RUNTIME_IDS, TOOLBELT_DIR } from "@bayma/core";
+import {
+  bindToolbelt,
+  digestOfFiles,
+  RUNTIME_IDS,
+  type RuntimeId,
+  TOOLBELT_DIR,
+} from "@bayma/core";
 import { packageManifest } from "./build.ts";
 import { hostPlatformId, type PlatformId } from "./platforms.ts";
 import type { ProvisionRecord } from "./provision/index.ts";
@@ -29,6 +35,8 @@ export interface PayloadRuntime {
   /** Variable → paths relative to the runtime's root, prepended in order. */
   pathEnvPrepend: Record<string, string[]>;
   pins: Record<string, string>;
+  /** What a process snapshot of it needs the same to restore (runtimeSources). */
+  digest: string;
 }
 
 export interface PayloadManifest {
@@ -56,6 +64,28 @@ function openToEveryone(directory: string): void {
     const usable = entry.isDirectory() || entry.mode & 0o100 ? 0o555 : 0o444;
     chmodSync(path, (entry.mode & 0o7777) | usable);
   }
+}
+
+/** The package of each runtime whose package is not named for it. */
+const RUNTIME_PACKAGES: Partial<Record<RuntimeId, string>> = { c: "cpp" };
+
+/**
+ * What a process snapshot of runtime `runtimeId` needs the same to restore:
+ * its files in the payload, placed at `root`, and the sources of its adapter
+ * in `repoRoot`, which hold its host's program or speak with it, and those of
+ * the markers its output is read by.
+ */
+export function runtimeSources(
+  repoRoot: string,
+  runtimeId: RuntimeId,
+  root: string,
+): string[] {
+  const name = RUNTIME_PACKAGES[runtimeId] ?? runtimeId;
+  return [
+    root,
+    join(repoRoot, "packages", `runtime-${name}`, "src"),
+    join(repoRoot, "packages/core/src/runtime/exec-markers.ts"),
+  ];
 }
 
 /**
@@ -102,6 +132,7 @@ export function assemblePayload(
       envPaths: provisioned.envPaths,
       pathEnvPrepend: provisioned.pathEnvPrepend,
       pins: provisioned.pins,
+      digest: "",
     };
   }
   if (!record.toolbelt)
@@ -110,6 +141,16 @@ export function assemblePayload(
     recursive: true,
     verbatimSymlinks: true,
   });
+  openToEveryone(directory);
+  // Digested as the image carries them.
+  for (const runtimeId of RUNTIME_IDS)
+    runtimes[runtimeId]!.digest = digestOfFiles(
+      runtimeSources(
+        repoRoot,
+        runtimeId,
+        join(directory, runtimes[runtimeId]!.root),
+      ),
+    );
   // Bound here, so this directory runs as a payload in place.
   bindToolbelt(directory);
   const manifest: PayloadManifest = {

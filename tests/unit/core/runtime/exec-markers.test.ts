@@ -249,7 +249,7 @@ const SNAPSHOTTER: ProcessSnapshotter = {
   },
   restoreCommand: () => ({ file: "/bin/false", args: [] }),
   restoredPid: () => undefined,
-  unrestorableReason: () => undefined,
+  unrestorable: () => undefined,
   pidsPast: () => true,
   pidCounter: () => undefined,
   advancePidsPast: async () => undefined,

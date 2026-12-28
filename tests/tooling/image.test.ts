@@ -25,19 +25,23 @@ test("the image is tagged locally and for its registry at one version", () => {
 });
 
 test("the image is built from the repository's Dockerfile and context", () => {
-  expect(imageBuildCommand("/repo", imageTags("1.2.3"))).toEqual([
-    "docker",
-    "build",
-    "--platform",
-    "linux/amd64",
-    "--file",
-    join("/repo", "Dockerfile"),
-    "--tag",
-    "bayma:1.2.3",
-    "--tag",
-    "ghcr.io/eaucoin/bayma:1.2.3",
-    "/repo",
-  ]);
+  expect(imageBuildCommand("/repo", imageTags("1.2.3"), { bun: "ab" })).toEqual(
+    [
+      "docker",
+      "build",
+      "--platform",
+      "linux/amd64",
+      "--file",
+      join("/repo", "Dockerfile"),
+      "--label",
+      'io.github.eaucoin.bayma.runtimes={"bun":"ab"}',
+      "--tag",
+      "bayma:1.2.3",
+      "--tag",
+      "ghcr.io/eaucoin/bayma:1.2.3",
+      "/repo",
+    ],
+  );
 });
 
 test("the image carries each of the payload's directories as a layer", () => {

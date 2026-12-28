@@ -17,8 +17,23 @@ export function imageTags(version: string): string[] {
   return IMAGE_REPOSITORIES.map((repository) => `${repository}:${version}`);
 }
 
-/** The `docker build` that builds the image in `repoRoot` with `tags`. */
-export function imageBuildCommand(repoRoot: string, tags: string[]): string[] {
+/**
+ * The image's label that says which runtimes it carries, as JSON: each one's
+ * digest (packages/core/src/runtime/runtime-digest.ts), so that who replaces
+ * one image by another can tell, of their labels alone, which sessions'
+ * process snapshots the new one restores.
+ */
+export const RUNTIMES_LABEL = "io.github.eaucoin.bayma.runtimes";
+
+/**
+ * The `docker build` that builds the image in `repoRoot` with `tags`, its
+ * runtimes' digests `digests`.
+ */
+export function imageBuildCommand(
+  repoRoot: string,
+  tags: string[],
+  digests: Record<string, string>,
+): string[] {
   return [
     "docker",
     "build",
@@ -26,6 +41,8 @@ export function imageBuildCommand(repoRoot: string, tags: string[]): string[] {
     "linux/amd64",
     "--file",
     join(repoRoot, "Dockerfile"),
+    "--label",
+    `${RUNTIMES_LABEL}=${JSON.stringify(digests)}`,
     ...tags.flatMap((tag) => ["--tag", tag]),
     repoRoot,
   ];
@@ -67,7 +84,7 @@ export async function buildImage(
     throw new Error(
       `${BUNDLE} is ${bundled}, not ${version}; run \`bun run build\``,
     );
-  const assembled = readJson<PayloadManifest>(payload).version;
+  const { version: assembled, runtimes } = readJson<PayloadManifest>(payload);
   if (assembled !== version)
     throw new Error(
       `the payload is ${assembled}, not ${version}; run \`bun run payload\``,
@@ -82,10 +99,19 @@ export async function buildImage(
       `the Dockerfile copies ${layers.join(", ")} of the payload, which holds ${entries.join(", ")}`,
     );
   const tags = imageTags(version);
-  await runOrThrow(imageBuildCommand(repoRoot, tags), {
-    cwd: repoRoot,
-    echo: true,
-  });
+  await runOrThrow(
+    imageBuildCommand(
+      repoRoot,
+      tags,
+      Object.fromEntries(
+        Object.entries(runtimes).map(([id, { digest }]) => [id, digest]),
+      ),
+    ),
+    {
+      cwd: repoRoot,
+      echo: true,
+    },
+  );
   if (telemetryEnabled())
     recordArtifact(
       "image",

@@ -45,9 +45,20 @@ export interface ProcessSnapshot {
   stdioFds: [number, number, number];
   /** The boot it was taken in: after a reboot, clocks it relies on are gone. */
   bootId: string;
-  /** The bayma that took it, whose payload the tree maps. */
+  /**
+   * The bayma that took it, whose payload the tree maps, as another's may
+   * have it too (runtime-digest.ts).
+   */
   baymaVersion: string;
   createdAtMs: number;
+}
+
+/** Why a snapshot cannot be restored here. */
+export interface Unrestorable {
+  /** Worded to follow "as". */
+  reason: string;
+  /** Whether the bayma that took it could restore it still. */
+  elsewhere: boolean;
 }
 
 export interface ProcessSnapshotter {
@@ -71,8 +82,14 @@ export interface ProcessSnapshotter {
   ): { file: string; args: string[] };
   /** The restored root's PID, once the restore that writes it has finished. */
   restoredPid(directory: string): number | undefined;
-  /** Why `snapshot` cannot be restored here, or undefined if it can. */
-  unrestorableReason(snapshot: ProcessSnapshot): string | undefined;
+  /**
+   * Why `snapshot` cannot be restored here, or undefined if it can, given
+   * whether it is `ofThisRuntime`, the runtime this bayma has.
+   */
+  unrestorable(
+    snapshot: ProcessSnapshot,
+    ofThisRuntime: boolean,
+  ): Unrestorable | undefined;
   /**
    * Whether this PID namespace's PID counter is past `pid`, with a PID left
    * before it wraps, or undefined where that cannot be read.
@@ -456,11 +473,20 @@ export class CriuSnapshotter implements ProcessSnapshotter {
     }
   }
 
-  unrestorableReason(snapshot: ProcessSnapshot): string | undefined {
-    if (snapshot.baymaVersion !== BAYMA_VERSION)
-      return `it was taken by bayma ${snapshot.baymaVersion}, and this is ${BAYMA_VERSION}`;
+  unrestorable(
+    snapshot: ProcessSnapshot,
+    ofThisRuntime: boolean,
+  ): Unrestorable | undefined {
     if (snapshot.bootId !== readBootId())
-      return "the machine has restarted since it was taken";
+      return {
+        reason: "the machine has restarted since it was taken",
+        elsewhere: false,
+      };
+    if (snapshot.baymaVersion !== BAYMA_VERSION && !ofThisRuntime)
+      return {
+        reason: `it was taken by bayma ${snapshot.baymaVersion}, whose runtime is not the one this bayma, ${BAYMA_VERSION}, has`,
+        elsewhere: true,
+      };
     return undefined;
   }
 

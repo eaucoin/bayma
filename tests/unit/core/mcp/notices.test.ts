@@ -65,6 +65,20 @@ test("a notice opens a snapshot's text, which is the notice alone without output
   );
 });
 
+test("a session back from its checkpoint is told what it lost, and why its process snapshot was no use where it had one", () => {
+  expect(describeExecNotice({ returnedFrom: "checkpoint" })).toBe(
+    "bayma: this session came back from its checkpoint after the server it ran in stopped; only its checkpointed state survived, and the rest of its live state is gone, any threads and processes it ran in the background among it.",
+  );
+  expect(
+    describeExecNotice({
+      returnedFrom: "checkpoint",
+      unrestorable: "it was taken by bayma 0.0.1",
+    }),
+  ).toStartWith(
+    "bayma: this session came back from its checkpoint after the server it ran in stopped, as its process snapshot cannot be restored here: it was taken by bayma 0.0.1; only its checkpointed state survived",
+  );
+});
+
 test("a session restored from its process snapshot is told its connections were closed, over loopback too", () => {
   expect(describeExecNotice({ returnedFrom: "process_snapshot" })).toBe(
     "bayma: this session came back whole after the server it ran in stopped; its live state survived, but its network connections were closed, those over loopback too.",

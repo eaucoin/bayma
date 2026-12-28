@@ -83,6 +83,12 @@ export interface ExecNotice {
    */
   stopReason?: string;
   /**
+   * For `checkpoint`, why the session's process snapshot could not be
+   * restored here, where it had one that could not: the live state it held is
+   * what the session lost.
+   */
+  unrestorable?: string;
+  /**
    * For `memory_budget`, a host started again as it came to hold more of its
    * own than the server's runtime memory budget past what it held as it
    * started: how much more, the budget, what the runtime keeps of each cell

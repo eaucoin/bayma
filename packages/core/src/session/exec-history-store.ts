@@ -66,6 +66,7 @@ const ExecRecordSchema: z.ZodMiniType<ExecRecord> = z
         returnedFrom: z.enum(SESSION_RETURNS),
         snapshotAtMs: z.optional(z.number().check(z.nonnegative())),
         stopReason: z.optional(z.string()),
+        unrestorable: z.optional(z.string()),
         memory: z.optional(
           z.strictObject({
             grewBytes: z.number().check(z.int(), z.positive()),

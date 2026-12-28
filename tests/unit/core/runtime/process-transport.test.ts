@@ -290,7 +290,7 @@ function pidAdvancingSnapshotter(
     },
     restoreCommand: () => ({ file: "/bin/false", args: [] }),
     restoredPid: () => undefined,
-    unrestorableReason: () => undefined,
+    unrestorable: () => undefined,
     pidCounter: () => undefined,
     pidsPast(pid) {
       steps.push(`check ${pid}`);
@@ -488,7 +488,7 @@ test("a snapshot hands the dump the stdio its runtime started with, wherever the
     },
     restoreCommand: () => ({ file: "/bin/false", args: [] }),
     restoredPid: () => undefined,
-    unrestorableReason: () => undefined,
+    unrestorable: () => undefined,
     pidsPast: () => true,
     pidCounter: () => undefined,
     advancePidsPast: async () => undefined,
@@ -546,7 +546,7 @@ test("a restore that fails says how CRIU ended, what it printed, and its log's e
           },
           restoreCommand: () => ({ file: criu, args: [] }),
           restoredPid: () => undefined,
-          unrestorableReason: () => undefined,
+          unrestorable: () => undefined,
           pidsPast: () => true,
           pidCounter: () => undefined,
           advancePidsPast: async () => undefined,

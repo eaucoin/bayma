@@ -102,7 +102,7 @@ export async function setUp(
     const others = otherVersions(paths);
     say(
       context,
-      `Upgrading to bayma ${VERSION}${others.length > 0 ? ` from ${others.join(", ")}` : ""}. MCP clients running now keep their bayma until they restart; once they do, a REPL session another version snapshotted is restored from its checkpoints rather than resumed live, since a process snapshot is restored only by the version that took it.`,
+      `Upgrading to bayma ${VERSION}${others.length > 0 ? ` from ${others.join(", ")}` : ""}. MCP clients running now keep their bayma until they restart; once they do, a REPL session another version snapshotted is resumed live where its runtime is the same in both versions, and otherwise restored from its checkpoints, as its next cell's notice then says.`,
     );
   }
   const image = baymaImage(context.env);

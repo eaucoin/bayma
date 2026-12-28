@@ -70,6 +70,7 @@ export * from "./runtime/payload-environment.ts";
 export * from "./runtime/adapter.ts";
 export * from "./runtime/transport.ts";
 export * from "./runtime/process-snapshots.ts";
+export * from "./runtime/runtime-digest.ts";
 export * from "./runtime/process-transport.ts";
 export * from "./runtime/memory-kills.ts";
 export * from "./runtime/exec-files.ts";
