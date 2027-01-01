@@ -1,0 +1,16 @@
+{
+  "name": "@bayma/criu",
+  "private": true,
+  "version": "0.15.25",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

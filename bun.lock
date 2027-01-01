@@ -89,6 +89,17 @@
         "@bayma/testing": "workspace:*",
       },
     },
+    "packages-clients/criu": {
+      "name": "@bayma/criu",
+      "version": "0.15.25",
+      "dependencies": {
+        "@bayma/core": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
     "packages-clients/docker": {
       "name": "@bayma/docker",
       "version": "0.15.25",
@@ -96,6 +107,16 @@
         "@bayma/core": "workspace:*",
         "@bayma/docker-generated": "workspace:*",
         "@effect/platform-node": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
+    "packages-clients/process": {
+      "name": "@bayma/process",
+      "version": "0.15.25",
+      "dependencies": {
         "effect": "catalog:",
       },
       "devDependencies": {
@@ -238,6 +259,8 @@
 
     "@bayma/core": ["@bayma/core@workspace:packages-core/core"],
 
+    "@bayma/criu": ["@bayma/criu@workspace:packages-clients/criu"],
+
     "@bayma/docker": ["@bayma/docker@workspace:packages-clients/docker"],
 
     "@bayma/docker-generated": ["@bayma/docker-generated@workspace:packages-generated/docker"],
@@ -247,6 +270,8 @@
     "@bayma/generate": ["@bayma/generate@workspace:packages-build/generate"],
 
     "@bayma/lint-rules": ["@bayma/lint-rules@workspace:packages-build/lint-rules"],
+
+    "@bayma/process": ["@bayma/process@workspace:packages-clients/process"],
 
     "@bayma/recording": ["@bayma/recording@workspace:packages-build/recording"],
 
