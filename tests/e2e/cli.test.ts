@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { doctorSuccessOutput } from "@bayma/core";
+import { doctorSuccessOutput } from "@bayma/engine";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   McpStdioClient,

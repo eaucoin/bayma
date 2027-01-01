@@ -13,7 +13,7 @@ import {
 } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { layoutProblems, type Package } from "./layout.ts";
+import { layoutProblems, type Package, TIERS } from "./layout.ts";
 import { MOVING, movingProblems } from "./moving.ts";
 import { BUN_NAMINGS, versionProblems } from "./versions.ts";
 
@@ -44,13 +44,19 @@ const program = (
   name: string,
   root: string,
   args: ReadonlyArray<string>,
+  env: Readonly<Record<string, string>> = {},
 ): Check<ChildProcessSpawner.ChildProcessSpawner> => ({
   name,
   problems: Effect.scoped(
     Effect.gen(function* () {
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
       const child = yield* spawner.spawn(
-        ChildProcess.make("bun", args, { cwd: root, stdin: "ignore" }),
+        ChildProcess.make("bun", args, {
+          cwd: root,
+          stdin: "ignore",
+          env,
+          extendEnv: true,
+        }),
       );
       const [output, code] = yield* Effect.all(
         [Stream.mkString(Stream.decodeText(child.all)), child.exitCode],
@@ -154,8 +160,14 @@ const linesIn = Effect.fn("linesIn")(function* (root: string, folder: string) {
   return lines.reduce((sum, each) => sum + each, 0);
 });
 
-/** Every check of the repository at `root`. */
-export const checksOf = (root: string): ReadonlyArray<Check<Machine>> => [
+/** The packages every rule holds for, wherever they are. */
+const HELD = TIERS.map((tier) => `${tier}/`);
+
+/** Every check of the repository at `root`, the slow tests among them unless it is to be `quick`. */
+export const checksOf = (
+  root: string,
+  { quick }: { readonly quick: boolean },
+): ReadonlyArray<Check<Machine>> => [
   program("types", root, ["check", "--no-script", "-p", "tsconfig.json"]),
   program("types of Bun's", root, [
     "check",
@@ -169,13 +181,14 @@ export const checksOf = (root: string): ReadonlyArray<Check<Machine>> => [
     "-p",
     "tsconfig.packages.json",
   ]),
-  program("lint", root, ["lint", "--no-script", "packages-build"]),
+  program("lint", root, ["lint", "--no-script", "."]),
   program("format", root, ["fmt", "--no-script", "--check"]),
-  program("tests of packages-*", root, [
-    "test",
-    "--config=bunfig.packages.toml",
-    "packages-build",
-  ]),
+  program(
+    "tests of packages-*",
+    root,
+    ["test", "--config=bunfig.packages.toml", ...HELD],
+    quick ? {} : { RUN_SLOW_TESTS: "true" },
+  ),
   reading("layout", Effect.map(packagesIn(root), layoutProblems)),
   reading(
     "folders moved out of",

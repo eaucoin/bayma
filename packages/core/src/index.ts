@@ -1,4 +1,4 @@
-// Public surface of @bayma/core.
+// Public surface of @bayma/engine.
 //
 // Runtime adapters, the server entrypoints, and the test suite import from
 // here only. Modules not re-exported (mcp/tools, mcp/resources, mcp/shutdown)
@@ -15,8 +15,12 @@ export {
   DOCTOR_RESULT_SCHEMA_VERSION,
   type DoctorOptions,
 } from "./doctor.ts";
-export { BAYMA_VERSION } from "./version.ts";
-export { aggregateFailure, describeFailure, failureDetail } from "./errors.ts";
+export { BAYMA_VERSION } from "@bayma/core/version";
+export {
+  aggregateFailure,
+  describeFailure,
+  failureDetail,
+} from "@bayma/core/failure";
 export { removeTree, removeTreeAsync } from "./remove-tree.ts";
 export {
   createOpaqueId,

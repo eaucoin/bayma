@@ -1,4 +1,8 @@
-import { payloadValue, ProcessTransport, type PromptProbe } from "@bayma/core";
+import {
+  payloadValue,
+  ProcessTransport,
+  type PromptProbe,
+} from "@bayma/engine";
 
 // Bun's prompts, `> ` and `❯ `, the latter escaped: the build keeps the
 // bundle's source Latin-1 (tooling/src/one-byte-source.ts), and leaves every

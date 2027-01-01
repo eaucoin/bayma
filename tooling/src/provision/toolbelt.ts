@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { TOOLBELT_DIR, type RuntimeId } from "@bayma/core";
+import { TOOLBELT_DIR, type RuntimeId } from "@bayma/engine";
 import { BUN, DOTNET, PYTHON, RUST, UV } from "../platforms.ts";
 import { fetchPinned } from "../shared/download.ts";
 import { walkFiles } from "../shared/files.ts";

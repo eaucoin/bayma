@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { TOOLBELT_DIR } from "@bayma/core";
+import { TOOLBELT_DIR } from "@bayma/engine";
 import { writeTree } from "../../support/native-fixtures.ts";
 import {
   waitForSettledExec,

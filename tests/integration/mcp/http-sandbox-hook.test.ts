@@ -7,7 +7,7 @@ import {
   abandonSession,
   launchMcpHttpServer,
 } from "../../support/mcp-http-client.ts";
-import { runSandboxHook } from "@bayma/core";
+import { runSandboxHook } from "@bayma/engine";
 import { runSandboxHookCommand } from "../../support/runtimes.ts";
 
 // What a host that saves and restores the sandbox mcp-http runs in sees of

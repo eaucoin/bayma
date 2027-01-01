@@ -6,7 +6,7 @@ import {
   SessionCatalogStore,
   type ProcessSnapshot,
   type SessionCatalogWrite,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { withTempDir } from "../../../support/temp.ts";
 
 function catalogEntry(dir: string): SessionCatalogWrite {

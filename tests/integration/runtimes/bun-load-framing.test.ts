@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { execFilePath } from "@bayma/core";
+import { execFilePath } from "@bayma/engine";
 import { withEngine } from "../../support/engine-harness.ts";
 
 test("a multiline submission is loaded from a file that is removed once the exec finishes", async () => {

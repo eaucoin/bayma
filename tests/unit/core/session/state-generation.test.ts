@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { Buffer } from "node:buffer";
 import { dirname, join, relative } from "node:path";
-import type { TransportSessionHandle } from "@bayma/core";
+import type { TransportSessionHandle } from "@bayma/engine";
 import {
   CheckpointStore,
   ExecHistoryStore,
@@ -30,7 +30,7 @@ import {
   StateGeneration,
   type SessionEventSink,
   type StateGenerationSyncs,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 import {
   FakeTransport,

@@ -21,7 +21,7 @@ import {
   snapshotsUnavailableHere,
   snapshotsUnavailableReason,
   type ProcessSnapshot,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { withTempDir } from "../../../support/temp.ts";
 
 const BOOT_ID = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();

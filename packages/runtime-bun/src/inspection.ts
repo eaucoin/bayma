@@ -1,7 +1,7 @@
 import {
   RUNTIME_OUTPUT_CAPTURE_POLICY,
   RUNTIME_OUTPUT_TRUNCATION_MARKER,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 export const BUN_INSPECTION_POLICY = {
   maxDepth: 6,

@@ -5,7 +5,7 @@ import {
   ExecHistoryStore,
   sessionExecUri,
   sessionUri,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 import { withTempDir } from "../../support/temp.ts";
 

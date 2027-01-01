@@ -12,7 +12,7 @@ import type {
   TransportSessionHandle,
   TransportSnapshots,
   Unrestorable,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 interface FakeTransportSession {
   handle: TransportSessionHandle;

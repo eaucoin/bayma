@@ -1,4 +1,4 @@
-import { JSON_CHECKPOINT_CODEC, type RuntimeAdapter } from "@bayma/core";
+import { JSON_CHECKPOINT_CODEC, type RuntimeAdapter } from "@bayma/engine";
 import { pythonModelProfile } from "./profile.ts";
 import { createPythonTransport, PYTHON_CHECKPOINT_CODEC } from "./transport.ts";
 import { pythonDoctor, writePythonExecFile } from "./exec.ts";

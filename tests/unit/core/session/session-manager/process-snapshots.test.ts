@@ -10,7 +10,7 @@ import {
   SessionManager,
   type SessionCreatePolicy,
   type SessionSummary,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 import {
   FAKE_SNAPSHOT_IMAGE,

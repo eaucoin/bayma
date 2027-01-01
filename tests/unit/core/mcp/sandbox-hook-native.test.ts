@@ -10,7 +10,7 @@ import {
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { sandboxHookSocket } from "@bayma/core";
+import { sandboxHookSocket } from "@bayma/engine";
 import { launchSpec } from "../../../support/runtimes.ts";
 import { SOCKET_TEMP_ROOT, withTempDir } from "../../../support/temp.ts";
 

@@ -1,4 +1,4 @@
-import { aggregateFailure } from "../errors.ts";
+import { aggregateFailure } from "@bayma/core/failure";
 import type { RuntimeAdapter } from "./adapter.ts";
 import { RUNTIME_IDS, type RuntimeId } from "./id.ts";
 import type { RuntimeTransport } from "./transport.ts";

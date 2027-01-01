@@ -11,10 +11,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
-import { failureMessage } from "../errors.ts";
+import { failureMessage } from "@bayma/core/failure";
 import { removeTree } from "../remove-tree.ts";
 import { report } from "../telemetry/record.ts";
-import { BAYMA_VERSION } from "../version.ts";
+import { BAYMA_VERSION } from "@bayma/core/version";
 
 /**
  * Process snapshots: a session's runtime process tree dumped to disk whole

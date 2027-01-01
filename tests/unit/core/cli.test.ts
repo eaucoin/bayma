@@ -4,7 +4,7 @@ import {
   parseCliOptions,
   parseRuntimeMemoryBudget,
   PLATFORM_IDS,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 test("runtime CLI options are command scoped and unambiguous", () => {
   expect(

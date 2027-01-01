@@ -1,5 +1,5 @@
 import { readFileSync, statSync } from "node:fs";
-import { failureDetail } from "../errors.ts";
+import { failureDetail } from "@bayma/core/failure";
 import type { RuntimeCheckpointCommit } from "./checkpoint-store.ts";
 import type { SessionEvent } from "./events.ts";
 import type {

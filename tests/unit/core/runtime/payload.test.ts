@@ -17,7 +17,7 @@ import {
   RUNTIME_IDS,
   TOOLBELT_DIR,
   toolbeltPath,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { writePayload } from "../../../support/payload.ts";
 import { withTempDir } from "../../../support/temp.ts";
 

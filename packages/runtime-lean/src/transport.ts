@@ -5,7 +5,7 @@ import {
   ProcessTransport,
   type RuntimeCheckpointCodec,
   type RuntimeTransport,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 export const LEAN_PROMPT = "BAYMA> ";
 export const LEAN_CHECKPOINT_CODEC = {

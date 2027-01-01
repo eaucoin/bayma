@@ -11,7 +11,7 @@ import {
   type SessionManager,
   type SessionRole,
   type SessionSummary,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 
 // An in-process engine with the Bun adapter, driven the way the MCP layer

@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/server";
-import { BAYMA_VERSION } from "../version.ts";
+import { BAYMA_VERSION } from "@bayma/core/version";
 import type { SessionManager } from "../session/session-manager.ts";
 import { registerMcpResources } from "./resources.ts";
 import { registerMcpTools } from "./tools.ts";

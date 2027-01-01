@@ -12,7 +12,7 @@ import {
   SessionManager,
   type ExecRecord,
   type SessionEvent,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 import { FakeTransport } from "../../../../support/fake-transport.ts";
 import { withTempDir } from "../../../../support/temp.ts";

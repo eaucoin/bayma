@@ -7,7 +7,7 @@ import {
   SessionManager,
   RUNTIME_OUTPUT_CAPTURE_POLICY,
   RuntimeRegistry,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 import { FakeTransport } from "../../../../support/fake-transport.ts";
 import {

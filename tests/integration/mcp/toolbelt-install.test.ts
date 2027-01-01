@@ -15,7 +15,7 @@ import {
   TOOLBELT_VERSION_FILE,
   toolbeltPath,
   type PathEnvironment,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 import {
   McpStdioClient,

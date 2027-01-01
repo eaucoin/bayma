@@ -1,4 +1,4 @@
-import { JSON_CHECKPOINT_CODEC, type RuntimeAdapter } from "@bayma/core";
+import { JSON_CHECKPOINT_CODEC, type RuntimeAdapter } from "@bayma/engine";
 import { dotnetScriptModelProfile } from "./profile.ts";
 import {
   createDotnetScriptTransport,

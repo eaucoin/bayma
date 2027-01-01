@@ -1,5 +1,9 @@
 import { expect, test } from "bun:test";
-import { createModelSurface, RUNTIME_IDS, RuntimeRegistry } from "@bayma/core";
+import {
+  createModelSurface,
+  RUNTIME_IDS,
+  RuntimeRegistry,
+} from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 import { cAdapter, cppAdapter } from "@bayma/runtime-cpp";
 import { dotnetScriptAdapter } from "@bayma/runtime-dotnet-script";

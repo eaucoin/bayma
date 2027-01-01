@@ -9,8 +9,8 @@ import {
   applyPayloadEnvironment,
   installToolbelt,
   PAYLOAD_MANIFEST,
-} from "@bayma/core";
-import { SHUTDOWN_TIMEOUT_MS } from "@bayma/core/telemetry";
+} from "@bayma/engine";
+import { SHUTDOWN_TIMEOUT_MS } from "@bayma/engine/telemetry";
 import {
   startTelemetry,
   stopTelemetry,

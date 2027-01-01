@@ -4,7 +4,7 @@ import {
   markSandboxResumed,
   markSandboxSaved,
   ProcessTransport,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 // How long a runtime may take to its first prompt, on a fake clock: the
 // runtime, a shell, prompts once it reads a line, which the test writes when

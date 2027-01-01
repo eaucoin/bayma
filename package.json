@@ -16,6 +16,7 @@
   },
   "scripts": {
     "static": "bun --env-file=otel.env tooling/src/cli.ts static",
+    "static:quick": "bun --env-file=otel.env tooling/src/cli.ts static --quick",
     "recording": "bun --env-file=otel.env tooling/src/cli.ts recording",
     "build": "bun --env-file=otel.env tooling/src/cli.ts build",
     "pin": "bun --env-file=otel.env tooling/src/cli.ts pin",
@@ -52,7 +53,7 @@
     "zod": "4.3.6"
   },
   "devDependencies": {
-    "@bayma/core": "workspace:*",
+    "@bayma/engine": "workspace:*",
     "@bayma/runtime-bun": "workspace:*",
     "@bayma/runtime-dotnet-script": "workspace:*",
     "@bayma/runtime-python": "workspace:*",

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { sessionExecMessagesUri, sessionExecUri } from "@bayma/core";
+import { sessionExecMessagesUri, sessionExecUri } from "@bayma/engine";
 import { withMcpStdio } from "../../support/mcp-stdio-client.ts";
 import { expectExactMcpSurface } from "../../support/mcp-surface.ts";
 

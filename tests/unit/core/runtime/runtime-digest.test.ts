@@ -12,7 +12,7 @@ import {
   ofThisRuntime,
   type ProcessSnapshot,
   recordRuntimeDigest,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { withTempDir } from "../../../support/temp.ts";
 
 test("files are digested by their names, contents, links and what is executable, not by when they were made or where they are", async () => {

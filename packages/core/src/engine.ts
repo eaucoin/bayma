@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { aggregateFailure, failureMessage } from "./errors.ts";
+import { aggregateFailure, failureMessage } from "@bayma/core/failure";
 import type { RuntimeAdapter } from "./runtime/adapter.ts";
 import { RuntimeRegistry, type RuntimeBinding } from "./runtime/registry.ts";
 import type { SessionEventSink } from "./session/events.ts";

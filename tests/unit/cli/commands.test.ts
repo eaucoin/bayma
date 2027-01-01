@@ -9,7 +9,7 @@ import {
   TOOLBELT_INSTALL_LOCK,
   TOOLBELT_VERSION_FILE as CORE_TOOLBELT_VERSION_FILE,
   toolbeltPath,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { MCP_CLIENTS, register } from "../../../packages/cli/src/clients.ts";
 import type { Context } from "../../../packages/cli/src/context.ts";
 import { pullReporter } from "../../../packages/cli/src/image.ts";

@@ -5,7 +5,7 @@ import {
   Utf8LineProjector,
   SubscribedResourceUpdatePublisher,
   SERVER_EVENTS_URI,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 test("the output projector preserves order and UTF-8 line boundaries", () => {
   const decoder = new TextDecoder();

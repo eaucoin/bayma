@@ -13,7 +13,7 @@ import {
   RUNTIME_IDS,
   type RuntimeId,
   TOOLBELT_DIR,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { packageManifest } from "./build.ts";
 import { hostPlatformId, type PlatformId } from "./platforms.ts";
 import type { ProvisionRecord } from "./provision/index.ts";

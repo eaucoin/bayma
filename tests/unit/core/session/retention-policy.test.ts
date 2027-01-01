@@ -4,7 +4,7 @@ import {
   shouldWarn,
   validateRetentionPolicy,
   validateSessionManagerOptions,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 test("the retention policy evicts the oldest detached idle session first", () => {
   expect(shouldWarn({ maxSessions: 10, warnUsagePercent: 70 }, 7)).toBe(true);

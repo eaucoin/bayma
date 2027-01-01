@@ -23,7 +23,7 @@ import {
 } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { failureMessage } from "../errors.ts";
+import { failureMessage } from "@bayma/core/failure";
 import { dataRoot, type PathEnvironment } from "../paths.ts";
 import { removeTreeAsync } from "../remove-tree.ts";
 import {

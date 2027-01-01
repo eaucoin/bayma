@@ -1,4 +1,4 @@
-import type { RuntimeModelProfile } from "@bayma/core";
+import type { RuntimeModelProfile } from "@bayma/engine";
 
 export const rustModelProfile: RuntimeModelProfile = {
   runtimeId: "rust",

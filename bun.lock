@@ -26,7 +26,7 @@
         "zod": "4.3.6",
       },
       "devDependencies": {
-        "@bayma/core": "workspace:*",
+        "@bayma/engine": "workspace:*",
         "@bayma/runtime-bun": "workspace:*",
         "@bayma/runtime-cpp": "workspace:*",
         "@bayma/runtime-dotnet-script": "workspace:*",
@@ -45,6 +45,7 @@
       "name": "@bayma/lint-rules",
       "version": "0.15.22",
       "devDependencies": {
+        "@bayma/testing": "workspace:*",
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
       },
@@ -53,12 +54,39 @@
       "name": "@bayma/recording",
       "version": "0.15.22",
       "dependencies": {
+        "@bayma/core": "workspace:*",
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
       },
     },
     "packages-build/static": {
       "name": "@bayma/static",
+      "version": "0.15.22",
+      "dependencies": {
+        "@bayma/core": "workspace:*",
+        "@effect/platform-bun": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
+    "packages-core/core": {
+      "name": "@bayma/core",
+      "version": "0.15.22",
+      "dependencies": {
+        "@effect/platform-bun": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
+    "packages-core/testing": {
+      "name": "@bayma/testing",
       "version": "0.15.22",
       "dependencies": {
         "@effect/platform-bun": "catalog:",
@@ -73,56 +101,59 @@
       },
     },
     "packages/core": {
-      "name": "@bayma/core",
+      "name": "@bayma/engine",
       "version": "0.15.22",
+      "dependencies": {
+        "@bayma/core": "workspace:*",
+      },
     },
     "packages/runtime-bun": {
       "name": "@bayma/runtime-bun",
       "version": "0.15.22",
       "dependencies": {
-        "@bayma/core": "workspace:*",
+        "@bayma/engine": "workspace:*",
       },
     },
     "packages/runtime-cpp": {
       "name": "@bayma/runtime-cpp",
       "version": "0.15.22",
       "dependencies": {
-        "@bayma/core": "workspace:*",
+        "@bayma/engine": "workspace:*",
       },
     },
     "packages/runtime-dotnet-script": {
       "name": "@bayma/runtime-dotnet-script",
       "version": "0.15.22",
       "dependencies": {
-        "@bayma/core": "workspace:*",
+        "@bayma/engine": "workspace:*",
       },
     },
     "packages/runtime-go": {
       "name": "@bayma/runtime-go",
       "version": "0.15.22",
       "dependencies": {
-        "@bayma/core": "workspace:*",
+        "@bayma/engine": "workspace:*",
       },
     },
     "packages/runtime-lean": {
       "name": "@bayma/runtime-lean",
       "version": "0.15.22",
       "dependencies": {
-        "@bayma/core": "workspace:*",
+        "@bayma/engine": "workspace:*",
       },
     },
     "packages/runtime-python": {
       "name": "@bayma/runtime-python",
       "version": "0.15.22",
       "dependencies": {
-        "@bayma/core": "workspace:*",
+        "@bayma/engine": "workspace:*",
       },
     },
     "packages/runtime-rust": {
       "name": "@bayma/runtime-rust",
       "version": "0.15.22",
       "dependencies": {
-        "@bayma/core": "workspace:*",
+        "@bayma/engine": "workspace:*",
       },
     },
     "packages/server": {
@@ -130,6 +161,7 @@
       "version": "0.15.22",
       "devDependencies": {
         "@bayma/core": "workspace:*",
+        "@bayma/engine": "workspace:*",
         "@bayma/runtime-bun": "workspace:*",
         "@bayma/runtime-cpp": "workspace:*",
         "@bayma/runtime-dotnet-script": "workspace:*",
@@ -143,7 +175,7 @@
       "name": "@bayma/tooling",
       "version": "0.15.22",
       "dependencies": {
-        "@bayma/core": "workspace:*",
+        "@bayma/engine": "workspace:*",
         "@opentelemetry/api": "1.9.1",
         "@opentelemetry/api-logs": "0.222.0",
         "fast-xml-parser": "5.11.1",
@@ -156,7 +188,9 @@
     "effect": "4.2.3",
   },
   "packages": {
-    "@bayma/core": ["@bayma/core@workspace:packages/core"],
+    "@bayma/core": ["@bayma/core@workspace:packages-core/core"],
+
+    "@bayma/engine": ["@bayma/engine@workspace:packages/core"],
 
     "@bayma/lint-rules": ["@bayma/lint-rules@workspace:packages-build/lint-rules"],
 
@@ -179,6 +213,8 @@
     "@bayma/server": ["@bayma/server@workspace:packages/server"],
 
     "@bayma/static": ["@bayma/static@workspace:packages-build/static"],
+
+    "@bayma/testing": ["@bayma/testing@workspace:packages-core/testing"],
 
     "@bayma/tooling": ["@bayma/tooling@workspace:tooling"],
 

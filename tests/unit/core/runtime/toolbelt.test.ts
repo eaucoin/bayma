@@ -22,7 +22,7 @@ import {
   TOOLBELT_INSTALL_LOCK,
   TOOLBELT_VERSION_FILE,
   toolbeltPath,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { holdToolbeltInstallLock } from "../../../support/payload.ts";
 import { withTempDir } from "../../../support/temp.ts";
 import {

@@ -7,7 +7,7 @@ import {
   type SessionEvent,
   SessionManager,
   RuntimeRegistry,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 import {
   CountingTransport,

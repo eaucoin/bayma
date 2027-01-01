@@ -34,7 +34,7 @@ function usage(): never {
   test [ARGS...]         bun test with ARGS
   test-shard NAME        bun test with one shard of what bun run test runs:
                          unit, checkpoint, or integration
-  static                 run every check that needs nothing running: types,
+  static [--quick]       run every check that needs nothing running: types,
                          lint, format, the packages' layout and versions
   recording [OPTIONS]    hold the recorded conversation with a bayma, and say
                          where it answers otherwise; --help names OPTIONS
@@ -125,8 +125,8 @@ const COMMANDS: Record<string, (args: string[]) => Promise<number>> = {
       usage();
     return COMMANDS.test!(shards[name]!);
   },
-  async static() {
-    return runEach([["bun", "packages-build/static/src/main.ts"]]);
+  async static(args) {
+    return runEach([["bun", "packages-build/static/src/main.ts", ...args]]);
   },
   async recording(args) {
     return runEach([["bun", "packages-build/recording/src/main.ts", ...args]]);

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { sessionExecMessagesUri, sessionExecUri } from "@bayma/core";
+import { sessionExecMessagesUri, sessionExecUri } from "@bayma/engine";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 
 const TEST_TIMEOUT_MS = 10_000;

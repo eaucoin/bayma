@@ -8,7 +8,7 @@ import {
   NodeStreamableHTTPServerTransport,
 } from "@modelcontextprotocol/node";
 import { isInitializeRequest } from "@modelcontextprotocol/server";
-import { aggregateFailure, failureDetail } from "../errors.ts";
+import { aggregateFailure, failureDetail } from "@bayma/core/failure";
 import type { RuntimeAdapter } from "../runtime/adapter.ts";
 import type { ToolbeltInstall } from "../runtime/toolbelt.ts";
 import { createEngine } from "../engine.ts";

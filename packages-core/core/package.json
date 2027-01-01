@@ -1,0 +1,19 @@
+{
+  "name": "@bayma/core",
+  "private": true,
+  "version": "0.15.22",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./failure": "./src/failure.ts",
+    "./version": "./src/version.ts"
+  },
+  "dependencies": {
+    "@effect/platform-bun": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

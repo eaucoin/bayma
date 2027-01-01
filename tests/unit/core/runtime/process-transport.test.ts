@@ -10,9 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
-  aggregateFailure,
   CriuSnapshotter,
-  describeFailure,
   KILLED_FIRST_FOR_MEMORY,
   markSandboxResumed,
   markSandboxSaved,
@@ -20,7 +18,7 @@ import {
   SESSION_PID_FLOOR,
   type ProcessSnapshotter,
   type TransportSessionHandle,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { withTempDir } from "../../../support/temp.ts";
 
 function processExists(pid: number): boolean {
@@ -38,29 +36,6 @@ async function waitForProcessExit(pid: number): Promise<void> {
     await sleep(25);
   }
 }
-
-test("aggregate lifecycle errors expose every nested cause", () => {
-  const leaf = new Error("leaf failure");
-  const inner = aggregateFailure("inner cleanup failed", [leaf]);
-  const outer = aggregateFailure("outer cleanup failed", [
-    inner,
-    new TypeError("second failure"),
-  ]);
-
-  expect(outer.message).toBe(
-    "outer cleanup failed: inner cleanup failed: Error: leaf failure; TypeError: second failure",
-  );
-  expect(outer.errors).toEqual([inner, expect.any(TypeError)]);
-
-  const cyclic = new AggregateError([], "cyclic cleanup failed");
-  cyclic.errors.push(cyclic);
-  expect(describeFailure(cyclic)).toBe(
-    "cyclic cleanup failed: AggregateError: circular aggregate cause",
-  );
-  expect(aggregateFailure("empty cleanup failed", []).message).toBe(
-    "empty cleanup failed",
-  );
-});
 
 test("process transport escalates termination when a child ignores SIGTERM", async () => {
   const transport = new ProcessTransport({

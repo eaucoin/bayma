@@ -6,7 +6,7 @@ import {
   ExecHistoryStore,
   SessionManager,
   RuntimeRegistry,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 import { CountingTransport } from "../../../../support/session-fixture.ts";
 import { withTempDir } from "../../../../support/temp.ts";

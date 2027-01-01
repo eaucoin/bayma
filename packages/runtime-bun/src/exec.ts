@@ -4,13 +4,16 @@ import type {
   PrepareExecInput,
   PreparedExec,
   RuntimeDoctor,
-} from "@bayma/core";
+} from "@bayma/engine";
 import {
   assertDoctorExecResult,
   type RuntimeCheckpointCodec,
-} from "@bayma/core";
-import { buildMarkers, createPromptAwareEnvelopeCollector } from "@bayma/core";
-import { createExecFileWorkspace } from "@bayma/core";
+} from "@bayma/engine";
+import {
+  buildMarkers,
+  createPromptAwareEnvelopeCollector,
+} from "@bayma/engine";
+import { createExecFileWorkspace } from "@bayma/engine";
 import { bunInspectionPrelude } from "./inspection.ts";
 
 export const BUN_CHECKPOINT_CODEC = {

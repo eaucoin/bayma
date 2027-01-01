@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { BUNDLE } from "../../tooling/src/build.ts";
 
-export { RUNTIME_IDS, type RuntimeId } from "@bayma/core";
+export { RUNTIME_IDS, type RuntimeId } from "@bayma/engine";
 
 // Timeouts shared by every test that launches a real runtime. dotnet-script
 // and the Rust host compile on first start, so their settle budgets are long.

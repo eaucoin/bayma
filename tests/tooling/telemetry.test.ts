@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { packageManifest } from "../../tooling/src/build.ts";
-import { settleTelemetryEnvironment } from "@bayma/core/telemetry";
+import { settleTelemetryEnvironment } from "@bayma/engine/telemetry";
 import { parseJUnit } from "../../tooling/src/telemetry/junit.ts";
 import {
   LineSplitter,

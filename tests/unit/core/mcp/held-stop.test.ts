@@ -1,5 +1,5 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { HeldStop, markSandboxResumed, markSandboxSaved } from "@bayma/core";
+import { HeldStop, markSandboxResumed, markSandboxSaved } from "@bayma/engine";
 
 // SIGTERM's stop, held for a save of the sandbox
 // (packages/core/src/mcp/held-stop.ts).

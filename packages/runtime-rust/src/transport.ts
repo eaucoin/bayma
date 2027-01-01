@@ -10,9 +10,9 @@ import {
   rmSync,
 } from "node:fs";
 import { join } from "node:path";
-import { cacheRoot, payloadValue, ProcessTransport } from "@bayma/core";
-import type { RuntimeTransport } from "@bayma/core";
-import type { RuntimeCheckpointCodec } from "@bayma/core";
+import { cacheRoot, payloadValue, ProcessTransport } from "@bayma/engine";
+import type { RuntimeTransport } from "@bayma/engine";
+import type { RuntimeCheckpointCodec } from "@bayma/engine";
 
 export const RUST_PROMPT = "BAYMA> ";
 export const RUST_CHECKPOINT_CODEC = {

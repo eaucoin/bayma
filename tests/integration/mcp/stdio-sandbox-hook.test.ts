@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { STATE_GENERATION_FILE } from "@bayma/core";
+import { STATE_GENERATION_FILE } from "@bayma/engine";
 import { McpStdioClient } from "../../support/mcp-stdio-client.ts";
 import { runSandboxHookCommand } from "../../support/runtimes.ts";
 

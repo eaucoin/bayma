@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { TOOLBELT_DIR, TOOLBELT_VERSION_FILE, toolbeltPath } from "@bayma/core";
+import {
+  TOOLBELT_DIR,
+  TOOLBELT_VERSION_FILE,
+  toolbeltPath,
+} from "@bayma/engine";
 import { processEnvironment } from "../../support/mcp-stdio-client.ts";
 import { writePayload } from "../../support/payload.ts";
 import { launchSpec } from "../../support/runtimes.ts";

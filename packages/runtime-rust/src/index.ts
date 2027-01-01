@@ -1,4 +1,4 @@
-import { JSON_CHECKPOINT_CODEC, type RuntimeAdapter } from "@bayma/core";
+import { JSON_CHECKPOINT_CODEC, type RuntimeAdapter } from "@bayma/engine";
 import { rustDoctor, writeRustExecFile } from "./exec.ts";
 import { rustModelProfile } from "./profile.ts";
 import { createRustTransport, RUST_CHECKPOINT_CODEC } from "./transport.ts";

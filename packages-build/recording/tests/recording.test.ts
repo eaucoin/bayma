@@ -1,13 +1,13 @@
 /** What a recording keeps of a conversation, and what it says has changed. */
-import { expect, test } from "bun:test";
-import { type Schema } from "effect";
+import { expect, test } from "@bayma/testing";
+import { Effect, type Schema } from "effect";
 
 import { CELLS, differences, namesIn, normal } from "../src/index.ts";
 
 const ONE = "0123456789abcdef0123456789abcdef";
 const OTHER = "fedcba9876543210fedcba9876543210";
 
-test.each<readonly [string, Schema.Json, Schema.Json]>([
+const KEPT: ReadonlyArray<readonly [string, Schema.Json, Schema.Json]> = [
   [
     "identifiers are the order they came in",
     [`sess_${OTHER}`, `exec_${ONE}`, `exec_${OTHER} of sess_${OTHER}`],
@@ -45,16 +45,24 @@ test.each<readonly [string, Schema.Json, Schema.Json]>([
     "/tmp/bayma-execs/<exec>/submission.py",
   ],
   ["nothing else is touched", [null, true, 7, "x"], [null, true, 7, "x"]],
-])("recorded: %s", (_, said, kept) => {
-  expect(
-    normal(said, [
-      ["/tmp/a1", "<home>"],
-      ["0.1.2", "<version>"],
-    ]),
-  ).toEqual(kept);
-});
+];
+for (const [name, said, kept] of KEPT) {
+  test(
+    `recorded: ${name}`,
+    Effect.sync(() => {
+      expect(
+        normal(said, [
+          ["/tmp/a1", "<home>"],
+          ["0.1.2", "<version>"],
+        ]),
+      ).toEqual(kept);
+    }),
+  );
+}
 
-test.each<readonly [string, Schema.Json, Schema.Json, ReadonlyArray<string>]>([
+const CHANGED: ReadonlyArray<
+  readonly [string, Schema.Json, Schema.Json, ReadonlyArray<string>]
+> = [
   ["nothing, where all is as it was", { a: [1, null] }, { a: [1, null] }, []],
   [
     "a step by its name, and the value in it",
@@ -72,9 +80,15 @@ test.each<readonly [string, Schema.Json, Schema.Json, ReadonlyArray<string>]>([
     ],
   ],
   ["a list that grew", [1], [1, 2], ["bun › 1\n    was nothing\n    is  2"]],
-])("different: %s", (_, was, now, said) => {
-  expect(differences(was, now, "bun")).toEqual(said);
-});
+];
+for (const [name, was, now, said] of CHANGED) {
+  test(
+    `different: ${name}`,
+    Effect.sync(() => {
+      expect(differences(was, now, "bun")).toEqual(said);
+    }),
+  );
+}
 
 const span = (name: string, ...keys: ReadonlyArray<string>) => ({
   name,
@@ -82,37 +96,46 @@ const span = (name: string, ...keys: ReadonlyArray<string>) => ({
   attributes: keys.map((key) => ({ key })),
 });
 
-test("a name told twice is one, with every attribute any use of it had", () => {
-  const sent = (...spans: ReadonlyArray<ReturnType<typeof span>>) => ({
-    resourceSpans: [
-      {
-        resource: { attributes: [{ key: "service.name" }] },
-        scopeSpans: [{ spans }],
+test(
+  "a name told twice is one, with every attribute any use of it had",
+  Effect.sync(() => {
+    const sent = (...spans: ReadonlyArray<ReturnType<typeof span>>) => ({
+      resourceSpans: [
+        {
+          resource: { attributes: [{ key: "service.name" }] },
+          scopeSpans: [{ spans }],
+        },
+      ],
+    });
+    expect(
+      namesIn([
+        sent(span("run", "b"), span("end")),
+        sent(span("run", "a", "b")),
+      ]),
+    ).toEqual({
+      resource: ["service.name"],
+      spans: {
+        end: { kind: 1, attributes: [] },
+        run: { kind: 1, attributes: ["a", "b"] },
       },
-    ],
-  });
-  expect(
-    namesIn([sent(span("run", "b"), span("end")), sent(span("run", "a", "b"))]),
-  ).toEqual({
-    resource: ["service.name"],
-    spans: {
-      end: { kind: 1, attributes: [] },
-      run: { kind: 1, attributes: ["a", "b"] },
-    },
-    metrics: {},
-    logs: {},
-  });
-});
+      metrics: {},
+      logs: {},
+    });
+  }),
+);
 
-test("every runtime has its cells", () => {
-  expect(Object.keys(CELLS)).toEqual([
-    "bun",
-    "python",
-    "dotnet-script",
-    "rust",
-    "c",
-    "cpp",
-    "lean",
-    "go",
-  ]);
-});
+test(
+  "every runtime has its cells",
+  Effect.sync(() => {
+    expect(Object.keys(CELLS)).toEqual([
+      "bun",
+      "python",
+      "dotnet-script",
+      "rust",
+      "c",
+      "cpp",
+      "lean",
+      "go",
+    ]);
+  }),
+);

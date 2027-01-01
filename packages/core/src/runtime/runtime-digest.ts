@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { failureMessage } from "../errors.ts";
+import { failureMessage } from "@bayma/core/failure";
 import { report } from "../telemetry/record.ts";
 import type { RuntimeId } from "./id.ts";
 import type { ProcessSnapshot } from "./process-snapshots.ts";

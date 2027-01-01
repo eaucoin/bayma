@@ -12,7 +12,7 @@ import {
   RUNTIME_OUTPUT_CAPTURE_POLICY,
   assertDoctorExecResult,
   type ExecRecord,
-} from "@bayma/core";
+} from "@bayma/engine";
 import {
   PYTHON_STREAM_CONTRACT_STDERR,
   PYTHON_STREAM_CONTRACT_STDOUT,

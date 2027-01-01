@@ -1,6 +1,5 @@
 /** Each rule, run by `bun lint` as the repository runs it, over code it refuses and code it lets be. */
-import { BunServices } from "@effect/platform-bun";
-import { expect, test } from "bun:test";
+import { expect, slow } from "@bayma/testing";
 import { Effect, FileSystem, Path, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
@@ -112,21 +111,25 @@ const refusedIn = (
       output.matchAll(/([^/\s]+\.ts):\d+:\d+: .*\[Error\/bayma\/([\w-]+)\]/gu),
       ([, file, name]) => `${file}:${name}`,
     );
-  }).pipe(Effect.scoped, Effect.provide(BunServices.layer), Effect.runPromise);
+  });
 
-test("each rule refuses what it is for, and nothing like it", async () => {
-  const files = rules.flatMap(([name, { refuses, allows }]) => [
-    ...refuses.map((text, at): readonly [string, string] => [
-      `${name}-refused-${at}.ts`,
-      text,
-    ]),
-    ...allows.map((text, at): readonly [string, string] => [
-      `${name}-allowed-${at}.ts`,
-      text,
-    ]),
-  ]);
-  const expected = rules.flatMap(([name, { refuses }]) =>
-    refuses.map((_, at) => `${name}-refused-${at}.ts:${name}`),
-  );
-  expect((await refusedIn(files)).toSorted()).toEqual(expected.toSorted());
-});
+slow(
+  "each rule refuses what it is for, and nothing like it",
+  "the linter is started",
+  Effect.gen(function* () {
+    const files = rules.flatMap(([name, { refuses, allows }]) => [
+      ...refuses.map((text, at): readonly [string, string] => [
+        `${name}-refused-${at}.ts`,
+        text,
+      ]),
+      ...allows.map((text, at): readonly [string, string] => [
+        `${name}-allowed-${at}.ts`,
+        text,
+      ]),
+    ]);
+    const expected = rules.flatMap(([name, { refuses }]) =>
+      refuses.map((_, at) => `${name}-refused-${at}.ts:${name}`),
+    );
+    expect((yield* refusedIn(files)).toSorted()).toEqual(expected.toSorted());
+  }),
+);

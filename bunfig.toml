@@ -81,7 +81,18 @@ no-restricted-globals = [
   "setInterval",
   "setTimeout",
 ]
-no-restricted-imports = ["error", { patterns = ["node:*", "bun"] }]
+# A test is declared with @bayma/testing, and asks what a package's index gives.
+no-restricted-imports = [
+  "error",
+  { patterns = [
+    "node:*",
+    "bun",
+    "bun:*",
+    "effect/testing/Spy",
+    "../src/*",
+    "!../src/index.ts",
+  ] },
+]
 no-restricted-properties = [
   "error",
   { object = "Date", property = "now" },
@@ -89,6 +100,20 @@ no-restricted-properties = [
   { object = "Math", property = "random" },
   { object = "Reflect", property = "get" },
   { object = "performance", property = "now" },
+  # What is started has an owner that waits for it: a program's run, or a scope.
+  { object = "Effect", property = "forkDetach" },
+  { object = "Effect", property = "runCallback" },
+  { object = "Effect", property = "runFork" },
+  { object = "Effect", property = "runPromise" },
+  { object = "Effect", property = "runPromiseExit" },
+  { object = "Effect", property = "runSync" },
+  { object = "Effect", property = "runSyncExit" },
+  # What a test expects is a value, in the test.
+  { property = "toMatchSnapshot" },
+  { property = "toThrowErrorMatchingSnapshot" },
+  { property = "toHaveBeenCalled" },
+  { property = "toHaveBeenCalledTimes" },
+  { property = "toHaveBeenCalledWith" },
 ]
 no-restricted-syntax = [
   "error",

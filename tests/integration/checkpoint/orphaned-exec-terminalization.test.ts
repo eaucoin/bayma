@@ -3,7 +3,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { sessionExecUri } from "@bayma/core";
+import { sessionExecUri } from "@bayma/engine";
 import { goHostCommand } from "@bayma/runtime-go";
 import { leanHostCommand } from "@bayma/runtime-lean";
 import {

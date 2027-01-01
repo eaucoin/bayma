@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cacheRoot, dataRoot, defaultStateDir, stateRoot } from "@bayma/core";
+import { cacheRoot, dataRoot, defaultStateDir, stateRoot } from "@bayma/engine";
 
 const home = { HOME: "/home/someone" };
 

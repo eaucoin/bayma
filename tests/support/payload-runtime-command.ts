@@ -22,7 +22,7 @@ import {
   RuntimeRegistry,
   SessionCatalogStore,
   SessionManager,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 import { CountingTransport } from "./session-fixture.ts";
 

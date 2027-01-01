@@ -3,10 +3,13 @@ import type {
   PrepareExecInput,
   PreparedExec,
   RuntimeDoctor,
-} from "@bayma/core";
-import { assertDoctorExecResult } from "@bayma/core";
-import { buildMarkers, createPromptAwareEnvelopeCollector } from "@bayma/core";
-import { createExecFileWorkspace } from "@bayma/core";
+} from "@bayma/engine";
+import { assertDoctorExecResult } from "@bayma/engine";
+import {
+  buildMarkers,
+  createPromptAwareEnvelopeCollector,
+} from "@bayma/engine";
+import { createExecFileWorkspace } from "@bayma/engine";
 import { DOTNET_PROMPT } from "./transport.ts";
 
 interface DotnetExecSpec {

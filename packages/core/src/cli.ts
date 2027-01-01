@@ -16,10 +16,10 @@ import { runSandboxHookCommand } from "./mcp/sandbox-hook-client.ts";
 import { serveMcpStdio } from "./mcp/stdio.ts";
 import { defaultStateDir } from "./paths.ts";
 import { readTokenFile } from "./token-file.ts";
-import { failureDetail, failureMessage } from "./errors.ts";
+import { failureDetail, failureMessage } from "@bayma/core/failure";
 import { startTelemetry, stopTelemetry } from "./telemetry/index.ts";
 import { log, report, SeverityNumber } from "./telemetry/record.ts";
-import { BAYMA_VERSION } from "./version.ts";
+import { BAYMA_VERSION } from "@bayma/core/version";
 import type { DurabilityMode } from "./session/model.ts";
 import {
   DEFAULT_RUNTIME_MEMORY_BUDGET_BYTES,

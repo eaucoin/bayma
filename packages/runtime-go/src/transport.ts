@@ -5,7 +5,7 @@ import {
   payloadValue,
   ProcessTransport,
   type RuntimeTransport,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 export const GO_PROMPT = "BAYMA> ";
 

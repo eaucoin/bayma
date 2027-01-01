@@ -4,7 +4,7 @@ import { accessSync, constants, readlinkSync } from "node:fs";
 import type { Readable } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import { TextDecoder } from "node:util";
-import { aggregateFailure, failureMessage } from "../errors.ts";
+import { aggregateFailure, failureMessage } from "@bayma/core/failure";
 import {
   KILL_FIRST_FOR_MEMORY,
   killedFirstForMemory,

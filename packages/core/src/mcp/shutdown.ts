@@ -1,4 +1,4 @@
-import { failureDetail } from "../errors.ts";
+import { failureDetail } from "@bayma/core/failure";
 import { stopTelemetry } from "../telemetry/index.ts";
 import { report, SeverityNumber } from "../telemetry/record.ts";
 

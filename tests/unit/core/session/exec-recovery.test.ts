@@ -4,7 +4,7 @@ import {
   reconcileOrphanedExecs,
   ExecHistoryStore,
   type ExecRecord,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { withTempDir } from "../../../support/temp.ts";
 
 test("exec recovery terminalizes orphaned execs exactly once", () => {

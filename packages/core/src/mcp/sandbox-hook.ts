@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import { rmSync } from "node:fs";
 import net from "node:net";
 import { getHeapStatistics } from "node:v8";
-import { failureMessage } from "../errors.ts";
+import { failureMessage } from "@bayma/core/failure";
 import { removeTree } from "../remove-tree.ts";
 import {
   filesClosed,

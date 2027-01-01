@@ -3,7 +3,7 @@ import { realpathSync } from "node:fs";
 import net from "node:net";
 import { join, resolve } from "node:path";
 import { parseCliOptions } from "../cli-options.ts";
-import { failureMessage } from "../errors.ts";
+import { failureMessage } from "@bayma/core/failure";
 
 // How a host that saves the whole sandbox bayma runs in, and restores it,
 // perhaps elsewhere and much later, as gVisor's runsc does, tells the server

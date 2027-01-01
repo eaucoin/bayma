@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { removeTree, removeTreeAsync } from "@bayma/core";
+import { removeTree, removeTreeAsync } from "@bayma/engine";
 import { withTempDir } from "../../support/temp.ts";
 import {
   AS_ROOT,

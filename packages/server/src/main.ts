@@ -1,5 +1,5 @@
-import { failureDetail, failureMessage } from "@bayma/core/errors";
-import { runSandboxHookCommand } from "@bayma/core/sandbox-hook";
+import { failureDetail, failureMessage } from "@bayma/core/failure";
+import { runSandboxHookCommand } from "@bayma/engine/sandbox-hook";
 
 // The bayma binary: one server hosting every runtime. The sandbox hook, which
 // gVisor starts as a process of its own on the path of every save and restore
@@ -29,7 +29,7 @@ async function main(): Promise<void> {
     { pythonAdapter },
     { rustAdapter },
   ] = await Promise.all([
-    import("@bayma/core"),
+    import("@bayma/engine"),
     import("@bayma/runtime-bun"),
     import("@bayma/runtime-cpp"),
     import("@bayma/runtime-dotnet-script"),

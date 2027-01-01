@@ -10,7 +10,11 @@ import {
 import { setTimeout as sleep } from "node:timers/promises";
 import { join } from "node:path";
 import { promisify, TextDecoder } from "node:util";
-import { aggregateFailure, failureDetail, failureMessage } from "../errors.ts";
+import {
+  aggregateFailure,
+  failureDetail,
+  failureMessage,
+} from "@bayma/core/failure";
 import { removeTree } from "../remove-tree.ts";
 import {
   runningTimeout,

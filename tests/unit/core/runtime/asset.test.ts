@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
-import { ensureRuntimeAssetInDirectory } from "@bayma/core";
+import { ensureRuntimeAssetInDirectory } from "@bayma/engine";
 import { withTempDir } from "../../../support/temp.ts";
 
 test("runtime assets are atomic and content addressed", async () => {

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { TOOLBELT_DIR } from "@bayma/core";
+import { TOOLBELT_DIR } from "@bayma/engine";
 import {
   BUNDLE,
   BUNDLE_DIR,

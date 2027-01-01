@@ -1,4 +1,4 @@
-import type { RuntimeModelProfile } from "@bayma/core";
+import type { RuntimeModelProfile } from "@bayma/engine";
 
 /** What C and C++ sessions share, after each language's first sentence. */
 const SHARED = [

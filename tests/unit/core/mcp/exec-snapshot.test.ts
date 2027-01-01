@@ -12,7 +12,7 @@ import {
   truncateTextToByteBudget,
   TRUNCATION_MARKER_MAX_BYTES,
   type ExecMessageRecord,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 test("snapshots render semantic messages into visible text", () => {
   const messages: ExecMessageRecord[] = [

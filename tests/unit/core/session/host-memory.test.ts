@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { hostAnonymousBytes } from "@bayma/core";
+import { hostAnonymousBytes } from "@bayma/engine";
 import { withTempDir } from "../../../support/temp.ts";
 
 /** A process in the /proc at `root`: its stat, of process group `group`, and what it says of its memory. */

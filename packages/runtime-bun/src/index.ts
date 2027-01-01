@@ -1,4 +1,4 @@
-import { JSON_CHECKPOINT_CODEC, type RuntimeAdapter } from "@bayma/core";
+import { JSON_CHECKPOINT_CODEC, type RuntimeAdapter } from "@bayma/engine";
 import { bunModelProfile } from "./profile.ts";
 import { createBunTransport } from "./transport.ts";
 import { BUN_CHECKPOINT_CODEC, bunDoctor, writeBunExecFile } from "./exec.ts";

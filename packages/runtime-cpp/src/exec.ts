@@ -3,13 +3,13 @@ import type {
   PrepareExecInput,
   PreparedExec,
   RuntimeDoctor,
-} from "@bayma/core";
+} from "@bayma/engine";
 import {
   assertDoctorExecResult,
   buildMarkers,
   createExecFileWorkspace,
   createPromptAwareEnvelopeCollector,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { CPP_PROMPT } from "./transport.ts";
 
 interface CppExecSpec {

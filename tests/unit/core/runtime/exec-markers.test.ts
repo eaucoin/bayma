@@ -8,7 +8,7 @@ import {
   boundRuntimeText,
   type ProcessSnapshotter,
   RUNTIME_OUTPUT_CAPTURE_POLICY,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 test("the marker parser reports finish only after the prompt follows done", () => {
   const markers = buildMarkers();

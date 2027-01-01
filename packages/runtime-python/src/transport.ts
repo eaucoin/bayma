@@ -1,11 +1,11 @@
-import { ensureRuntimeAsset } from "@bayma/core";
-import { payloadValue, ProcessTransport } from "@bayma/core";
-import type { RuntimeTransport } from "@bayma/core";
-import type { RuntimeCheckpointCodec } from "@bayma/core";
+import { ensureRuntimeAsset } from "@bayma/engine";
+import { payloadValue, ProcessTransport } from "@bayma/engine";
+import type { RuntimeTransport } from "@bayma/engine";
+import type { RuntimeCheckpointCodec } from "@bayma/engine";
 import {
   RUNTIME_OUTPUT_CAPTURE_POLICY,
   RUNTIME_OUTPUT_TRUNCATION_MARKER,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 const PYTHON_PROMPT = "BAYMA> ";
 export const PYTHON_CHECKPOINT_CODEC = {

@@ -10,7 +10,7 @@ import {
   SessionCatalogStore,
   CheckpointStore,
   ExecHistoryStore,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 import { withTempDir } from "../../support/temp.ts";
 

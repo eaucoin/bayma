@@ -4,7 +4,7 @@ import {
   createExecFileWorkspace,
   removeAllExecFileWorkspaces,
   type RuntimeAdapter,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 import { pythonAdapter } from "@bayma/runtime-python";
 import { dotnetScriptAdapter } from "@bayma/runtime-dotnet-script";

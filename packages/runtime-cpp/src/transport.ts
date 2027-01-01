@@ -1,5 +1,5 @@
-import { payloadValue, ProcessTransport } from "@bayma/core";
-import type { RuntimeTransport } from "@bayma/core";
+import { payloadValue, ProcessTransport } from "@bayma/engine";
+import type { RuntimeTransport } from "@bayma/engine";
 
 export const CPP_PROMPT = "BAYMA> ";
 

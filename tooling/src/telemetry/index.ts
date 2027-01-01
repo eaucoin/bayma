@@ -17,7 +17,7 @@ import {
   startTelemetry as startExporting,
   stopTelemetry as stopExporting,
   telemetryRunning,
-} from "@bayma/core/telemetry";
+} from "@bayma/engine/telemetry";
 import { ATTR, METRIC, SCOPE } from "./attributes.ts";
 import type { TestResult } from "./junit.ts";
 import { LineSplitter } from "./output.ts";

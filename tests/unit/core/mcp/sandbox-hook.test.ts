@@ -15,7 +15,7 @@ import {
   sandboxSaved,
   serveSandboxHook,
   type SandboxHookHandlers,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { nodeExecutable } from "../../../support/runtimes.ts";
 import { SOCKET_TEMP_ROOT, withTempDir } from "../../../support/temp.ts";
 

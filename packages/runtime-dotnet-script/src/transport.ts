@@ -1,13 +1,13 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { cacheRoot, payloadValue, ProcessTransport } from "@bayma/core";
-import { ensureRuntimeAsset } from "@bayma/core";
-import type { RuntimeTransport } from "@bayma/core";
-import type { RuntimeCheckpointCodec } from "@bayma/core";
+import { cacheRoot, payloadValue, ProcessTransport } from "@bayma/engine";
+import { ensureRuntimeAsset } from "@bayma/engine";
+import type { RuntimeTransport } from "@bayma/engine";
+import type { RuntimeCheckpointCodec } from "@bayma/engine";
 import {
   RUNTIME_OUTPUT_CAPTURE_POLICY,
   RUNTIME_OUTPUT_TRUNCATION_MARKER,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { resolveDotnetScriptLibraryDirFromToolsRoot } from "./paths.ts";
 
 const DOTNET_PROMPT = "BAYMA> ";

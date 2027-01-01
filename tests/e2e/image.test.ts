@@ -16,7 +16,7 @@ import {
   doctorSuccessOutput,
   RUNTIME_IDS,
   type RuntimeId,
-} from "@bayma/core";
+} from "@bayma/engine";
 import {
   holdConnections,
   PROBE_CONNECTIONS,

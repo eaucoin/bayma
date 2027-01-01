@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { TRUNCATION_MARKER_MAX_BYTES } from "@bayma/core";
+import { TRUNCATION_MARKER_MAX_BYTES } from "@bayma/engine";
 import { BUN_INSPECTION_POLICY } from "@bayma/runtime-bun";
 import {
   waitForSettledExec,

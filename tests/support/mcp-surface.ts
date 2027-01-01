@@ -1,5 +1,5 @@
 import { expect } from "bun:test";
-import { SERVER_EVENTS_URI, SESSIONS_URI } from "@bayma/core";
+import { SERVER_EVENTS_URI, SESSIONS_URI } from "@bayma/engine";
 
 // The complete MCP surface every bayma server exposes. Asserted exactly, so a
 // tool or resource cannot appear or disappear without a test changing.

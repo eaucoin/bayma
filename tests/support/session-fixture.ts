@@ -4,7 +4,7 @@ import {
   type StartSessionInput,
   type TransportSessionHandle,
   SessionCatalogStore,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { FakeTransport } from "./fake-transport.ts";
 
 // Transports and stores that fail or misbehave in one specific way, shared by

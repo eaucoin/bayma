@@ -1,4 +1,4 @@
-import { JSON_CHECKPOINT_CODEC, type RuntimeAdapter } from "@bayma/core";
+import { JSON_CHECKPOINT_CODEC, type RuntimeAdapter } from "@bayma/engine";
 import { cppDoctor, writeCppExecFile } from "./exec.ts";
 import { cModelProfile, cppModelProfile } from "./profile.ts";
 import { createCppTransport } from "./transport.ts";

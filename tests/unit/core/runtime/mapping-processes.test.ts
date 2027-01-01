@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { killIfStill } from "@bayma/core";
+import { killIfStill } from "@bayma/engine";
 
 // The fresh start's kill of what maps a session's scratch
 // (packages/core/src/runtime/mapping-processes.ts): a process found is killed

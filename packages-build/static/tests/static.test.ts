@@ -1,5 +1,5 @@
 /** What the static checks say is wrong, and the run of them. */
-import { expect, test } from "bun:test";
+import { expect, test } from "@bayma/testing";
 import { Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -22,7 +22,7 @@ const aPackage = (
   return { name, tier, directory, dependencies, described };
 };
 
-test.each([
+for (const [name, packages, problems] of [
   [
     "a package may depend on its own tier and those before it",
     [
@@ -56,11 +56,16 @@ test.each([
       "packages-misc/a: packages-misc is no tier: one of packages-generated, packages-core, packages-clients, packages-engine, packages-runtimes, packages-surfaces, packages-build, packages-entrypoints",
     ],
   ],
-])("layout: %s", (_, packages, problems) => {
-  expect(layoutProblems(packages)).toEqual(problems);
-});
+] as const) {
+  test(
+    `layout: ${name}`,
+    Effect.sync(() => {
+      expect(layoutProblems(packages)).toEqual(problems);
+    }),
+  );
+}
 
-test.each([
+for (const [name, lines, problems] of [
   ["a folder moved out of may shrink", { old: 9 }, []],
   ["and be gone", {}, []],
   [
@@ -70,11 +75,16 @@ test.each([
       "old/ holds 11 lines of TypeScript, more than the 10 it held: put what is new in a packages-* directory",
     ],
   ],
-])("folders moved out of: %s", (_, lines, problems) => {
-  expect(movingProblems(lines, { old: 10 })).toEqual(problems);
-});
+] as const) {
+  test(
+    `folders moved out of: ${name}`,
+    Effect.sync(() => {
+      expect(movingProblems(lines, { old: 10 })).toEqual(problems);
+    }),
+  );
+}
 
-test.each([
+for (const [name, contents, problems] of [
   ["one everywhere", { a: "v=1 v=1", b: "v=1" }, []],
   [
     "another in one file, said once",
@@ -99,16 +109,21 @@ test.each([
       "b names no version where one is expected",
     ],
   ],
-])("versions: %s", (_, contents, problems) => {
-  const pattern = /v=(\d)/gu;
-  const namings = [
-    { file: "a", pattern },
-    { file: "b", pattern },
-  ];
-  expect(versionProblems(namings, new Map(Object.entries(contents)))).toEqual(
-    problems,
+] as const) {
+  test(
+    `versions: ${name}`,
+    Effect.sync(() => {
+      const pattern = /v=(\d)/gu;
+      const namings = [
+        { file: "a", pattern },
+        { file: "b", pattern },
+      ];
+      expect(
+        versionProblems(namings, new Map(Object.entries(contents))),
+      ).toEqual(problems);
+    }),
   );
-});
+}
 
 /** A check that takes `seconds` and finds `problems`. */
 const check = (
@@ -120,8 +135,9 @@ const check = (
   problems: Effect.as(Effect.sleep(`${seconds} seconds`), problems),
 });
 
-test("every check runs at once, to its end whatever the others find, and all that is wrong is said", async () => {
-  const checked = await Effect.gen(function* () {
+test(
+  "every check runs at once, to its end whatever the others find, and all that is wrong is said",
+  Effect.gen(function* () {
     const running = yield* Effect.forkChild(
       runChecks([
         check("types", 2, "a.ts: no"),
@@ -130,9 +146,8 @@ test("every check runs at once, to its end whatever the others find, and all tha
       ]),
     );
     yield* TestClock.adjust("2 seconds");
-    return yield* Fiber.join(running);
-  }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise);
-  expect(describe(checked)).toBe(`FAIL  types   2.0 s
+    const checked = yield* Fiber.join(running);
+    expect(describe(checked)).toBe(`FAIL  types   2.0 s
 ok    lint    1.5 s
 FAIL  layout  1.0 s
 
@@ -142,4 +157,5 @@ a.ts: no
 layout:
 one
 two`);
-});
+  }),
+);

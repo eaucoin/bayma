@@ -5,7 +5,7 @@ import {
   ExecHistoryStore,
   sessionExecUri,
   sessionUri,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { McpStdioClient } from "../../support/mcp-stdio-client.ts";
 import { withTempDir } from "../../support/temp.ts";
 

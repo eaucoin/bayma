@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { sessionUri, CheckpointStore } from "@bayma/core";
+import { sessionUri, CheckpointStore } from "@bayma/engine";
 import {
   McpStdioClient,
   waitForSettledExec,

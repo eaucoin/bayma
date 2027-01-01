@@ -16,7 +16,7 @@ import {
   type Span,
 } from "@opentelemetry/api";
 import { logs, SeverityNumber } from "@opentelemetry/api-logs";
-import { BAYMA_VERSION } from "../version.ts";
+import { BAYMA_VERSION } from "@bayma/core/version";
 import { processTraceContext } from "./index.ts";
 
 // What bayma's servers and doctor record their work through: spans, metrics,

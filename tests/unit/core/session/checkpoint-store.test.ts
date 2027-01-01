@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CheckpointStore, MAX_CHECKPOINT_PAYLOAD_BYTES } from "@bayma/core";
+import { CheckpointStore, MAX_CHECKPOINT_PAYLOAD_BYTES } from "@bayma/engine";
 
 function withTempDir<T>(fn: (dir: string) => T): T {
   const dir = mkdtempSync(join(tmpdir(), "bayma-checkpoint-store-"));

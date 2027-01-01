@@ -2,7 +2,8 @@
  * `bun run recording`: holds the conversation with a bayma and says where it answers otherwise than
  * the recording does, or, with --write, records it.
  */
-import { BunHttpServer, BunRuntime, BunServices } from "@effect/platform-bun";
+import { runMain } from "@bayma/core";
+import { BunHttpServer } from "@effect/platform-bun";
 import {
   Config,
   Console,
@@ -251,10 +252,8 @@ const main = Command.make(
   }, Effect.scoped),
 );
 
-BunRuntime.runMain(
+runMain(
   Command.run(main, { version: "1" }).pipe(
-    Effect.tapError((error) => Console.error(error.message)),
-    Effect.provide([BunHttpServer.layer({ port: 0 }), BunServices.layer]),
+    Effect.provide(BunHttpServer.layer({ port: 0 })),
   ),
-  { disableErrorReporting: true },
 );

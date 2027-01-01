@@ -4,7 +4,7 @@
   "version": "0.15.22",
   "type": "module",
   "dependencies": {
-    "@bayma/core": "workspace:*",
+    "@bayma/engine": "workspace:*",
     "@opentelemetry/api": "1.9.1",
     "@opentelemetry/api-logs": "0.222.0",
     "fast-xml-parser": "5.11.1",

@@ -8,7 +8,7 @@ import {
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
 import { CallToolResultSchema } from "@modelcontextprotocol/core";
-import { RUNTIME_IDS, type ExecActivity, type RuntimeId } from "@bayma/core";
+import { RUNTIME_IDS, type ExecActivity, type RuntimeId } from "@bayma/engine";
 import {
   holdConnections,
   PROBE_CONNECTIONS,

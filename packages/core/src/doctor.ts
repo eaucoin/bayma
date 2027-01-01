@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { aggregateFailure } from "./errors.ts";
+import { aggregateFailure } from "@bayma/core/failure";
 import type { RuntimeAdapter } from "./runtime/adapter.ts";
 import type { RuntimeId } from "./runtime/id.ts";
 import {

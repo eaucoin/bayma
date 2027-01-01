@@ -7,7 +7,7 @@ import {
   resumesWithin,
   runningTimeout,
   sandboxSaved,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 // The clocks of a sandbox restored after an hour saved jump on by the hour:
 // on a fake clock, advancing past every timeout armed before the save.

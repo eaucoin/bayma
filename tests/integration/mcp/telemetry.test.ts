@@ -8,7 +8,7 @@ import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { runSandboxHook } from "@bayma/core";
+import { runSandboxHook } from "@bayma/engine";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 import {
   McpStdioClient,

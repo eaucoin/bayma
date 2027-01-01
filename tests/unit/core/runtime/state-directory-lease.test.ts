@@ -7,7 +7,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { acquireStateDirectoryLease, createEngine } from "@bayma/core";
+import { acquireStateDirectoryLease, createEngine } from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 import { withTempDir } from "../../../support/temp.ts";
 
@@ -143,7 +143,7 @@ test("an ungraceful owner exit releases its operating-system lock", async () => 
       [
         process.execPath,
         "-e",
-        `import { acquireStateDirectoryLease } from "@bayma/core"; await acquireStateDirectoryLease(${JSON.stringify(stateDir)}); console.log("ready"); await new Promise(() => {});`,
+        `import { acquireStateDirectoryLease } from "@bayma/engine"; await acquireStateDirectoryLease(${JSON.stringify(stateDir)}); console.log("ready"); await new Promise(() => {});`,
       ],
       { stdout: "pipe", stderr: "pipe" },
     );

@@ -9,7 +9,7 @@ import {
   SessionManager,
   type ExecNotice,
   type ExecRecord,
-} from "@bayma/core";
+} from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
 import {
   PidReservingSnapshotter,

@@ -7,7 +7,7 @@ import {
   toolbeltPath,
   type PathEnvironment,
   type PayloadManifest,
-} from "@bayma/core";
+} from "@bayma/engine";
 
 /**
  * A payload on disk whose files exist, so path resolution can be exercised

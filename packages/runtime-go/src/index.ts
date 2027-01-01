@@ -1,4 +1,4 @@
-import { JSON_CHECKPOINT_CODEC, type RuntimeAdapter } from "@bayma/core";
+import { JSON_CHECKPOINT_CODEC, type RuntimeAdapter } from "@bayma/engine";
 import { goDoctor, writeGoExecFile } from "./exec.ts";
 import { goModelProfile } from "./profile.ts";
 import { createGoTransport } from "./transport.ts";

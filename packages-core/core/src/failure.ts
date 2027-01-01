@@ -1,0 +1,66 @@
+/**
+ * What a failure reads as, in a sentence, a diagnostic or a reason kept with a session. What is
+ * caught may be anything, so each takes anything.
+ */
+import * as Predicate from "effect/Predicate";
+
+const isAggregate = (
+  failure: unknown,
+): failure is Error & { readonly errors: ReadonlyArray<unknown> } =>
+  Predicate.isError(failure) &&
+  failure.name === "AggregateError" &&
+  "errors" in failure &&
+  Array.isArray(failure.errors);
+
+const describedWithin = (
+  failure: unknown,
+  within: ReadonlySet<unknown>,
+): string => {
+  if (!Predicate.isError(failure)) {
+    return String(failure);
+  }
+  if (!isAggregate(failure)) {
+    return `${failure.name}: ${failure.message}`;
+  }
+  if (within.has(failure)) {
+    return "AggregateError: circular aggregate cause";
+  }
+  const around = new Set([...within, failure]);
+  const nested = failure.errors
+    .map((each) => describedWithin(each, around))
+    .join("; ");
+  const suffix = nested === "" ? "" : `: ${nested}`;
+  return suffix !== "" && failure.message.endsWith(suffix)
+    ? failure.message
+    : `${failure.message}${suffix}`;
+};
+
+/** A failure's name and message, those of the failures it gathers with it. */
+export const describeFailure = (failure: unknown): string =>
+  describedWithin(failure, new Set());
+
+/** One failure gathering `failures`, `message` saying what of, and its own message all of theirs. */
+export const aggregateFailure = (
+  message: string,
+  failures: ReadonlyArray<unknown>,
+): AggregateError => {
+  const details = failures.map(describeFailure).join("; ");
+  return new AggregateError(
+    failures,
+    details === "" ? message : `${message}: ${details}`,
+  );
+};
+
+/** A failure for a reason kept or a diagnostic: its stack, where it has one. */
+export const failureDetail = (failure: unknown): string => {
+  if (!Predicate.isError(failure)) {
+    return String(failure);
+  }
+  return failure.stack === undefined || failure.stack === ""
+    ? failure.message
+    : failure.stack;
+};
+
+/** A failure's message alone, for a sentence that names it. */
+export const failureMessage = (failure: unknown): string =>
+  Predicate.isError(failure) ? failure.message : String(failure);
