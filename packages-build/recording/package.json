@@ -1,0 +1,11 @@
+{
+  "name": "@bayma/recording",
+  "private": true,
+  "version": "0.15.22",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@effect/platform-bun": "catalog:",
+    "effect": "catalog:"
+  }
+}

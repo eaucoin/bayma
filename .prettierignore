@@ -13,3 +13,6 @@ skills/bayma-platform-cppu/profile/
 # The toolbelt is built again wherever a byte of these changes.
 toolbelt/Cargo.toml
 toolbelt/pyproject.toml
+
+# As bayma answered: written by bun run recording --write.
+packages-build/recording/recordings/

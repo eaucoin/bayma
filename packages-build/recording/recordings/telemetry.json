@@ -1,0 +1,479 @@
+{
+  "resource": [
+    "host.arch",
+    "host.id",
+    "host.name",
+    "process.command",
+    "process.command_args",
+    "process.executable.name",
+    "process.executable.path",
+    "process.pid",
+    "process.runtime.description",
+    "process.runtime.name",
+    "process.runtime.version",
+    "service.instance.id",
+    "service.name",
+    "service.version",
+    "telemetry.sdk.language",
+    "telemetry.sdk.name",
+    "telemetry.sdk.version"
+  ],
+  "spans": {
+    "bayma.exec": {
+      "kind": 1,
+      "attributes": [
+        "bayma.exec.id",
+        "bayma.exec.internal",
+        "bayma.exec.status",
+        "bayma.runtime",
+        "bayma.session.id"
+      ]
+    },
+    "bayma.runtime.restore": {
+      "kind": 1,
+      "attributes": [
+        "bayma.runtime",
+        "bayma.session.id"
+      ]
+    },
+    "bayma.runtime.snapshot": {
+      "kind": 1,
+      "attributes": [
+        "bayma.runtime",
+        "bayma.session.id"
+      ]
+    },
+    "bayma.runtime.start": {
+      "kind": 1,
+      "attributes": [
+        "bayma.runtime",
+        "bayma.runtime.start.reason",
+        "bayma.session.id",
+        "error.type"
+      ]
+    },
+    "bayma.session.recover": {
+      "kind": 1,
+      "attributes": [
+        "bayma.runtime",
+        "bayma.session.id",
+        "bayma.session.recovery.source"
+      ]
+    },
+    "bayma.shutdown": {
+      "kind": 1,
+      "attributes": []
+    },
+    "bayma.start": {
+      "kind": 1,
+      "attributes": []
+    },
+    "bayma.toolbelt.install": {
+      "kind": 1,
+      "attributes": []
+    },
+    "initialize": {
+      "kind": 2,
+      "attributes": [
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "logging/setLevel": {
+      "kind": 2,
+      "attributes": [
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "nothing/such": {
+      "kind": 2,
+      "attributes": [
+        "error.type",
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport",
+        "rpc.response.status_code"
+      ]
+    },
+    "resources/list": {
+      "kind": 2,
+      "attributes": [
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "resources/read": {
+      "kind": 2,
+      "attributes": [
+        "error.type",
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "mcp.resource.uri",
+        "network.transport",
+        "rpc.response.status_code"
+      ]
+    },
+    "resources/subscribe": {
+      "kind": 2,
+      "attributes": [
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "resources/templates/list": {
+      "kind": 2,
+      "attributes": [
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "tools/call exec": {
+      "kind": 2,
+      "attributes": [
+        "bayma.exec.id",
+        "bayma.session.id",
+        "error.type",
+        "gen_ai.operation.name",
+        "gen_ai.tool.name",
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "tools/call nothing": {
+      "kind": 2,
+      "attributes": [
+        "error.type",
+        "gen_ai.operation.name",
+        "gen_ai.tool.name",
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport",
+        "rpc.response.status_code"
+      ]
+    },
+    "tools/call session.acquire_controller": {
+      "kind": 2,
+      "attributes": [
+        "bayma.session.id",
+        "error.type",
+        "gen_ai.operation.name",
+        "gen_ai.tool.name",
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "tools/call session.close": {
+      "kind": 2,
+      "attributes": [
+        "bayma.session.id",
+        "error.type",
+        "gen_ai.operation.name",
+        "gen_ai.tool.name",
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "tools/call session.create": {
+      "kind": 2,
+      "attributes": [
+        "bayma.runtime",
+        "bayma.session.id",
+        "error.type",
+        "gen_ai.operation.name",
+        "gen_ai.tool.name",
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "tools/call session.interrupt": {
+      "kind": 2,
+      "attributes": [
+        "bayma.session.id",
+        "error.type",
+        "gen_ai.operation.name",
+        "gen_ai.tool.name",
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "tools/call session.release_controller": {
+      "kind": 2,
+      "attributes": [
+        "bayma.session.id",
+        "error.type",
+        "gen_ai.operation.name",
+        "gen_ai.tool.name",
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "tools/call session.resize": {
+      "kind": 2,
+      "attributes": [
+        "bayma.session.id",
+        "error.type",
+        "gen_ai.operation.name",
+        "gen_ai.tool.name",
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "tools/call wait": {
+      "kind": 2,
+      "attributes": [
+        "bayma.exec.id",
+        "bayma.session.id",
+        "error.type",
+        "gen_ai.operation.name",
+        "gen_ai.tool.name",
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    },
+    "tools/list": {
+      "kind": 2,
+      "attributes": [
+        "jsonrpc.request.id",
+        "mcp.method.name",
+        "network.transport"
+      ]
+    }
+  },
+  "metrics": {
+    "bayma.checkpoint.commits": {
+      "unit": "",
+      "kind": "sum",
+      "bounds": null,
+      "attributes": [
+        "bayma.checkpoint.outcome",
+        "bayma.runtime"
+      ]
+    },
+    "bayma.checkpoint.size": {
+      "unit": "By",
+      "kind": "histogram",
+      "bounds": [
+        1000,
+        10000,
+        100000,
+        1000000,
+        10000000,
+        100000000
+      ],
+      "attributes": [
+        "bayma.runtime"
+      ]
+    },
+    "bayma.exec.duration": {
+      "unit": "s",
+      "kind": "histogram",
+      "bounds": [
+        0.01,
+        0.05,
+        0.1,
+        0.25,
+        0.5,
+        1,
+        2.5,
+        5,
+        10,
+        30,
+        60,
+        120,
+        300,
+        600,
+        1800,
+        3600
+      ],
+      "attributes": [
+        "bayma.exec.status",
+        "bayma.runtime"
+      ]
+    },
+    "bayma.runtime.restores": {
+      "unit": "",
+      "kind": "sum",
+      "bounds": null,
+      "attributes": [
+        "bayma.restore.outcome"
+      ]
+    },
+    "bayma.runtime.start.duration": {
+      "unit": "s",
+      "kind": "histogram",
+      "bounds": [
+        0.01,
+        0.05,
+        0.1,
+        0.25,
+        0.5,
+        1,
+        2.5,
+        5,
+        10,
+        30,
+        60,
+        120,
+        300,
+        600,
+        1800,
+        3600
+      ],
+      "attributes": [
+        "bayma.runtime",
+        "bayma.runtime.start.reason",
+        "error.type"
+      ]
+    },
+    "bayma.session.count": {
+      "unit": "{session}",
+      "kind": "gauge",
+      "bounds": null,
+      "attributes": [
+        "bayma.runtime",
+        "bayma.session.status"
+      ]
+    },
+    "bayma.session.quarantines": {
+      "unit": "",
+      "kind": "sum",
+      "bounds": null,
+      "attributes": [
+        "bayma.runtime"
+      ]
+    },
+    "bayma.session.recovery.duration": {
+      "unit": "s",
+      "kind": "histogram",
+      "bounds": [
+        0.01,
+        0.05,
+        0.1,
+        0.25,
+        0.5,
+        1,
+        2.5,
+        5,
+        10,
+        30,
+        60,
+        120,
+        300,
+        600,
+        1800,
+        3600
+      ],
+      "attributes": [
+        "bayma.runtime",
+        "bayma.session.recovery.source"
+      ]
+    },
+    "mcp.server.operation.duration": {
+      "unit": "s",
+      "kind": "histogram",
+      "bounds": [
+        0.01,
+        0.02,
+        0.05,
+        0.1,
+        0.2,
+        0.5,
+        1,
+        2,
+        5,
+        10,
+        30,
+        60,
+        120,
+        300
+      ],
+      "attributes": [
+        "error.type",
+        "gen_ai.tool.name",
+        "mcp.method.name",
+        "network.transport",
+        "rpc.response.status_code"
+      ]
+    },
+    "mcp.server.session.duration": {
+      "unit": "s",
+      "kind": "histogram",
+      "bounds": [
+        0.01,
+        0.02,
+        0.05,
+        0.1,
+        0.2,
+        0.5,
+        1,
+        2,
+        5,
+        10,
+        30,
+        60,
+        120,
+        300
+      ],
+      "attributes": [
+        "network.transport"
+      ]
+    }
+  },
+  "logs": {
+    "session <sess> closed: closed": {
+      "severity": "INFO",
+      "attributes": []
+    },
+    "session <sess> is recovering": {
+      "severity": "INFO",
+      "attributes": [
+        "bayma.runtime",
+        "bayma.runtime.generation",
+        "bayma.session.id"
+      ]
+    },
+    "session <sess> recovered": {
+      "severity": "INFO",
+      "attributes": [
+        "bayma.runtime",
+        "bayma.runtime.generation",
+        "bayma.session.id"
+      ]
+    },
+    "session <sess> started": {
+      "severity": "INFO",
+      "attributes": [
+        "bayma.runtime",
+        "bayma.session.id"
+      ]
+    },
+    "session <sess> was quarantined: Error: transport session <sess> failed to start: spawn /bin/sh ENOENT": {
+      "severity": "WARN",
+      "attributes": [
+        "bayma.runtime",
+        "bayma.session.id"
+      ]
+    },
+    "session <sess>'s runtime was recycled: recycle": {
+      "severity": "INFO",
+      "attributes": [
+        "bayma.runtime",
+        "bayma.session.id"
+      ]
+    }
+  }
+}

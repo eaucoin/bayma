@@ -36,7 +36,8 @@ function usage(): never {
                          unit, checkpoint, or integration
   static                 run every check that needs nothing running: types,
                          lint, format, the packages' layout and versions
-  typecheck              type-check every TypeScript project
+  recording [OPTIONS]    hold the recorded conversation with a bayma, and say
+                         where it answers otherwise; --help names OPTIONS
   format [--check]       format the repository, or check that it is formatted
 
 Every command records OpenTelemetry traces, metrics, and logs when the
@@ -127,11 +128,8 @@ const COMMANDS: Record<string, (args: string[]) => Promise<number>> = {
   async static() {
     return runEach([["bun", "packages-build/static/src/main.ts"]]);
   },
-  async typecheck() {
-    return runEach([
-      ["bun", "check", "--no-script", "-p", "tsconfig.json"],
-      ["bun", "check", "--no-script", "-p", "tsconfig.bun.json"],
-    ]);
+  async recording(args) {
+    return runEach([["bun", "packages-build/recording/src/main.ts", ...args]]);
   },
   async format(args) {
     return runEach([

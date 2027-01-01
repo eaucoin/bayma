@@ -1,0 +1,1610 @@
+[
+  {
+    "step": "the greeting",
+    "asked": "initialize",
+    "answered": {
+      "protocolVersion": "2025-11-25",
+      "capabilities": {
+        "logging": {},
+        "resources": {
+          "subscribe": true,
+          "listChanged": true
+        },
+        "tools": {
+          "listChanged": true
+        }
+      },
+      "serverInfo": {
+        "name": "bayma",
+        "version": "<version>"
+      },
+      "instructions": "Bayma executes code in long-lived Bun, Python, C# (dotnet-script), Rust, C, C++, Lean, and Go sessions. Create a session with session.create, selecting exactly one runtime. The selected runtime is fixed for the lifetime of the session. Sessions preserve live language state across exec calls while their runtime remains up, and across a server restart where Bayma restores the session whole, with its network connections closed. Bayma manages persistence and restart recovery internally. The first exec a session runs after it comes back opens with a notice of how it came back, and so of what live state survived. A session's runtime process that comes to hold more memory of its own than the server's runtime memory budget past what it held as it started, as C# and Go processes are held to by default, is started again from the session's checkpoint once an exec has ended, and its next exec's notice says so. So is one that a cell exits or crashes, or that the kernel kills as it runs out of its container's memory, the exec it ran ending in error, and one that an interrupt could stop no other way; unless the kernel kills it so again, or it ends again with no exec running, within a minute, which quarantines the session. Use exec to evaluate source code in the session's selected runtime. The code argument contains raw source text; do not include Markdown code fences. Use yield_time_ms on exec to wait for an inline first snapshot. It defaults to 10000 ms. Use max_output_tokens to control the approximate content-token budget. It defaults to 10000 tokens. If exec returns done: false, use wait with the returned session_id, exec_id, and next_seq. Wait returns only output at or after from_seq, or the terminal result when execution finishes. Both tools return bounded terminal-like text plus structured stdout, stderr, result, and error channels, and each PNG, JPEG, GIF, or WebP image the code showed, as image content; each runtime's note below names the helper that shows one. Use session lifecycle tools only when control, interruption, terminal sizing, reconnection, or permanent closure is required. session.acquire_controller takes over a session whose previous controller's client has no open connection, such as one this client created before it reconnected, waiting a few seconds if that client only just lost its connections; a session another connected client controls stays its own. Read bayma:///sessions to discover sessions and exec resources to inspect complete retained execution history. Bun: Runs JavaScript or TypeScript in Bun. Bun.*, top-level await, fetch, imports, and packages available from the session working directory are available. Checkpointed recovery preserves explicit $checkpoint state using Bayma's structured-clone codec. $displayImage(image) shows the model a PNG, JPEG, GIF, or WebP image, from a path, a file URL, or bytes. Python: Preserves Python globals and imports. Imports, packages available from the session working directory, and top-level await in async code are available. Checkpointed recovery preserves explicit bayma_write_checkpoint(...) state using Bayma's pickle codec. bayma_display_image(image) shows the model a PNG, JPEG, GIF, or WebP image, from a path, bytes, or an object that renders as one, such as a PIL image or a matplotlib figure. C# (dotnet-script): Supports persistent script state, top-level async code, console output, common namespaces, cwd-relative script references, notebook-style multiline submissions, and REPL-style last-expression rendering. Checkpointed recovery preserves explicit bayma_write_checkpoint(...) state using Bayma's JSON codec. bayma_display_image(path) or bayma_display_image(bytes) shows the model a PNG, JPEG, GIF, or WebP image. The session's process keeps every cell it compiled, each costing more memory the longer the session runs: once a cell has ended, one that has come to hold more memory of its own than the server's runtime memory budget past what it held as it started, 2 GiB unless the server is told otherwise, is started again from the session's checkpoint, and the next cell is told so. Rust: Runs through EVcxR with real Rust ownership and borrowing. Items, imports, variables, and dependencies can persist. Add Cargo dependencies with :dep package = \"version\"; :lockfile path/to/Cargo.lock resolves them against that lockfile, keeping its versions, yanked ones included, and :lockfile alone stops. Checkpointed recovery preserves only serde-compatible values explicitly written through bayma_rust_support; Bayma never replays prior cells or their side effects. bayma_rust_support::display_image(bytes) or display_image_file(path) shows the model a PNG, JPEG, GIF, or WebP image when the cell ends. A panic, unsafe crash, or forced interrupt can replace the execution child and lose non-checkpointed values. Join threads and child processes before a cell returns; interactive stdin and causally attributed output from detached writers are unavailable. C: C23, or another standard with -std=. Clang's incremental Interpreter (clang-repl) compiles each exec and runs it in the session's process, so definitions, variables, and #includes persist across execs. A trailing expression without a semicolon is the exec's result. Quoted #include paths resolve from the session working directory. A compile_flags.txt there, one argument per line as clangd reads it, sets the session's compiler arguments (such as -I, -isystem, -D, and -std=) and loads its libraries (-L and -l, or a library's path), each with the libraries it needs from those directories. Checkpointed recovery preserves only JSON text written with bayma_write_checkpoint(json) and read with bayma_read_checkpoint(). bayma_display_image(data, size) or bayma_display_image_file(path) shows the model a PNG, JPEG, GIF, or WebP image when the cell ends. An exec that fails to compile or link is undone entirely, the headers it included among them, which the next cell to use them must include again. If an exec crashes the process or exits, the exec ends with an error and the session continues in a fresh interpreter, keeping its checkpoint but losing its definitions and values; an interrupt does the same. Output written by threads after an exec returns is discarded, and interactive stdin is unavailable. C++: C++23 with libc++, or from C++17 on with -std=; -stdlib=libstdc++ uses GCC's libstdc++, as a distribution's C++ libraries do. Clang's incremental Interpreter (clang-repl) compiles each exec and runs it in the session's process, so definitions, variables, and #includes persist across execs. A trailing expression without a semicolon is the exec's result. Quoted #include paths resolve from the session working directory. A compile_flags.txt there, one argument per line as clangd reads it, sets the session's compiler arguments (such as -I, -isystem, -D, and -std=) and loads its libraries (-L and -l, or a library's path), each with the libraries it needs from those directories. Checkpointed recovery preserves only JSON text written with bayma_write_checkpoint(json) and read with bayma_read_checkpoint(). bayma_display_image(data, size) or bayma_display_image_file(path) shows the model a PNG, JPEG, GIF, or WebP image when the cell ends. An exec that fails to compile or link is undone, but for the headers it included that parsed, which stay included; a header that failed is read again when next included. Cells share what loaded libraries define, as a linked program would: template instantiations, type_info, and thread-local variables among them. Results print their contents when std::format can format them (numbers, strings, standard containers, pairs, and tuples, with libc++ in C++23), and otherwise when they are numbers, strings, or enumerations or have an operator<<. Clang's Interpreter cannot name a lambda written in a statement at a cell's top level, as a call's argument or in a block, if, or loop, and may crash the session on one; write the lambda as a top-level variable's initializer, or inside a function. If an exec crashes the process, throws an uncaught exception, or exits, the exec ends with an error and the session continues in a fresh interpreter, keeping its checkpoint but losing its definitions and values; an interrupt does the same. Output written by threads after an exec returns is discarded, and interactive stdin is unavailable. Lean: Runs Lean 4 commands. Each cell runs on the environment the previous cell left, so its definitions, theorems, instances, and attributes stay in scope; imports belong in a session's first cell. A cell's last info message, such as a final #eval's value or a #check, is its result; its earlier ones, such as what an #eval printed, are its stdout. Warnings go to stderr and errors to the exec's error, each with its line:column; a command that fails leaves the commands after it to run, and the exec ends in error. A Lake project in the session working directory supplies its libraries, such as Mathlib, once built with the lake on PATH, whose Lean its lean-toolchain must name. An interrupt restarts the session. Checkpointed recovery restores everything the session declared, with its open namespaces, options, and variables. #eval Bayma.displayImage bytes or Bayma.displayImageFile path shows the model a PNG, JPEG, GIF, or WebP image when the cell ends. Go: Runs Go as one package that grows a cell at a time, in a process that stays alive: each cell may hold imports, then declarations and statements in any order; its statements run once, and everything it declares, unexported names, fields, and methods included, stays live for later cells, while a name declared again replaces the old one. A cell ending in an expression returns its value. Any package may be imported, the session working directory's module among them; modules come through the Go module proxy, and a module's version is fixed once the session has loaded it. The first session on a machine compiles Go's standard library for its cells, once. Output written while no cell runs is dropped. An interrupt restarts the session. A panic in a goroutine a cell started ends the session's process, which is then started again from the session's checkpoint, losing the rest of its state, so recover in the goroutines a cell starts. Checkpointed recovery preserves explicit bayma_write_checkpoint(value) state as JSON, read back with bayma_read_checkpoint(&value). bayma_display_image(bytes) or bayma_display_image_file(path) shows the model a PNG, JPEG, GIF, or WebP image when the cell ends. The process keeps every cell's plugin loaded, a few MB each, for as long as it runs: once a cell has ended, one that has come to hold more memory of its own than the server's runtime memory budget past what it held as it started, 2 GiB unless the server is told otherwise, is started again from the session's checkpoint, and the next cell is told so."
+    }
+  },
+  {
+    "step": "the tools",
+    "asked": {
+      "method": "tools/list",
+      "params": {}
+    },
+    "answered": {
+      "tools": [
+        {
+          "name": "session.create",
+          "title": "Create Session",
+          "description": "Start a long-lived Bayma session in exactly one language runtime. The selected runtime is fixed for the lifetime of the session.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "runtime": {
+                "type": "string",
+                "enum": [
+                  "bun",
+                  "python",
+                  "dotnet-script",
+                  "rust",
+                  "c",
+                  "cpp",
+                  "lean",
+                  "go"
+                ],
+                "description": "Language runtime for the new session. The selected runtime is fixed for the lifetime of the session."
+              },
+              "title": {
+                "type": "string",
+                "description": "Human-readable label for the session. This appears in resource names and client UIs."
+              },
+              "cwd": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Working directory for the session. Relative paths, imports, packages, modules, script references, and local dependencies resolve from this directory according to the selected runtime."
+              },
+              "role": {
+                "description": "Use controller to execute code and mutate session state. Use observer for read-only access.",
+                "type": "string",
+                "enum": [
+                  "controller",
+                  "observer"
+                ]
+              }
+            },
+            "required": [
+              "runtime",
+              "title",
+              "cwd"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "destructiveHint": true,
+            "idempotentHint": false,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "session": {
+                "type": "object",
+                "properties": {
+                  "session_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+                  },
+                  "runtime": {
+                    "type": "string",
+                    "enum": [
+                      "bun",
+                      "python",
+                      "dotnet-script",
+                      "rust",
+                      "c",
+                      "cpp",
+                      "lean",
+                      "go"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "live_idle",
+                      "live_busy",
+                      "suspended",
+                      "recovering",
+                      "quarantined",
+                      "closed"
+                    ]
+                  },
+                  "quarantine_reason": {
+                    "type": "string"
+                  },
+                  "created_at_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "updated_at_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "controller_actor_id": {
+                    "type": "string"
+                  },
+                  "observer_actor_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "history_length": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "session_id",
+                  "runtime",
+                  "title",
+                  "cwd",
+                  "status",
+                  "created_at_ms",
+                  "updated_at_ms",
+                  "observer_actor_ids",
+                  "history_length"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "session"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "session.acquire_controller",
+          "title": "Acquire Session Control",
+          "description": "Take exclusive control of a known session so this client can execute code, interrupt, resize, recover, or close it. Succeeds when the session has no controller, or its controller's client has no connection open, as when that client exited or reconnected as a new client; if that client lost its connections only moments ago, waits the few seconds it has to reconnect before taking over. Fails while another connected client controls it.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                "description": "Identifier of the Bayma session."
+              }
+            },
+            "required": [
+              "session_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "session": {
+                "type": "object",
+                "properties": {
+                  "session_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+                  },
+                  "runtime": {
+                    "type": "string",
+                    "enum": [
+                      "bun",
+                      "python",
+                      "dotnet-script",
+                      "rust",
+                      "c",
+                      "cpp",
+                      "lean",
+                      "go"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "live_idle",
+                      "live_busy",
+                      "suspended",
+                      "recovering",
+                      "quarantined",
+                      "closed"
+                    ]
+                  },
+                  "quarantine_reason": {
+                    "type": "string"
+                  },
+                  "created_at_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "updated_at_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "controller_actor_id": {
+                    "type": "string"
+                  },
+                  "observer_actor_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "history_length": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "session_id",
+                  "title",
+                  "cwd",
+                  "status",
+                  "created_at_ms",
+                  "updated_at_ms",
+                  "observer_actor_ids",
+                  "history_length"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "session"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "session.release_controller",
+          "title": "Release Session Control",
+          "description": "Release exclusive control while keeping the session available for reconnect or observation.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                "description": "Identifier of the Bayma session."
+              }
+            },
+            "required": [
+              "session_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "session": {
+                "type": "object",
+                "properties": {
+                  "session_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+                  },
+                  "runtime": {
+                    "type": "string",
+                    "enum": [
+                      "bun",
+                      "python",
+                      "dotnet-script",
+                      "rust",
+                      "c",
+                      "cpp",
+                      "lean",
+                      "go"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "live_idle",
+                      "live_busy",
+                      "suspended",
+                      "recovering",
+                      "quarantined",
+                      "closed"
+                    ]
+                  },
+                  "quarantine_reason": {
+                    "type": "string"
+                  },
+                  "created_at_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "updated_at_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "controller_actor_id": {
+                    "type": "string"
+                  },
+                  "observer_actor_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "history_length": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "session_id",
+                  "title",
+                  "cwd",
+                  "status",
+                  "created_at_ms",
+                  "updated_at_ms",
+                  "observer_actor_ids",
+                  "history_length"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "session"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "exec",
+          "title": "Execute In Session",
+          "description": {
+            "lines": [
+              "Run code in a persistent Bayma session.",
+              "- Evaluates the provided source in the session's selected language runtime.",
+              "- State from previous exec calls in the same live session remains available.",
+              "- The code field contains raw source text. Do not include Markdown code fences.",
+              "- yield_time_ms asks exec to wait for an inline first snapshot. Defaults to 10000 ms.",
+              "- max_output_tokens sets the approximate content-token budget for returned output. Defaults to 10000 tokens.",
+              "- Images the code shows with its runtime's image helper follow the text as image content.",
+              "- If the result has done: false, use wait with its session_id, exec_id, and next_seq."
+            ]
+          },
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                "description": "Identifier of the Bayma session in which to execute the code."
+              },
+              "code": {
+                "type": "string",
+                "description": "Source code to execute in the session's selected language runtime. Provide raw source text without Markdown code fences."
+              },
+              "yield_time_ms": {
+                "description": "How long to wait for inline output before yielding. Defaults to 10000 ms.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000
+              },
+              "max_output_tokens": {
+                "description": "Output token budget for this exec call. Defaults to 10000 tokens.",
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 1048576
+              }
+            },
+            "required": [
+              "session_id",
+              "code"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "destructiveHint": true,
+            "idempotentHint": false,
+            "openWorldHint": true
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+              },
+              "exec_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+              },
+              "runtime": {
+                "type": "string",
+                "enum": [
+                  "bun",
+                  "python",
+                  "dotnet-script",
+                  "rust",
+                  "c",
+                  "cpp",
+                  "lean",
+                  "go"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "queued",
+                  "running",
+                  "ok",
+                  "error",
+                  "interrupted"
+                ]
+              },
+              "done": {
+                "type": "boolean"
+              },
+              "wall_time_seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "from_seq": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "next_seq": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "changed": {
+                "type": "boolean"
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "original_token_count": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "stdout_text": {
+                "type": "string"
+              },
+              "stderr_text": {
+                "type": "string"
+              },
+              "result_text": {
+                "type": "string"
+              },
+              "error_text": {
+                "type": "string"
+              },
+              "images": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "seq": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "mime_type": {
+                      "type": "string",
+                      "enum": [
+                        "image/png",
+                        "image/jpeg",
+                        "image/gif",
+                        "image/webp"
+                      ]
+                    },
+                    "uri": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "seq",
+                    "mime_type",
+                    "uri"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "notice": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "session_id",
+              "exec_id",
+              "runtime",
+              "status",
+              "done",
+              "wall_time_seconds",
+              "from_seq",
+              "next_seq",
+              "changed",
+              "truncated",
+              "stdout_text",
+              "stderr_text",
+              "result_text",
+              "error_text",
+              "images"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "wait",
+          "title": "Wait For Execution",
+          "description": {
+            "lines": [
+              "Waits on a yielded exec and returns new output or completion.",
+              "- Use wait only after exec returns done: false.",
+              "- session_id and exec_id identify the running execution to resume.",
+              "- from_seq selects the first output sequence to return. Use next_seq from the preceding snapshot.",
+              "- yield_time_ms controls how long to wait for more output before yielding again. Defaults to 10000 ms.",
+              "- max_output_tokens limits how much output this wait call returns. Defaults to 10000 tokens.",
+              "- wait returns only output at or after from_seq, or the terminal result when execution finishes.",
+              "- If execution is still running, wait may yield again with the same session_id and exec_id."
+            ]
+          },
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                "description": "Identifier of the session that owns the running exec."
+              },
+              "exec_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                "description": "Identifier of the running exec to resume."
+              },
+              "from_seq": {
+                "description": "First output sequence number to return. Use next_seq from the preceding exec or wait result.",
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "yield_time_ms": {
+                "description": "How long to wait for more output before yielding again. Defaults to 10000 ms.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 300000
+              },
+              "max_output_tokens": {
+                "description": "Output token budget for this wait call. Defaults to 10000 tokens.",
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 1048576
+              }
+            },
+            "required": [
+              "session_id",
+              "exec_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+              },
+              "exec_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+              },
+              "runtime": {
+                "type": "string",
+                "enum": [
+                  "bun",
+                  "python",
+                  "dotnet-script",
+                  "rust",
+                  "c",
+                  "cpp",
+                  "lean",
+                  "go"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "queued",
+                  "running",
+                  "ok",
+                  "error",
+                  "interrupted"
+                ]
+              },
+              "done": {
+                "type": "boolean"
+              },
+              "wall_time_seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "from_seq": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "next_seq": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "changed": {
+                "type": "boolean"
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "original_token_count": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "stdout_text": {
+                "type": "string"
+              },
+              "stderr_text": {
+                "type": "string"
+              },
+              "result_text": {
+                "type": "string"
+              },
+              "error_text": {
+                "type": "string"
+              },
+              "images": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "seq": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "mime_type": {
+                      "type": "string",
+                      "enum": [
+                        "image/png",
+                        "image/jpeg",
+                        "image/gif",
+                        "image/webp"
+                      ]
+                    },
+                    "uri": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "seq",
+                    "mime_type",
+                    "uri"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "notice": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "session_id",
+              "exec_id",
+              "runtime",
+              "status",
+              "done",
+              "wall_time_seconds",
+              "from_seq",
+              "next_seq",
+              "changed",
+              "truncated",
+              "stdout_text",
+              "stderr_text",
+              "result_text",
+              "error_text",
+              "images"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "session.interrupt",
+          "title": "Interrupt Execution",
+          "description": "Try a soft interrupt first. Bayma may recycle the selected language runtime if needed to recover a stuck session.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                "description": "Identifier of the Bayma session."
+              }
+            },
+            "required": [
+              "session_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "destructiveHint": true,
+            "idempotentHint": false,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "session": {
+                "type": "object",
+                "properties": {
+                  "session_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+                  },
+                  "runtime": {
+                    "type": "string",
+                    "enum": [
+                      "bun",
+                      "python",
+                      "dotnet-script",
+                      "rust",
+                      "c",
+                      "cpp",
+                      "lean",
+                      "go"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "live_idle",
+                      "live_busy",
+                      "suspended",
+                      "recovering",
+                      "quarantined",
+                      "closed"
+                    ]
+                  },
+                  "quarantine_reason": {
+                    "type": "string"
+                  },
+                  "created_at_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "updated_at_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "controller_actor_id": {
+                    "type": "string"
+                  },
+                  "observer_actor_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "history_length": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "session_id",
+                  "title",
+                  "cwd",
+                  "status",
+                  "created_at_ms",
+                  "updated_at_ms",
+                  "observer_actor_ids",
+                  "history_length"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "session"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "session.resize",
+          "title": "Resize Session Terminal",
+          "description": "Update the terminal size for a session when output depends on PTY dimensions.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                "description": "Identifier of the Bayma session."
+              },
+              "cols": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 65535,
+                "description": "Terminal width in columns."
+              },
+              "rows": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 65535,
+                "description": "Terminal height in rows."
+              }
+            },
+            "required": [
+              "session_id",
+              "cols",
+              "rows"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "destructiveHint": false,
+            "idempotentHint": false,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "session": {
+                "type": "object",
+                "properties": {
+                  "session_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+                  },
+                  "runtime": {
+                    "type": "string",
+                    "enum": [
+                      "bun",
+                      "python",
+                      "dotnet-script",
+                      "rust",
+                      "c",
+                      "cpp",
+                      "lean",
+                      "go"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "live_idle",
+                      "live_busy",
+                      "suspended",
+                      "recovering",
+                      "quarantined",
+                      "closed"
+                    ]
+                  },
+                  "quarantine_reason": {
+                    "type": "string"
+                  },
+                  "created_at_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "updated_at_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "controller_actor_id": {
+                    "type": "string"
+                  },
+                  "observer_actor_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "history_length": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "session_id",
+                  "title",
+                  "cwd",
+                  "status",
+                  "created_at_ms",
+                  "updated_at_ms",
+                  "observer_actor_ids",
+                  "history_length"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "session"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "session.close",
+          "title": "Close Session",
+          "description": "Permanently close the session and discard its live language state, persisted checkpoint, runtime scratch state, and execution history.",
+          "inputSchema": {
+            "type": "object",
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "properties": {
+              "session_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$",
+                "description": "Identifier of the Bayma session."
+              }
+            },
+            "required": [
+              "session_id"
+            ],
+            "additionalProperties": false
+          },
+          "annotations": {
+            "destructiveHint": true,
+            "idempotentHint": false,
+            "openWorldHint": false
+          },
+          "outputSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "session": {
+                "type": "object",
+                "properties": {
+                  "session_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+                  },
+                  "runtime": {
+                    "type": "string",
+                    "enum": [
+                      "bun",
+                      "python",
+                      "dotnet-script",
+                      "rust",
+                      "c",
+                      "cpp",
+                      "lean",
+                      "go"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "cwd": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "live_idle",
+                      "live_busy",
+                      "suspended",
+                      "recovering",
+                      "quarantined",
+                      "closed"
+                    ]
+                  },
+                  "quarantine_reason": {
+                    "type": "string"
+                  },
+                  "created_at_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "updated_at_ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "controller_actor_id": {
+                    "type": "string"
+                  },
+                  "observer_actor_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "history_length": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "session_id",
+                  "title",
+                  "cwd",
+                  "status",
+                  "created_at_ms",
+                  "updated_at_ms",
+                  "observer_actor_ids",
+                  "history_length"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "session"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    }
+  },
+  {
+    "step": "the resources",
+    "asked": {
+      "method": "resources/list",
+      "params": {}
+    },
+    "answered": {
+      "resources": [
+        {
+          "uri": "bayma:///sessions",
+          "name": "sessions",
+          "title": "Sessions",
+          "description": "Known Bayma sessions, including non-live recoverable state.",
+          "mimeType": "application/json"
+        },
+        {
+          "uri": "bayma:///server/events",
+          "name": "server-events",
+          "title": "Server Events",
+          "description": "Recent server-level lifecycle events.",
+          "mimeType": "application/json"
+        }
+      ]
+    }
+  },
+  {
+    "step": "the templates of resources",
+    "asked": {
+      "method": "resources/templates/list",
+      "params": {}
+    },
+    "answered": {
+      "resourceTemplates": [
+        {
+          "name": "session",
+          "uriTemplate": "bayma:///session/{sessionId}",
+          "title": "Session",
+          "description": "Status and metadata for a single session, including ownership and execution history.",
+          "mimeType": "application/json"
+        },
+        {
+          "name": "session-exec",
+          "uriTemplate": "bayma:///session/{sessionId}/exec/{execId}",
+          "title": "Execution",
+          "description": "Status, timing, code, and message summary for a single exec.",
+          "mimeType": "application/json"
+        },
+        {
+          "name": "session-exec-messages",
+          "uriTemplate": "bayma:///session/{sessionId}/exec/{execId}/messages",
+          "title": "Execution Messages",
+          "description": "Ordered stdout, stderr, result, error, and image messages for a single exec.",
+          "mimeType": "application/json"
+        },
+        {
+          "name": "session-exec-image",
+          "uriTemplate": "bayma:///session/{sessionId}/exec/{execId}/image/{seq}",
+          "title": "Execution Image",
+          "description": "An image an exec showed, as the image message at seq of its messages."
+        }
+      ]
+    }
+  },
+  {
+    "step": "no sessions yet",
+    "asked": {
+      "method": "resources/read",
+      "params": {
+        "uri": "bayma:///sessions"
+      }
+    },
+    "answered": {
+      "contents": [
+        {
+          "uri": "bayma:///sessions",
+          "mimeType": "application/json",
+          "text": {
+            "lines": [
+              "{",
+              "  \"sessions\": []",
+              "}",
+              ""
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "step": "its level of logging",
+    "asked": {
+      "method": "logging/setLevel",
+      "params": {
+        "level": "error"
+      }
+    },
+    "answered": {}
+  },
+  {
+    "step": "no method",
+    "asked": {
+      "method": "nothing/such",
+      "params": {}
+    },
+    "answered": {
+      "error": {
+        "code": -32601,
+        "message": "Method not found"
+      }
+    }
+  },
+  {
+    "step": "no resource",
+    "asked": {
+      "method": "resources/read",
+      "params": {
+        "uri": "bayma:///nothing"
+      }
+    },
+    "answered": {
+      "error": {
+        "code": -32602,
+        "message": "Resource not found: bayma:///nothing",
+        "data": {
+          "uri": "bayma:///nothing"
+        }
+      }
+    }
+  },
+  {
+    "step": "no session's resource",
+    "asked": {
+      "method": "resources/read",
+      "params": {
+        "uri": "bayma:///session/nothing"
+      }
+    },
+    "answered": {
+      "error": {
+        "code": -32603,
+        "message": "unknown session nothing"
+      }
+    }
+  },
+  {
+    "step": "no tool",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "nothing",
+        "arguments": {}
+      }
+    },
+    "answered": {
+      "error": {
+        "code": -32602,
+        "message": "Tool nothing not found"
+      }
+    }
+  },
+  {
+    "step": "no runtime",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.create",
+        "arguments": {
+          "runtime": "cobol",
+          "title": "none",
+          "cwd": "/"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.create: runtime: Invalid option: expected one of \"bun\"|\"python\"|\"dotnet-script\"|\"rust\"|\"c\"|\"cpp\"|\"lean\"|\"go\""
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "no folder",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.create",
+        "arguments": {
+          "runtime": "bun",
+          "title": "none",
+          "cwd": "/nothing/here"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "transport session <session 1> failed to start: spawn /bin/sh ENOENT"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "session.acquire_controller, of no session",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.acquire_controller",
+        "arguments": {
+          "session_id": "nothing"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "unknown session nothing"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "session.acquire_controller, told nothing",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.acquire_controller",
+        "arguments": {}
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.acquire_controller: session_id: Invalid input: expected string, received undefined"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "session.release_controller, of no session",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.release_controller",
+        "arguments": {
+          "session_id": "nothing"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "unknown session nothing"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "session.release_controller, told nothing",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.release_controller",
+        "arguments": {}
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.release_controller: session_id: Invalid input: expected string, received undefined"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "exec, of no session",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "nothing",
+          "code": "1"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "unknown session nothing"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "exec, told nothing",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {}
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool exec: session_id: Invalid input: expected string, received undefined, code: Invalid input: expected string, received undefined"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "wait, of no session",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "wait",
+        "arguments": {
+          "session_id": "nothing",
+          "exec_id": "nothing"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "unknown session nothing"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "wait, told nothing",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "wait",
+        "arguments": {}
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool wait: session_id: Invalid input: expected string, received undefined, exec_id: Invalid input: expected string, received undefined"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "session.interrupt, of no session",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.interrupt",
+        "arguments": {
+          "session_id": "nothing"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "unknown session nothing"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "session.interrupt, told nothing",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.interrupt",
+        "arguments": {}
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.interrupt: session_id: Invalid input: expected string, received undefined"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "session.resize, of no session",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.resize",
+        "arguments": {
+          "session_id": "nothing",
+          "cols": 80,
+          "rows": 24
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "unknown session nothing"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "session.resize, told nothing",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.resize",
+        "arguments": {}
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.resize: session_id: Invalid input: expected string, received undefined, cols: Invalid input: expected number, received undefined, rows: Invalid input: expected number, received undefined"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "session.close, of no session",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.close",
+        "arguments": {
+          "session_id": "nothing"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "unknown session nothing"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "session.close, told nothing",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.close",
+        "arguments": {}
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Input validation error: Invalid arguments for tool session.close: session_id: Invalid input: expected string, received undefined"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "heard unasked",
+    "asked": null,
+    "answered": []
+  }
+]

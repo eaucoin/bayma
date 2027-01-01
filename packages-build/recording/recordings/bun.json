@@ -1,0 +1,1169 @@
+[
+  {
+    "step": "create",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.create",
+        "arguments": {
+          "runtime": "bun",
+          "title": "a bun session",
+          "cwd": "<home>/bun"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": {
+            "lines": [
+              "{",
+              "  \"session\": {",
+              "    \"session_id\": \"<session 1>\",",
+              "    \"runtime\": \"bun\",",
+              "    \"title\": \"a bun session\",",
+              "    \"cwd\": \"<home>/bun\",",
+              "    \"status\": \"live_idle\",",
+              "    \"created_at_ms\": \"<time>\",",
+              "    \"updated_at_ms\": \"<time>\",",
+              "    \"controller_actor_id\": \"actor_mcp_stdio\",",
+              "    \"observer_actor_ids\": [],",
+              "    \"history_length\": 0",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "structuredContent": {
+        "session": {
+          "session_id": "<session 1>",
+          "runtime": "bun",
+          "title": "a bun session",
+          "cwd": "<home>/bun",
+          "status": "live_idle",
+          "created_at_ms": "<time>",
+          "updated_at_ms": "<time>",
+          "controller_actor_id": "actor_mcp_stdio",
+          "observer_actor_ids": [],
+          "history_length": 0
+        }
+      }
+    }
+  },
+  {
+    "step": "subscribe",
+    "asked": {
+      "method": "resources/subscribe",
+      "params": {
+        "uri": "bayma:///session/<session 1>"
+      }
+    },
+    "answered": {}
+  },
+  {
+    "step": "define",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "const marker = 41",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "41"
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 1>",
+        "runtime": "bun",
+        "status": "ok",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": "",
+        "stderr_text": "",
+        "result_text": "41",
+        "error_text": "",
+        "images": []
+      }
+    }
+  },
+  {
+    "step": "read",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "marker + 1",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "42"
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 2>",
+        "runtime": "bun",
+        "status": "ok",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": "",
+        "stderr_text": "",
+        "result_text": "42",
+        "error_text": "",
+        "images": []
+      }
+    }
+  },
+  {
+    "step": "out",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "console.log(\"out\")",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "out"
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 3>",
+        "runtime": "bun",
+        "status": "ok",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": {
+          "lines": [
+            "out",
+            ""
+          ]
+        },
+        "stderr_text": "",
+        "result_text": "",
+        "error_text": "",
+        "images": []
+      }
+    }
+  },
+  {
+    "step": "err",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "console.error(\"err\")",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "err"
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 4>",
+        "runtime": "bun",
+        "status": "ok",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": "",
+        "stderr_text": {
+          "lines": [
+            "err",
+            ""
+          ]
+        },
+        "result_text": "",
+        "error_text": "",
+        "images": []
+      }
+    }
+  },
+  {
+    "step": "failing",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "throw new TypeError(\"no\")",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": {
+            "lines": [
+              "TypeError: no",
+              "    at <anonymous> (unknown:2:22)",
+              "    at <anonymous> (unknown:3:3)",
+              "    at eval (unknown)",
+              "    at <anonymous> ([repl]:287:49)"
+            ]
+          }
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 5>",
+        "runtime": "bun",
+        "status": "error",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": "",
+        "stderr_text": "",
+        "result_text": "",
+        "error_text": {
+          "lines": [
+            "TypeError: no",
+            "    at <anonymous> (unknown:2:22)",
+            "    at <anonymous> (unknown:3:3)",
+            "    at eval (unknown)",
+            "    at <anonymous> ([repl]:287:49)"
+          ]
+        },
+        "images": []
+      }
+    }
+  },
+  {
+    "step": "refused",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "let (",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "BuildMessage: Unexpected end of file"
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 6>",
+        "runtime": "bun",
+        "status": "error",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": "",
+        "stderr_text": "",
+        "result_text": "",
+        "error_text": "BuildMessage: Unexpected end of file",
+        "images": []
+      }
+    }
+  },
+  {
+    "step": "read, after a failure",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "marker + 1",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "42"
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 7>",
+        "runtime": "bun",
+        "status": "ok",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": "",
+        "stderr_text": "",
+        "result_text": "42",
+        "error_text": "",
+        "images": []
+      }
+    }
+  },
+  {
+    "step": "write a checkpoint",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "$checkpoint = new Map([[\"answer\", 41]]); \"seeded\"",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "\"seeded\""
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 8>",
+        "runtime": "bun",
+        "status": "ok",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": "",
+        "stderr_text": "",
+        "result_text": "\"seeded\"",
+        "error_text": "",
+        "images": []
+      }
+    }
+  },
+  {
+    "step": "show an image",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "$displayImage(\"pixel.png\")",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": ""
+        },
+        {
+          "type": "image",
+          "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+          "mimeType": "image/png"
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 9>",
+        "runtime": "bun",
+        "status": "ok",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": "",
+        "stderr_text": "",
+        "result_text": "",
+        "error_text": "",
+        "images": [
+          {
+            "seq": 1,
+            "mime_type": "image/png",
+            "uri": "bayma:///session/<session 1>/exec/<exec 9>/image/1"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "step": "resize",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.resize",
+        "arguments": {
+          "session_id": "<session 1>",
+          "cols": 100,
+          "rows": 30
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": {
+            "lines": [
+              "{",
+              "  \"session\": {",
+              "    \"session_id\": \"<session 1>\",",
+              "    \"runtime\": \"bun\",",
+              "    \"title\": \"a bun session\",",
+              "    \"cwd\": \"<home>/bun\",",
+              "    \"status\": \"live_idle\",",
+              "    \"created_at_ms\": \"<time>\",",
+              "    \"updated_at_ms\": \"<time>\",",
+              "    \"controller_actor_id\": \"actor_mcp_stdio\",",
+              "    \"observer_actor_ids\": [],",
+              "    \"history_length\": 9",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "structuredContent": {
+        "session": {
+          "session_id": "<session 1>",
+          "runtime": "bun",
+          "title": "a bun session",
+          "cwd": "<home>/bun",
+          "status": "live_idle",
+          "created_at_ms": "<time>",
+          "updated_at_ms": "<time>",
+          "controller_actor_id": "actor_mcp_stdio",
+          "observer_actor_ids": [],
+          "history_length": 9
+        }
+      }
+    }
+  },
+  {
+    "step": "interrupt",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.interrupt",
+        "arguments": {
+          "session_id": "<session 1>"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": {
+            "lines": [
+              "{",
+              "  \"session\": {",
+              "    \"session_id\": \"<session 1>\",",
+              "    \"runtime\": \"bun\",",
+              "    \"title\": \"a bun session\",",
+              "    \"cwd\": \"<home>/bun\",",
+              "    \"status\": \"live_idle\",",
+              "    \"created_at_ms\": \"<time>\",",
+              "    \"updated_at_ms\": \"<time>\",",
+              "    \"controller_actor_id\": \"actor_mcp_stdio\",",
+              "    \"observer_actor_ids\": [],",
+              "    \"history_length\": 10",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "structuredContent": {
+        "session": {
+          "session_id": "<session 1>",
+          "runtime": "bun",
+          "title": "a bun session",
+          "cwd": "<home>/bun",
+          "status": "live_idle",
+          "created_at_ms": "<time>",
+          "updated_at_ms": "<time>",
+          "controller_actor_id": "actor_mcp_stdio",
+          "observer_actor_ids": [],
+          "history_length": 10
+        }
+      }
+    }
+  },
+  {
+    "step": "what was interrupted",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "wait",
+        "arguments": {
+          "session_id": "<session 1>",
+          "exec_id": "<exec 10>",
+          "from_seq": 1,
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "going"
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 10>",
+        "runtime": "bun",
+        "status": "interrupted",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": {
+          "lines": [
+            "going",
+            ""
+          ]
+        },
+        "stderr_text": "",
+        "result_text": "",
+        "error_text": "",
+        "images": []
+      }
+    }
+  },
+  {
+    "step": "read, after an interrupt",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "marker + 1",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": {
+            "lines": [
+              "bayma: the interrupted exec could be stopped only with this session's runtime, which was started again from its checkpoint committed at <time>: only its checkpointed state survived, and the rest of its live state is gone.",
+              "ReferenceError: marker is not defined",
+              "    at <anonymous> (unknown:4:18)",
+              "    at <anonymous> (unknown:6:3)",
+              "    at eval (unknown)",
+              "    at <anonymous> ([repl]:287:49)"
+            ]
+          }
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 11>",
+        "runtime": "bun",
+        "status": "error",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": "",
+        "stderr_text": "",
+        "result_text": "",
+        "error_text": {
+          "lines": [
+            "ReferenceError: marker is not defined",
+            "    at <anonymous> (unknown:4:18)",
+            "    at <anonymous> (unknown:6:3)",
+            "    at eval (unknown)",
+            "    at <anonymous> ([repl]:287:49)"
+          ]
+        },
+        "images": [],
+        "notice": "bayma: the interrupted exec could be stopped only with this session's runtime, which was started again from its checkpoint committed at <time>: only its checkpointed state survived, and the rest of its live state is gone."
+      }
+    }
+  },
+  {
+    "step": "an exec",
+    "asked": {
+      "method": "resources/read",
+      "params": {
+        "uri": "bayma:///session/<session 1>/exec/<exec 3>"
+      }
+    },
+    "answered": {
+      "contents": [
+        {
+          "uri": "bayma:///session/<session 1>/exec/<exec 3>",
+          "mimeType": "application/json",
+          "text": {
+            "lines": [
+              "{",
+              "  \"sessionId\": \"<session 1>\",",
+              "  \"exec\": {",
+              "    \"execId\": \"<exec 3>\",",
+              "    \"code\": \"console.log(\\\"out\\\")\",",
+              "    \"status\": \"ok\",",
+              "    \"submittedAtMs\": \"<time>\",",
+              "    \"messages\": [",
+              "      {",
+              "        \"seq\": 1,",
+              "        \"messageId\": \"<exec 3>_1\",",
+              "        \"kind\": \"stdout\",",
+              "        \"text\": \"out\\n\",",
+              "        \"occurredAtMs\": \"<time>\"",
+              "      }",
+              "    ],",
+              "    \"startedAtMs\": \"<time>\",",
+              "    \"finishedAtMs\": \"<time>\",",
+              "    \"durationMs\": \"<time>\"",
+              "  }",
+              "}",
+              ""
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "step": "its messages",
+    "asked": {
+      "method": "resources/read",
+      "params": {
+        "uri": "bayma:///session/<session 1>/exec/<exec 3>/messages"
+      }
+    },
+    "answered": {
+      "contents": [
+        {
+          "uri": "bayma:///session/<session 1>/exec/<exec 3>/messages",
+          "mimeType": "application/json",
+          "text": {
+            "lines": [
+              "{",
+              "  \"sessionId\": \"<session 1>\",",
+              "  \"execId\": \"<exec 3>\",",
+              "  \"messages\": [",
+              "    {",
+              "      \"seq\": 1,",
+              "      \"messageId\": \"<exec 3>_1\",",
+              "      \"kind\": \"stdout\",",
+              "      \"text\": \"out\\n\",",
+              "      \"occurredAtMs\": \"<time>\"",
+              "    }",
+              "  ]",
+              "}",
+              ""
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "step": "the session",
+    "asked": {
+      "method": "resources/read",
+      "params": {
+        "uri": "bayma:///session/<session 1>"
+      }
+    },
+    "answered": {
+      "contents": [
+        {
+          "uri": "bayma:///session/<session 1>",
+          "mimeType": "application/json",
+          "text": {
+            "lines": [
+              "{",
+              "  \"session\": {",
+              "    \"sessionId\": \"<session 1>\",",
+              "    \"runtimeId\": \"bun\",",
+              "    \"title\": \"a bun session\",",
+              "    \"cwd\": \"<home>/bun\",",
+              "    \"status\": \"live_idle\",",
+              "    \"createdAtMs\": \"<time>\",",
+              "    \"updatedAtMs\": \"<time>\",",
+              "    \"controllerActorId\": \"actor_mcp_stdio\",",
+              "    \"observerActorIds\": [],",
+              "    \"historyLength\": 11,",
+              "    \"queuedExecIds\": [],",
+              "    \"latestExecId\": \"<exec 11>\",",
+              "    \"execCount\": 11",
+              "  }",
+              "}",
+              ""
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "step": "heard unasked",
+    "asked": null,
+    "answered": [
+      "notifications/resources/list_changed",
+      "notifications/resources/updated"
+    ]
+  },
+  {
+    "step": "the sessions left",
+    "asked": {
+      "method": "resources/read",
+      "params": {
+        "uri": "bayma:///sessions"
+      }
+    },
+    "answered": {
+      "contents": [
+        {
+          "uri": "bayma:///sessions",
+          "mimeType": "application/json",
+          "text": {
+            "lines": [
+              "{",
+              "  \"sessions\": [",
+              "    {",
+              "      \"sessionId\": \"<session 1>\",",
+              "      \"runtimeId\": \"bun\",",
+              "      \"title\": \"a bun session\",",
+              "      \"cwd\": \"<home>/bun\",",
+              "      \"status\": \"suspended\",",
+              "      \"createdAtMs\": \"<time>\",",
+              "      \"updatedAtMs\": \"<time>\",",
+              "      \"observerActorIds\": [],",
+              "      \"historyLength\": 11",
+              "    }",
+              "  ]",
+              "}",
+              ""
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "step": "take control",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.acquire_controller",
+        "arguments": {
+          "session_id": "<session 1>"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": {
+            "lines": [
+              "{",
+              "  \"session\": {",
+              "    \"session_id\": \"<session 1>\",",
+              "    \"runtime\": \"bun\",",
+              "    \"title\": \"a bun session\",",
+              "    \"cwd\": \"<home>/bun\",",
+              "    \"status\": \"suspended\",",
+              "    \"created_at_ms\": \"<time>\",",
+              "    \"updated_at_ms\": \"<time>\",",
+              "    \"controller_actor_id\": \"actor_mcp_stdio\",",
+              "    \"observer_actor_ids\": [],",
+              "    \"history_length\": 11",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "structuredContent": {
+        "session": {
+          "session_id": "<session 1>",
+          "runtime": "bun",
+          "title": "a bun session",
+          "cwd": "<home>/bun",
+          "status": "suspended",
+          "created_at_ms": "<time>",
+          "updated_at_ms": "<time>",
+          "controller_actor_id": "actor_mcp_stdio",
+          "observer_actor_ids": [],
+          "history_length": 11
+        }
+      }
+    }
+  },
+  {
+    "step": "read the checkpoint, restarted",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "$checkpoint.get(\"answer\") + 1",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": {
+            "lines": [
+              "bayma: this session came back whole after the server it ran in stopped; its live state survived, but its network connections were closed, those over loopback too.",
+              "42"
+            ]
+          }
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 12>",
+        "runtime": "bun",
+        "status": "ok",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": "",
+        "stderr_text": "",
+        "result_text": "42",
+        "error_text": "",
+        "images": [],
+        "notice": "bayma: this session came back whole after the server it ran in stopped; its live state survived, but its network connections were closed, those over loopback too."
+      }
+    }
+  },
+  {
+    "step": "read, restarted",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "marker + 1",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": {
+            "lines": [
+              "ReferenceError: marker is not defined",
+              "    at <anonymous> (unknown:4:18)",
+              "    at <anonymous> (unknown:6:3)",
+              "    at eval (unknown)",
+              "    at <anonymous> ([repl]:287:49)"
+            ]
+          }
+        }
+      ],
+      "structuredContent": {
+        "session_id": "<session 1>",
+        "exec_id": "<exec 13>",
+        "runtime": "bun",
+        "status": "error",
+        "done": true,
+        "wall_time_seconds": "<time>",
+        "from_seq": 1,
+        "next_seq": 2,
+        "changed": true,
+        "truncated": false,
+        "stdout_text": "",
+        "stderr_text": "",
+        "result_text": "",
+        "error_text": {
+          "lines": [
+            "ReferenceError: marker is not defined",
+            "    at <anonymous> (unknown:4:18)",
+            "    at <anonymous> (unknown:6:3)",
+            "    at eval (unknown)",
+            "    at <anonymous> ([repl]:287:49)"
+          ]
+        },
+        "images": []
+      }
+    }
+  },
+  {
+    "step": "give up control",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.release_controller",
+        "arguments": {
+          "session_id": "<session 1>"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": {
+            "lines": [
+              "{",
+              "  \"session\": {",
+              "    \"session_id\": \"<session 1>\",",
+              "    \"runtime\": \"bun\",",
+              "    \"title\": \"a bun session\",",
+              "    \"cwd\": \"<home>/bun\",",
+              "    \"status\": \"live_idle\",",
+              "    \"created_at_ms\": \"<time>\",",
+              "    \"updated_at_ms\": \"<time>\",",
+              "    \"observer_actor_ids\": [],",
+              "    \"history_length\": 13",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "structuredContent": {
+        "session": {
+          "session_id": "<session 1>",
+          "runtime": "bun",
+          "title": "a bun session",
+          "cwd": "<home>/bun",
+          "status": "live_idle",
+          "created_at_ms": "<time>",
+          "updated_at_ms": "<time>",
+          "observer_actor_ids": [],
+          "history_length": 13
+        }
+      }
+    }
+  },
+  {
+    "step": "run, without control",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "marker + 1",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "write action requires controller lease"
+        }
+      ],
+      "isError": true
+    }
+  },
+  {
+    "step": "take control again",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.acquire_controller",
+        "arguments": {
+          "session_id": "<session 1>"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": {
+            "lines": [
+              "{",
+              "  \"session\": {",
+              "    \"session_id\": \"<session 1>\",",
+              "    \"runtime\": \"bun\",",
+              "    \"title\": \"a bun session\",",
+              "    \"cwd\": \"<home>/bun\",",
+              "    \"status\": \"live_idle\",",
+              "    \"created_at_ms\": \"<time>\",",
+              "    \"updated_at_ms\": \"<time>\",",
+              "    \"controller_actor_id\": \"actor_mcp_stdio\",",
+              "    \"observer_actor_ids\": [],",
+              "    \"history_length\": 13",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "structuredContent": {
+        "session": {
+          "session_id": "<session 1>",
+          "runtime": "bun",
+          "title": "a bun session",
+          "cwd": "<home>/bun",
+          "status": "live_idle",
+          "created_at_ms": "<time>",
+          "updated_at_ms": "<time>",
+          "controller_actor_id": "actor_mcp_stdio",
+          "observer_actor_ids": [],
+          "history_length": 13
+        }
+      }
+    }
+  },
+  {
+    "step": "close",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "session.close",
+        "arguments": {
+          "session_id": "<session 1>"
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": {
+            "lines": [
+              "{",
+              "  \"session\": {",
+              "    \"session_id\": \"<session 1>\",",
+              "    \"runtime\": \"bun\",",
+              "    \"title\": \"a bun session\",",
+              "    \"cwd\": \"<home>/bun\",",
+              "    \"status\": \"closed\",",
+              "    \"created_at_ms\": \"<time>\",",
+              "    \"updated_at_ms\": \"<time>\",",
+              "    \"controller_actor_id\": \"actor_mcp_stdio\",",
+              "    \"observer_actor_ids\": [],",
+              "    \"history_length\": 13",
+              "  }",
+              "}"
+            ]
+          }
+        }
+      ],
+      "structuredContent": {
+        "session": {
+          "session_id": "<session 1>",
+          "runtime": "bun",
+          "title": "a bun session",
+          "cwd": "<home>/bun",
+          "status": "closed",
+          "created_at_ms": "<time>",
+          "updated_at_ms": "<time>",
+          "controller_actor_id": "actor_mcp_stdio",
+          "observer_actor_ids": [],
+          "history_length": 13
+        }
+      }
+    }
+  },
+  {
+    "step": "run, closed",
+    "asked": {
+      "method": "tools/call",
+      "params": {
+        "name": "exec",
+        "arguments": {
+          "session_id": "<session 1>",
+          "code": "marker + 1",
+          "yield_time_ms": 300000
+        }
+      }
+    },
+    "answered": {
+      "content": [
+        {
+          "type": "text",
+          "text": "unknown session <session 1>"
+        }
+      ],
+      "isError": true
+    }
+  }
+]

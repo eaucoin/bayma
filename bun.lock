@@ -49,6 +49,14 @@
         "effect": "catalog:",
       },
     },
+    "packages-build/recording": {
+      "name": "@bayma/recording",
+      "version": "0.15.22",
+      "dependencies": {
+        "@effect/platform-bun": "catalog:",
+        "effect": "catalog:",
+      },
+    },
     "packages-build/static": {
       "name": "@bayma/static",
       "version": "0.15.22",
@@ -151,6 +159,8 @@
     "@bayma/core": ["@bayma/core@workspace:packages/core"],
 
     "@bayma/lint-rules": ["@bayma/lint-rules@workspace:packages-build/lint-rules"],
+
+    "@bayma/recording": ["@bayma/recording@workspace:packages-build/recording"],
 
     "@bayma/runtime-bun": ["@bayma/runtime-bun@workspace:packages/runtime-bun"],
 

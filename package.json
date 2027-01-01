@@ -16,6 +16,7 @@
   },
   "scripts": {
     "static": "bun --env-file=otel.env tooling/src/cli.ts static",
+    "recording": "bun --env-file=otel.env tooling/src/cli.ts recording",
     "build": "bun --env-file=otel.env tooling/src/cli.ts build",
     "pin": "bun --env-file=otel.env tooling/src/cli.ts pin",
     "provision": "bun --env-file=otel.env tooling/src/cli.ts provision",
@@ -26,7 +27,6 @@
     "test:shard": "bun --env-file=otel.env tooling/src/cli.ts test-shard",
     "test:e2e": "bun --env-file=otel.env tooling/src/cli.ts test tests/e2e",
     "test:sandbox": "bun --env-file=otel.env tooling/src/cli.ts test tests/sandbox",
-    "typecheck": "bun --env-file=otel.env tooling/src/cli.ts typecheck",
     "format": "bun --env-file=otel.env tooling/src/cli.ts format",
     "format:check": "bun --env-file=otel.env tooling/src/cli.ts format --check"
   },

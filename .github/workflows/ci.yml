@@ -131,6 +131,11 @@ jobs:
       - run: bun run toolchains pull
       - run: bun run payload
       - run: bun run image
+      # What the image answers is what the recorded release did, to the letter.
+      - timeout-minutes: 20
+        run: |
+          version=$(bun -p 'require("./packages/server/package.json").version')
+          bun run recording --image "bayma:$version" --bayma-version "$version" --user "$(id -u):$(id -g)"
       - run: bun run test:e2e
 
   # The image saved whole and restored by gVisor's runsc, as a host that runs
