@@ -17,13 +17,13 @@ import {
 } from "../support/fake-mcp-clients.ts";
 
 // The bayma package as its users run it: packed by npm from what `bun run
-// build` left in packages/cli/dist, installed as npx installs it, and run in
+// build` left in dist/bayma-repl, installed as npx installs it, and run in
 // a home of its own against the image `bun run image` builds, which
 // BAYMA_IMAGE names, with fake claude and codex commands on PATH.
 
 const repoRoot = resolve(import.meta.dir, "..", "..");
 const version = JSON.parse(
-  readFileSync(join(repoRoot, "packages", "cli", "package.json"), "utf8"),
+  readFileSync(join(repoRoot, "packages", "server", "package.json"), "utf8"),
 ).version as string;
 const IMAGE = `bayma:${version}`;
 const IMAGE_TIMEOUT_MS = 1_800_000;
@@ -88,7 +88,7 @@ slow(
       const packed = await run(
         ["npm", "pack", "--json", "--pack-destination", home],
         env,
-        join(repoRoot, "packages", "cli"),
+        join(repoRoot, "dist", "bayma-repl"),
       );
       expect(packed.exitCode).toBe(0);
       const [{ filename }] = JSON.parse(packed.stdout) as {
@@ -122,19 +122,15 @@ slow(
         "bayma",
         "cli",
         version,
-        "bayma.js",
+        "bayma",
       );
       expect(existsSync(cli)).toBe(true);
       const runs = fakeMcpClientRuns(log);
       expect(runs).toHaveLength(4);
-      expect(runs[1]).toMatch(
-        new RegExp(
-          `^claude mcp add --scope user bayma -- /\\S+/node ${cli} mcp-stdio$`,
-        ),
+      expect(runs[1]).toBe(
+        `claude mcp add --scope user bayma -- ${cli} mcp-stdio`,
       );
-      expect(runs[3]).toMatch(
-        new RegExp(`^codex mcp add bayma -- /\\S+/node ${cli} mcp-stdio$`),
-      );
+      expect(runs[3]).toBe(`codex mcp add bayma -- ${cli} mcp-stdio`);
       expect(
         readFileSync(
           join(
@@ -153,8 +149,8 @@ slow(
       // the launcher's stdin, and so the server's, which ends it.
       const client = await McpStdioClient.launch(
         {
-          command: "node",
-          args: [cli],
+          command: cli,
+          args: [],
           binaryLabel: "bayma launcher",
         },
         { stateDir: join(home, ".local", "state", "bayma", "e2e"), env },
@@ -185,7 +181,7 @@ slow(
       await expectNoContainers(home);
 
       // A launcher whose stdin ends exits as its server does, with its status.
-      const launcher = Bun.spawn(["node", cli, "mcp-stdio"], {
+      const launcher = Bun.spawn([cli, "mcp-stdio"], {
         cwd: home,
         env,
         stdin: "pipe",
@@ -240,4 +236,29 @@ slow(
     }
   }),
   { millis: IMAGE_TIMEOUT_MS },
+);
+
+slow(
+  "the bayma command runs where the C library is musl",
+  "a container is run",
+  promised(async () => {
+    const { exitCode, output } = await run(
+      [
+        "docker",
+        "run",
+        "--rm",
+        "--volume",
+        `${join(repoRoot, "dist", "bayma-repl")}:/bayma-repl:ro`,
+        "node:24-alpine",
+        "/bayma-repl/bin/bayma",
+        "version",
+      ],
+      processEnvironment(),
+    );
+    expect({ exitCode, last: output.trim().split("\n").at(-1) }).toEqual({
+      exitCode: 0,
+      last: version,
+    });
+  }),
+  { millis: 300_000 },
 );

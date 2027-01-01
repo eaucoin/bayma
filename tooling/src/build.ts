@@ -15,11 +15,10 @@ export const PROGRAM_DIR = "bayma";
 export const PROGRAM = join(PROGRAM_DIR, "bayma");
 
 /**
- * The Bun a program carries: the one that asks no more of a processor than
- * x86-64 does, as bayma runs wherever its image does.
+ * The Bun a program carries unless another is asked for: the one that asks no
+ * more of a processor than x86-64 does, as bayma runs wherever its image does.
  */
 const TARGET = "bun-linux-x64-baseline";
-const RUNTIME = "@oven/bun-linux-x64-baseline/bin/bun";
 
 export interface PackageManifest {
   name: string;
@@ -53,12 +52,19 @@ export interface BuildResult {
 /**
  * Compiles `entrypoint` ahead of time to a program that runs by itself, at
  * `program`, and returns the modules it holds. What it is compiled with is
- * pinned by the lock file, the Bun it carries among it.
+ * pinned by the lock file, the Bun it carries among it. To `trim` it leaves out
+ * of that Bun what the program never calls. Without `aot` the program carries
+ * its JavaScript, and compiles it as it runs.
  */
 export async function compile(
   repoRoot: string,
   entrypoint: string,
   program: string,
+  {
+    target = TARGET,
+    aot = true,
+    trim = false,
+  }: { target?: string; aot?: boolean; trim?: boolean } = {},
 ): Promise<string[]> {
   const metafile = `${program}.meta.json`;
   await runOrThrow(
@@ -67,10 +73,12 @@ export async function compile(
       "compile",
       "--no-script",
       join(repoRoot, entrypoint),
+      ...(aot ? [] : ["--no-aot"]),
+      ...(trim ? ["--trim"] : []),
       "--target",
-      TARGET,
+      target,
       "--compile-executable-path",
-      createRequire(import.meta.url).resolve(RUNTIME),
+      createRequire(import.meta.url).resolve(`@oven/${target}/bin/bun`),
       "--outfile",
       program,
       `--metafile=${metafile}`,

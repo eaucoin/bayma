@@ -43,6 +43,8 @@ export interface FakeContainer {
 export interface FakeDockerOptions {
   /** The images it has, by every reference that names them. */
   readonly images?: Readonly<Record<string, ImageInspect & ImageSummary>>;
+  /** The images it has a container of already, which runs. */
+  readonly running?: ReadonlyArray<string>;
   /** The lines a pull is answered with. */
   readonly pull?: ReadonlyArray<string>;
   /** The status a container exits with of itself, by its command. */
@@ -95,6 +97,7 @@ const Spec = Schema.fromJsonString(ContainerCreateRequestJson);
 /** Starts an engine, which ends with the scope. */
 export const fakeDocker = Effect.fn("fakeDocker")(function* ({
   images = {},
+  running = [],
   pull = [],
   exitStatus = () => 0,
 }: FakeDockerOptions = {}) {
@@ -248,11 +251,12 @@ export const fakeDocker = Effect.fn("fakeDocker")(function* ({
     if (at === "/containers/json") {
       return yield* reply(
         200,
-        [...containers.values()].flatMap((each) =>
-          each.started && !each.removed
-            ? [{ Id: each.id, Image: each.spec.Image, State: "running" }]
-            : [],
-        ),
+        [
+          ...running,
+          ...[...containers.values()].flatMap((each) =>
+            each.started && !each.removed ? [each.spec.Image] : [],
+          ),
+        ].map((Image) => ({ Image, State: "running" })),
       );
     }
     if (at === "/containers/create") {

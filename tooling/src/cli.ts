@@ -18,8 +18,8 @@ const workDir = join(repoRoot, ".work");
 function usage(): never {
   console.error(`usage: bun tooling/src/cli.ts <command>
 
-  build                  compile the server into dist, and bundle the bayma
-                         command into packages/cli/dist
+  build                  compile the server, and the bayma command's package,
+                         into dist
   pin DIGEST             pin the bayma command to the image of DIGEST, as a
                          release does once it has pushed the image
   provision              download and verify every pinned toolchain into .work
@@ -67,8 +67,7 @@ const COMMANDS: Record<string, (args: string[]) => Promise<number>> = {
   async build() {
     const result = await build(repoRoot, distDir);
     console.log(`built ${result.program}`);
-    const cli = await buildCli(repoRoot);
-    console.log(`built ${cli.bundle}`);
+    console.log(`built ${await buildCli(repoRoot, distDir)}`);
     return 0;
   },
   async pin([digest, ...rest]) {

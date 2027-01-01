@@ -50,7 +50,6 @@ jobs:
       # The image and the bayma command are released at the tag's version.
       - run: |
           test "v$(bun -p 'require("./packages/server/package.json").version')" = "$GITHUB_REF_NAME"
-          test "v$(bun -p 'require("./packages/cli/package.json").version')" = "$GITHUB_REF_NAME"
       - run: bun install --frozen-lockfile
       - run: bun run build
       # The payload and the image built from it take more disk than some
@@ -103,7 +102,7 @@ jobs:
           DIGEST: ${{ steps.push.outputs.digest }}
       # Published with provenance, as trusted publishing does by itself;
       # tolerates a re-run over a version npm has already.
-      - working-directory: packages/cli
+      - working-directory: dist/bayma-repl
         run: |
           if npm view "bayma-repl@${GITHUB_REF_NAME#v}" version >/dev/null 2>&1; then
             echo "bayma-repl ${GITHUB_REF_NAME#v} is on npm already"

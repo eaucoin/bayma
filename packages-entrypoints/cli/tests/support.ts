@@ -53,10 +53,7 @@ export const start = Effect.fnUntraced(function* (
 ) {
   const child = yield* ChildProcess.make(
     Bun.which("bun") ?? "bun",
-    [
-      new URL("../../../packages/cli/src/main.ts", import.meta.url).pathname,
-      ...args,
-    ],
+    [new URL("../src/main.ts", import.meta.url).pathname, ...args],
     { env: { ...env }, cwd: env["HOME"], stdin },
   );
   return {

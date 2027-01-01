@@ -2,7 +2,7 @@
 # process snapshots take, on Ubuntu 24.04. Built by `bun run image` from what
 # `bun run build` and `bun run payload` leave in dist/.
 #
-# Run it as the bayma command does (packages/cli/src/launcher.ts): as the
+# Run it as the bayma command does (packages-entrypoints/cli/src/container.ts): as the
 # invoking user, with their home mounted at the same path, and with the
 # capabilities and seccomp profile CRIU needs.
 

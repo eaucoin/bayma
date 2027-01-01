@@ -1,0 +1,15 @@
+#!/bin/sh
+# The bayma command, as npx runs it: the program of this package that runs here. What is installed
+# for MCP clients to launch is that program alone.
+case "$(uname -s)-$(uname -m)" in
+Linux-x86_64) ;;
+*)
+  echo "bayma: bayma runs on Linux (x64) with Docker, and this is $(uname -s) ($(uname -m))" >&2
+  exit 1
+  ;;
+esac
+package="$(dirname "$(readlink -f "$0")")/.."
+if [ -e /lib/ld-musl-x86_64.so.1 ]; then
+  exec "$package/linux-x64-musl/bayma" "$@"
+fi
+exec "$package/linux-x64/bayma" "$@"

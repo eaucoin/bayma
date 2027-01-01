@@ -59,6 +59,6 @@ makes it easier to add new runtimes and platforms.
 ## Development
 
 See `package.json` for the development scripts, `Dockerfile` for the image,
-`packages/cli` for the `bayma` command npm publishes as `bayma-repl`,
+`packages-entrypoints/cli` for the `bayma` command npm publishes as `bayma-repl`,
 `.github/workflows/` for the GitHub Actions workflows, and
 `.agents/skills/development-observability/` for development observability.

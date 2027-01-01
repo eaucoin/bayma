@@ -141,13 +141,6 @@
         "effect": "catalog:",
       },
     },
-    "packages/cli": {
-      "name": "bayma-repl",
-      "version": "0.15.24",
-      "bin": {
-        "bayma": "dist/bayma.js",
-      },
-    },
     "packages/core": {
       "name": "@bayma/engine",
       "version": "0.15.24",
@@ -231,6 +224,7 @@
       },
       "devDependencies": {
         "@oven/bun-linux-x64-baseline": "1.5.0",
+        "@oven/bun-linux-x64-musl-baseline": "1.5.0",
       },
     },
   },
@@ -338,6 +332,8 @@
 
     "@oven/bun-linux-x64-baseline": ["@oven/bun-linux-x64-baseline@1.5.0", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-IqKaO8sYyULHJnqfkC7fd8UxtUD92W08UjbQXDmode8b1vu3KOL0FKo3NitCi74Nua1+RESMdBBIyc1fPATCvA=="],
 
+    "@oven/bun-linux-x64-musl-baseline": ["@oven/bun-linux-x64-musl-baseline@1.5.0", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-vu4IAz1omVGi64e/Y1Zv7E+fxelzNJsk/evPbI7pMAjpxXZZ8jMjLQXUTIfi5tPwrM9Xzr8WmcGUpnC3hRG+Uw=="],
+
     "@redis/bloom": ["@redis/bloom@6.4.0", "", { "peerDependencies": { "@redis/client": "^6.4.0" } }, "sha512-haBv1OKeJoKxoAxwKEHPDKdoZaLIuWAKNr4VFRF2C3Rjjn7Ese5fijEW6295rMBIyddZfuIOcvH1aZ/yKzy8vQ=="],
 
     "@redis/client": ["@redis/client@6.4.0", "", { "peerDependencies": { "@node-rs/xxhash": "^1.1.0", "@opentelemetry/api": ">=1 <2" }, "optionalPeers": ["@node-rs/xxhash", "@opentelemetry/api"] }, "sha512-XEFSX0W1BUVFwtWC41vk5P/U5CqvacBWypFbmYHdF1gJeIYWWmEzsM2R5mPb+65SdODFQk7xuuMPFP6s1t9nhw=="],
@@ -357,8 +353,6 @@
     "ansi-styles": ["ansi-styles@4.3.0", "", { "dependencies": { "color-convert": "^2.0.1" } }, "sha512-zbB9rCJAT1rbjiVDb2hqKFHNYLxgtk8NURxZ3IZwD3F6NtxbXZQCnnSi1Lkx+IDohdPlFp222wVALIheZJQSEg=="],
 
     "anynum": ["anynum@1.0.1", "", {}, "sha512-N6//FLET/tXYNM/F6ABca1oH6fWB+KlTt909Le28WMDBk8oaT4vY17DCrwg2MvmuqUKt3Ni4N5dGJ/EoBgcO6A=="],
-
-    "bayma-repl": ["bayma-repl@workspace:packages/cli"],
 
     "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
 
