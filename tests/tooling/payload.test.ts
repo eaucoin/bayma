@@ -1,4 +1,4 @@
-import { expect, live, promised } from "@bayma/testing";
+import { expect, live, promised, slow } from "@bayma/testing";
 import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { RUNTIME_IDS, readPayloadManifest } from "@bayma/engine";
@@ -71,8 +71,9 @@ live(
   { where: existsSync(join(payloadDir, "payload.json")) },
 );
 
-live(
+slow(
   "anyone may read the assembled payload and run its programs",
+  "every file of the payload is looked at",
   promised(() => {
     // bayma's image runs as whoever starts it.
     const closed = readdirSync(payloadDir, {

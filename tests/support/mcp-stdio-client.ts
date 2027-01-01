@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -65,13 +65,16 @@ export class McpStdioClient {
   readonly client: Client;
   private readonly tempRoot: string;
   private readonly serverStderr: string[];
+  private readonly serverPid: number | null;
 
   private constructor(
     client: Client,
     tempRoot: string,
     serverStderr: string[],
+    serverPid: number | null,
   ) {
     this.client = client;
+    this.serverPid = serverPid;
     this.tempRoot = tempRoot;
     this.serverStderr = serverStderr;
     client.setNotificationHandler(
@@ -143,7 +146,7 @@ export class McpStdioClient {
     transport.stderr?.on("end", () => serverLog?.end());
     try {
       await client.connect(transport);
-      return new McpStdioClient(client, tempRoot, serverStderr);
+      return new McpStdioClient(client, tempRoot, serverStderr, transport.pid);
     } catch (error) {
       const cleanupFailures: unknown[] = [];
       try {
@@ -313,7 +316,9 @@ export class McpStdioClient {
   async close(): Promise<void> {
     const failures: unknown[] = [];
     try {
-      await withMcpCloseTimeout(this.client.close());
+      await withMcpCloseTimeout(
+        this.client.close().then(() => exited(this.serverPid)),
+      );
     } catch (error) {
       failures.push(error);
     }
@@ -326,6 +331,14 @@ export class McpStdioClient {
       throw new AggregateError(failures, "MCP stdio client cleanup failed");
     }
   }
+}
+
+/**
+ * Settles once the process `pid` has exited: the transport's close kills a
+ * server that does not end when asked, and returns before it is gone.
+ */
+async function exited(pid: number | null): Promise<void> {
+  while (pid !== null && existsSync(`/proc/${pid}`)) await sleep(5);
 }
 
 async function withMcpCloseTimeout(operation: Promise<void>): Promise<void> {
