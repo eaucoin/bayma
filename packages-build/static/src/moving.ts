@@ -8,7 +8,7 @@
 export const MOVING: Readonly<Record<string, number>> = {
   packages: 19_662,
   tests: 33_808,
-  tooling: 4789,
+  tooling: 4796,
 };
 
 /** What is wrong with `lines`, those each folder holds now. */
