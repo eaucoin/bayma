@@ -27,7 +27,7 @@ export function writePayload(
         env: {},
         envPaths: { BAYMA_BUN_BIN: "bun" },
         pathEnvPrepend: { PATH: ["."] },
-        pins: { version: "1.4.2" },
+        pins: { version: "1.5.0" },
       },
       python: {
         root: "python",

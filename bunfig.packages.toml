@@ -1,0 +1,3 @@
+# The tests of the packages in packages-*, which ask nothing of the environment.
+[test]
+root = "."

@@ -140,10 +140,10 @@ test("a runtime's own files are looked at as the first of its sessions starts, o
     const root = realpathSync(writePayload(join(dir, "payload")));
     // Bun's binary a link to the file it is, inside the payload; Go's host
     // one a link to a file outside it; Lean's host missing.
-    const bun = join(root, "bun", "bun-1.4.2");
+    const bun = join(root, "bun", "bun-1.5.0");
     rmSync(join(root, "bun", "bun"));
     writeFileSync(bun, "");
-    symlinkSync("bun-1.4.2", join(root, "bun", "bun"));
+    symlinkSync("bun-1.5.0", join(root, "bun", "bun"));
     writeFileSync(join(dir, "elsewhere"), "");
     rmSync(join(root, "go", "bin", "bayma-go-host"));
     symlinkSync(

@@ -34,6 +34,8 @@ function usage(): never {
   test [ARGS...]         bun test with ARGS
   test-shard NAME        bun test with one shard of what bun run test runs:
                          unit, checkpoint, or integration
+  static                 run every check that needs nothing running: types,
+                         lint, format, the packages' layout and versions
   typecheck              type-check every TypeScript project
   format [--check]       format the repository, or check that it is formatted
 
@@ -122,15 +124,23 @@ const COMMANDS: Record<string, (args: string[]) => Promise<number>> = {
       usage();
     return COMMANDS.test!(shards[name]!);
   },
+  async static() {
+    return runEach([["bun", "packages-build/static/src/main.ts"]]);
+  },
   async typecheck() {
     return runEach([
-      ["tsc", "-p", "tsconfig.json"],
-      ["tsc", "-p", "tsconfig.bun.json"],
+      ["bun", "check", "--no-script", "-p", "tsconfig.json"],
+      ["bun", "check", "--no-script", "-p", "tsconfig.bun.json"],
     ]);
   },
   async format(args) {
     return runEach([
-      ["prettier", args.includes("--check") ? "--check" : "--write", "."],
+      [
+        "bun",
+        "fmt",
+        "--no-script",
+        ...(args.includes("--check") ? ["--check"] : []),
+      ],
     ]);
   },
 };

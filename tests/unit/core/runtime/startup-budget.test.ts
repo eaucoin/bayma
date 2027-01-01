@@ -12,6 +12,9 @@ import {
 
 const STARTUP_BUDGET_MS = 30_000;
 
+/** The clock that is not faked, on which the shell runs. */
+const realTimeout = setTimeout;
+
 beforeEach(() => jest.useFakeTimers());
 
 afterEach(() => {
@@ -51,8 +54,10 @@ async function startRuntime(sessionId: string) {
     /** Has the runtime prompt, and waits, on the fake clock, for its start. */
     async prompt() {
       await transport.write(handle, "go\n");
+      // The shell answers in its own time, however fast the server polls: a
+      // millisecond of the fake clock takes one of the shell's at least.
       while (outcome === "starting") {
-        await polled();
+        await new Promise((resolve) => realTimeout(resolve, 1));
         jest.advanceTimersByTime(1);
       }
       await started;

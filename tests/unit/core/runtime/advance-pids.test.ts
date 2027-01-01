@@ -66,7 +66,7 @@ function kernel(
 function advance(
   args: string[],
   kernelDir?: string,
-): { status: number; stderr: string } {
+): { status: number | null; stderr: string } {
   const ran = Bun.spawnSync([helper, ...args], {
     env: {
       ...process.env,

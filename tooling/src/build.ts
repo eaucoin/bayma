@@ -22,7 +22,7 @@ const ENTRYPOINT = join(PACKAGE_DIR, "src", "main.ts");
  * The server, bundled for Node into a directory of its own, the image's
  * /opt/bayma: its entry, bayma.js, and its chunks beside it, which every
  * command imports but the sandbox hook, which runs on the path of a sandbox's
- * every save and restore, the entry's own chunk alone loaded.
+ * every save and restore, the entry and the few KB it shares alone loaded.
  */
 export const BUNDLE_DIR = "bayma";
 export const BUNDLE = join(BUNDLE_DIR, "bayma.js");

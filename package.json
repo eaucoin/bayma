@@ -1,13 +1,21 @@
 {
   "name": "bayma-workspace",
   "private": true,
-  "packageManager": "bun@1.4.2",
+  "packageManager": "bun@1.5.0",
   "type": "module",
-  "workspaces": [
-    "packages/*",
-    "tooling"
-  ],
+  "workspaces": {
+    "packages": [
+      "packages/*",
+      "packages-*/*",
+      "tooling"
+    ],
+    "catalog": {
+      "@effect/platform-bun": "4.2.3",
+      "effect": "4.2.3"
+    }
+  },
   "scripts": {
+    "static": "bun --env-file=otel.env tooling/src/cli.ts static",
     "build": "bun --env-file=otel.env tooling/src/cli.ts build",
     "pin": "bun --env-file=otel.env tooling/src/cli.ts pin",
     "provision": "bun --env-file=otel.env tooling/src/cli.ts provision",
@@ -55,8 +63,7 @@
     "@bayma/server": "workspace:*",
     "@bayma/tooling": "workspace:*",
     "@types/node": "26.6.2",
-    "bun-types": "1.4.2",
-    "prettier": "3.9.6",
+    "bun-types": "1.5.0",
     "typescript": "5.9.3"
   }
 }

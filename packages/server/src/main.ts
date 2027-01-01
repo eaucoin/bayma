@@ -4,7 +4,7 @@ import { runSandboxHookCommand } from "@bayma/core/sandbox-hook";
 // The bayma binary: one server hosting every runtime. The sandbox hook, which
 // gVisor starts as a process of its own on the path of every save and restore
 // of the sandbox the server runs in, loads none of the server: its modules are
-// imported for every other command alone, a chunk of their own beside this
+// imported for every other command alone, in chunks of their own beside this
 // one's (tooling/src/build.ts).
 async function main(): Promise<void> {
   const [command, ...args] = process.argv.slice(2);

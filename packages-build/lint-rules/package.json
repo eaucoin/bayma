@@ -1,0 +1,11 @@
+{
+  "name": "@bayma/lint-rules",
+  "private": true,
+  "version": "0.15.21",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "devDependencies": {
+    "@effect/platform-bun": "catalog:",
+    "effect": "catalog:"
+  }
+}

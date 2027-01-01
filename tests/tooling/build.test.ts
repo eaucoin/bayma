@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, statSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:net";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { build, packageManifest } from "../../tooling/src/build.ts";
 import { withTempDir } from "../support/temp.ts";
 
@@ -15,15 +15,29 @@ test("the server's manifest is packages/server and carries the version", () => {
   expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
 });
 
-test("the bundle's sandbox hook runs its entry alone, no chunk of the server's beside it, which every other command imports", async () => {
+/** `file` of a bundle, and every file of it that loading it loads. */
+function loadedWith(file: string, seen = new Set<string>()): Set<string> {
+  if (seen.has(file)) return seen;
+  seen.add(file);
+  const source = readFileSync(file, "utf8");
+  for (const [, name] of source.matchAll(
+    /^(?:import|\}) .*?"\.\/([^"]+)";$|^import "\.\/([^"]+)";$/gm,
+  ))
+    if (name) loadedWith(join(dirname(file), name), seen);
+  return seen;
+}
+
+test("the bundle's sandbox hook runs on its entry and what that shares, none of the server beside it, which every other command imports", async () => {
   await withTempDir(async (dir) => {
     const { bundle } = await build(repoRoot, join(dir, "dist"));
     // What the hook loads, a few KB of the server's MBs.
-    expect(statSync(bundle).size).toBeLessThan(64 * 1024);
-    // The entry alone, as the hook loads it: told the server's mode on its socket, it is answered.
+    const loaded = [...loadedWith(bundle)];
+    const bytes = loaded.reduce((sum, file) => sum + statSync(file).size, 0);
+    expect(bytes).toBeLessThan(64 * 1024);
+    // Those alone, as the hook loads them: told the server's mode on its socket, it is answered.
     const alone = join(dir, "alone");
     mkdirSync(alone);
-    cpSync(bundle, join(alone, "bayma.js"));
+    for (const file of loaded) cpSync(file, join(alone, basename(file)));
     const stateDir = join(dir, "state");
     mkdirSync(stateDir);
     const asked: string[] = [];
