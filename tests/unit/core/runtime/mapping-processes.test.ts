@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, live, promised } from "@bayma/testing";
 import { readFileSync } from "node:fs";
 import { killIfStill } from "@bayma/engine";
 
@@ -15,32 +15,35 @@ function startTimeOf(pid: number): string {
     .split(" ")[22 - 3]!;
 }
 
-test("a process found is killed only while its pid has the start time it was found with", async () => {
-  const found = Bun.spawn([
-    process.execPath,
-    "-e",
-    "setInterval(() => {}, 1000)",
-  ]);
-  try {
-    const startTime = startTimeOf(found.pid);
-    // As a process given the pid after the one found would be: left alone.
-    expect(
-      await killIfStill({
-        pid: found.pid,
-        startTime: String(BigInt(startTime) + 1n),
-        cmdline: "",
-      }),
-    ).toBe(false);
-    await Bun.sleep(50);
-    expect(found.exitCode).toBeNull();
-    expect(found.signalCode).toBeNull();
-    // The one found: killed.
-    expect(await killIfStill({ pid: found.pid, startTime, cmdline: "" })).toBe(
-      true,
-    );
-    await found.exited;
-    expect(found.signalCode).toBe("SIGKILL");
-  } finally {
-    found.kill();
-  }
-});
+live(
+  "a process found is killed only while its pid has the start time it was found with",
+  promised(async () => {
+    const found = Bun.spawn([
+      process.execPath,
+      "-e",
+      "setInterval(() => {}, 1000)",
+    ]);
+    try {
+      const startTime = startTimeOf(found.pid);
+      // As a process given the pid after the one found would be: left alone.
+      expect(
+        await killIfStill({
+          pid: found.pid,
+          startTime: String(BigInt(startTime) + 1n),
+          cmdline: "",
+        }),
+      ).toBe(false);
+      await Bun.sleep(50);
+      expect(found.exitCode).toBeNull();
+      expect(found.signalCode).toBeNull();
+      // The one found: killed.
+      expect(
+        await killIfStill({ pid: found.pid, startTime, cmdline: "" }),
+      ).toBe(true);
+      await found.exited;
+      expect(found.signalCode).toBe("SIGKILL");
+    } finally {
+      found.kill();
+    }
+  }),
+);

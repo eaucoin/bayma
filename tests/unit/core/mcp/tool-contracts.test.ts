@@ -1,4 +1,5 @@
-import { expect, spyOn, test } from "bun:test";
+import { spyOn } from "bun:test";
+import { expect, live, promised, slow } from "@bayma/testing";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
@@ -120,11 +121,15 @@ function recorded(): string {
   return JSON.stringify(JSON.parse(readFileSync(CONTRACTS, "utf8")));
 }
 
-test("each tool's contract is as tool-contracts.json records it", async () => {
-  await withServers(1, async ([client]) => {
-    expect(await contracts(client!)).toBe(recorded());
-  });
-});
+slow(
+  "each tool's contract is as tool-contracts.json records it",
+  "a server and its client are made",
+  promised(async () => {
+    await withServers(1, async ([client]) => {
+      expect(await contracts(client!)).toBe(recorded());
+    });
+  }),
+);
 
 /**
  * Every schema `value` holds, as its definition and the metadata zod's global
@@ -199,84 +204,94 @@ async function exercise(client: Client): Promise<void> {
   }
 }
 
-test("every server of a process registers the same tool schemas", async () => {
-  const registered = spyOn(McpServer.prototype, "registerTool");
-  try {
-    await withServers(2, async () => {});
-    const shared = toolSchemas(["bun"], SNAPSHOT_TOKEN_LIMIT);
-    const byServer = new Map<
-      McpServer,
-      {
-        name: keyof typeof shared;
-        inputSchema?: unknown;
-        outputSchema?: unknown;
-      }[]
-    >();
-    registered.mock.calls.forEach(([name, config], index) => {
-      const server = registered.mock.contexts[index] as McpServer;
-      byServer.set(server, [
-        ...(byServer.get(server) ?? []),
-        { name: name as keyof typeof shared, ...config },
-      ]);
-    });
-    expect(byServer.size).toBe(2);
-    for (const tools of byServer.values()) {
-      expect(tools.map(({ name }) => name).sort()).toEqual(
-        Object.keys(shared).sort() as (keyof typeof shared)[],
-      );
-      for (const { name, inputSchema, outputSchema } of tools) {
-        expect(inputSchema).toBe(shared[name].input);
-        expect(outputSchema).toBe(shared[name].output);
-      }
-    }
-    // Each with the JSON Schema the SDK reads, which it would otherwise
-    // warn of and make by zod's classic API.
-    for (const { input, output } of Object.values(shared)) {
-      for (const io of ["input", "output"] as const) {
-        expect(input["~standard"]).toHaveProperty(`jsonSchema.${io}`);
-        expect(output["~standard"]).toHaveProperty(`jsonSchema.${io}`);
-      }
-    }
-  } finally {
-    registered.mockRestore();
-  }
-});
-
-test("each tool schema's JSON Schema is made with the target and options the SDK gives it", () => {
-  for (const { input, output } of Object.values(
-    toolSchemas(["bun"], SNAPSHOT_TOKEN_LIMIT),
-  )) {
-    for (const schema of [input, output]) {
-      for (const io of ["input", "output"] as const) {
-        const converted = schema["~standard"].jsonSchema[io]({
-          target: "draft-07",
-          libraryOptions: {
-            override: ({
-              jsonSchema,
-            }: {
-              jsonSchema: Record<string, unknown>;
-            }) => {
-              jsonSchema["x-converted"] = io;
-            },
-          },
-        });
-        expect(converted["$schema"]).toBe(
-          "http://json-schema.org/draft-07/schema#",
+live(
+  "every server of a process registers the same tool schemas",
+  promised(async () => {
+    const registered = spyOn(McpServer.prototype, "registerTool");
+    try {
+      await withServers(2, async () => {});
+      const shared = toolSchemas(["bun"], SNAPSHOT_TOKEN_LIMIT);
+      const byServer = new Map<
+        McpServer,
+        {
+          name: keyof typeof shared;
+          inputSchema?: unknown;
+          outputSchema?: unknown;
+        }[]
+      >();
+      registered.mock.calls.forEach(([name, config], index) => {
+        const server = registered.mock.contexts[index] as McpServer;
+        byServer.set(server, [
+          ...(byServer.get(server) ?? []),
+          { name: name as keyof typeof shared, ...config },
+        ]);
+      });
+      expect(byServer.size).toBe(2);
+      for (const tools of byServer.values()) {
+        expect(tools.map(({ name }) => name).sort()).toEqual(
+          Object.keys(shared).sort() as (keyof typeof shared)[],
         );
-        expect(converted["x-converted"]).toBe(io);
+        for (const { name, inputSchema, outputSchema } of tools) {
+          expect(inputSchema).toBe(shared[name].input);
+          expect(outputSchema).toBe(shared[name].output);
+        }
+      }
+      // Each with the JSON Schema the SDK reads, which it would otherwise
+      // warn of and make by zod's classic API.
+      for (const { input, output } of Object.values(shared)) {
+        for (const io of ["input", "output"] as const) {
+          expect(input["~standard"]).toHaveProperty(`jsonSchema.${io}`);
+          expect(output["~standard"]).toHaveProperty(`jsonSchema.${io}`);
+        }
+      }
+    } finally {
+      registered.mockRestore();
+    }
+  }),
+);
+
+live(
+  "each tool schema's JSON Schema is made with the target and options the SDK gives it",
+  promised(() => {
+    for (const { input, output } of Object.values(
+      toolSchemas(["bun"], SNAPSHOT_TOKEN_LIMIT),
+    )) {
+      for (const schema of [input, output]) {
+        for (const io of ["input", "output"] as const) {
+          const converted = schema["~standard"].jsonSchema[io]({
+            target: "draft-07",
+            libraryOptions: {
+              override: ({
+                jsonSchema,
+              }: {
+                jsonSchema: Record<string, unknown>;
+              }) => {
+                jsonSchema["x-converted"] = io;
+              },
+            },
+          });
+          expect(converted["$schema"]).toBe(
+            "http://json-schema.org/draft-07/schema#",
+          );
+          expect(converted["x-converted"]).toBe(io);
+        }
       }
     }
-  }
-});
+  }),
+);
 
-test("a session through one server leaves every server's tool contracts and schemas as they were", async () => {
-  const shared = toolSchemas(["bun"], SNAPSHOT_TOKEN_LIMIT);
-  const before = fingerprint(shared);
-  await withServers(2, async ([used, other]) => {
-    await exercise(used!);
-    expect(await contracts(used!)).toBe(recorded());
-    expect(await contracts(other!)).toBe(recorded());
-  });
-  expect(toolSchemas(["bun"], SNAPSHOT_TOKEN_LIMIT)).toBe(shared);
-  expect(fingerprint(shared)).toBe(before);
-});
+slow(
+  "a session through one server leaves every server's tool contracts and schemas as they were",
+  "a server and its client are made",
+  promised(async () => {
+    const shared = toolSchemas(["bun"], SNAPSHOT_TOKEN_LIMIT);
+    const before = fingerprint(shared);
+    await withServers(2, async ([used, other]) => {
+      await exercise(used!);
+      expect(await contracts(used!)).toBe(recorded());
+      expect(await contracts(other!)).toBe(recorded());
+    });
+    expect(toolSchemas(["bun"], SNAPSHOT_TOKEN_LIMIT)).toBe(shared);
+    expect(fingerprint(shared)).toBe(before);
+  }),
+);

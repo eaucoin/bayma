@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import {
   waitForSettledExec,
   withMcpStdio,
@@ -8,9 +8,10 @@ import {
 const EXEC_SETTLE_TIMEOUT_MS = 20_000;
 const TEST_TIMEOUT_MS = 60_000;
 
-test(
+slow(
   "dotnet-script renders readable results and captures console channels",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withMcpStdio(async (client) => {
       const created = await client.callTool<{
         session: { session_id: string };
@@ -136,6 +137,6 @@ test(
 
       await client.callTool("session.close", { session_id: sessionId });
     });
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

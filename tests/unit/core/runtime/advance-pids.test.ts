@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll } from "bun:test";
+import { expect, live, promised } from "@bayma/testing";
 import {
   chmodSync,
   mkdtempSync,
@@ -79,28 +80,34 @@ function advance(
 const lastOf = (dir: string) =>
   Number(readFileSync(join(dir, "ns_last_pid"), "utf8"));
 
-test("where ns_last_pid may be written, the counter is set just below the target at once, however far ahead", () => {
-  const dir = kernel(10_000);
-  expect(advance(["3000000"], dir)).toEqual({ status: 0, stderr: "" });
-  expect(lastOf(dir)).toBe(2_999_999);
-});
+live(
+  "where ns_last_pid may be written, the counter is set just below the target at once, however far ahead",
+  promised(() => {
+    const dir = kernel(10_000);
+    expect(advance(["3000000"], dir)).toEqual({ status: 0, stderr: "" });
+    expect(lastOf(dir)).toBe(2_999_999);
+  }),
+);
 
-test("a counter past the target is left as it is, unless the target lies past its wrap, which it is set round to", () => {
-  const past = kernel(50_000);
-  expect(advance(["12000"], past)).toEqual({ status: 0, stderr: "" });
-  expect(lastOf(past)).toBe(50_000);
-  const nearMax = kernel(4_194_000);
-  expect(advance(["--wrap", "12000"], nearMax)).toEqual({
-    status: 0,
-    stderr: "",
-  });
-  expect(lastOf(nearMax)).toBe(11_999);
-});
+live(
+  "a counter past the target is left as it is, unless the target lies past its wrap, which it is set round to",
+  promised(() => {
+    const past = kernel(50_000);
+    expect(advance(["12000"], past)).toEqual({ status: 0, stderr: "" });
+    expect(lastOf(past)).toBe(50_000);
+    const nearMax = kernel(4_194_000);
+    expect(advance(["--wrap", "12000"], nearMax)).toEqual({
+      status: 0,
+      stderr: "",
+    });
+    expect(lastOf(nearMax)).toBe(11_999);
+  }),
+);
 
 // As root, a read-only file is written all the same.
-test.skipIf(process.getuid?.() === 0)(
+live(
   "where ns_last_pid cannot be written, the counter is climbed a process a PID, this namespace's own",
-  () => {
+  promised(() => {
     const real = () =>
       Number(readFileSync("/proc/sys/kernel/ns_last_pid", "utf8"));
     const target = real() + 200;
@@ -111,12 +118,13 @@ test.skipIf(process.getuid?.() === 0)(
     });
     expect(advance([String(target)], dir)).toEqual({ status: 0, stderr: "" });
     expect(real()).toBeGreaterThanOrEqual(target);
-  },
+  }),
+  { where: !(process.getuid?.() === 0) },
 );
 
-test.skipIf(process.getuid?.() === 0)(
+live(
   "round its wrap, a counter that cannot be set is climbed to the target once it has wrapped, as its first PID may at once, or as it had since the target was found behind it",
-  () => {
+  promised(() => {
     const real = () =>
       Number(readFileSync("/proc/sys/kernel/ns_last_pid", "utf8"));
     const pidMax = Number(readFileSync("/proc/sys/kernel/pid_max", "utf8"));
@@ -138,20 +146,24 @@ test.skipIf(process.getuid?.() === 0)(
     const reached = real();
     expect(reached).toBeGreaterThanOrEqual(second);
     expect(reached).toBeLessThan(second + 1_000);
-  },
+  }),
+  { where: !(process.getuid?.() === 0) },
 );
 
-test("a target at or past pid_max is refused, and so are arguments that name none", () => {
-  const dir = kernel(10_000, { pidMax: 32_768 });
-  expect(advance(["32768"], dir)).toEqual({
-    status: 1,
-    stderr:
-      "bayma-advance-pids: PID 32768 is not below this namespace's pid_max, 32768\n",
-  });
-  for (const args of [[], ["--wrap"], ["x"], ["--round", "5"], ["0"]]) {
-    expect(advance(args, dir)).toEqual({
-      status: 2,
-      stderr: "usage: bayma-advance-pids [--wrap] <target PID>\n",
+live(
+  "a target at or past pid_max is refused, and so are arguments that name none",
+  promised(() => {
+    const dir = kernel(10_000, { pidMax: 32_768 });
+    expect(advance(["32768"], dir)).toEqual({
+      status: 1,
+      stderr:
+        "bayma-advance-pids: PID 32768 is not below this namespace's pid_max, 32768\n",
     });
-  }
-});
+    for (const args of [[], ["--wrap"], ["x"], ["--round", "5"], ["0"]]) {
+      expect(advance(args, dir)).toEqual({
+        status: 2,
+        stderr: "usage: bayma-advance-pids [--wrap] <target PID>\n",
+      });
+    }
+  }),
+);

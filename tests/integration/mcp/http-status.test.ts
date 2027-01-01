@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import type { ExecActivity } from "@bayma/engine";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 
@@ -19,9 +19,10 @@ async function activity(url: string): Promise<ExecActivity> {
   return (await response.json()) as ExecActivity;
 }
 
-test(
+slow(
   "GET /status tells how many execs run and wait, and since when none has",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ bearerToken: TOKEN });
     const client = await server.spawnClient();
     try {
@@ -91,6 +92,6 @@ test(
       await client.close();
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

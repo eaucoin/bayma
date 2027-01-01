@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, live, promised, slow } from "@bayma/testing";
 import { cpSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import ts from "typescript";
@@ -31,7 +31,7 @@ function evaluated(source: string): unknown {
   return new Function(source)();
 }
 
-test.each([
+for (const [where, source] of [
   ["a string", `return "a${DASH}b${ELLIPSIS}";`],
   ["a single-quoted string", `return 'it${QUOTE}s';`],
   [
@@ -106,84 +106,104 @@ test.each([
     `const a = 4, g = 2; return [a / g / 1, /a/g.test("a${DASH}"), "${DASH}".length];`,
   ],
   ["optional chaining", `const o = { ${PI}: { x: 1 } }; return o?.${PI}?.x;`],
-])(
-  "a character above U+00FF in %s is written as what means the same there",
-  (_, source) => {
-    const written = oneByteSource(source, "case.js");
-    expect(written.kept).toEqual([]);
-    expect(written.source).not.toMatch(ABOVE_LATIN1);
-    expect(evaluated(written.source)).toEqual(evaluated(source));
-  },
-);
+]) {
+  live(
+    `a character above U+00FF in ${where} is written as what means the same there`,
+    promised(() => {
+      const written = oneByteSource(source, "case.js");
+      expect(written.kept).toEqual([]);
+      expect(written.source).not.toMatch(ABOVE_LATIN1);
+      expect(evaluated(written.source)).toEqual(evaluated(source));
+    }),
+  );
+}
 
-test.each([
+for (const [within, source] of [
   ["tagged template", `return String.raw\`a${DASH}\`;`],
   [
     "tagged template",
     "return ((strings) => strings.raw[0])`" + DASH + "${1}`;",
   ],
   ["regular expression", `return /${DASH}/u.source;`],
-] as const)(
-  "a character above U+00FF in a %s is kept, as its escape would not mean the same",
-  (within, source) => {
-    const written = oneByteSource(source, "case.js");
-    expect(written.source).toBe(source);
-    expect(written.kept).toEqual([{ line: 1, character: DASH, within }]);
-  },
-);
+] as const) {
+  live(
+    `a character above U+00FF in a ${within} is kept, as its escape would not mean the same`,
+    promised(() => {
+      const written = oneByteSource(source, "case.js");
+      expect(written.source).toBe(source);
+      expect(written.kept).toEqual([{ line: 1, character: DASH, within }]);
+    }),
+  );
+}
 
-test.each([
+for (const [where, character] of [
   ["beyond the Basic Multilingual Plane", "\u{105c0}"],
   ["in the Basic Multilingual Plane", "\ua7cb"],
-])(
-  "a source with an identifier character TypeScript does not know, %s, is refused",
-  (_, character) => {
-    const source = `const a${character} = 7; return a${character};`;
-    expect(() => oneByteSource(source, "case.js")).toThrow(
-      "TypeScript's parser does not read case.js whole",
-    );
-  },
+]) {
+  live(
+    `a source with an identifier character TypeScript does not know, ${where}, is refused`,
+    promised(() => {
+      const source = `const a${character} = 7; return a${character};`;
+      expect(() => oneByteSource(source, "case.js")).toThrow(
+        "TypeScript's parser does not read case.js whole",
+      );
+    }),
+  );
+}
+
+slow(
+  "a source of many characters above U+00FF is written in time linear in it",
+  "programs are run",
+  promised(() => {
+    const source = `${Array.from(
+      { length: 20_000 },
+      (_, index) => `const a${index} = "${DASH}" + /* ${DASH} */ "x";`,
+    ).join("\n")}\nreturn a0 + a19999;`;
+    const written = oneByteSource(source, "many.js");
+    expect(written.source).not.toMatch(ABOVE_LATIN1);
+    expect(evaluated(written.source)).toBe(evaluated(source));
+  }),
+  { millis: 10_000 },
 );
 
-test("a source of many characters above U+00FF is written in time linear in it", () => {
-  const source = `${Array.from(
-    { length: 20_000 },
-    (_, index) => `const a${index} = "${DASH}" + /* ${DASH} */ "x";`,
-  ).join("\n")}\nreturn a0 + a19999;`;
-  const written = oneByteSource(source, "many.js");
-  expect(written.source).not.toMatch(ABOVE_LATIN1);
-  expect(evaluated(written.source)).toBe(evaluated(source));
-}, 10_000);
+live(
+  "a bundle with a character no escape would leave meaning the same is left as bun build wrote it",
+  promised(() => {
+    withTempDir((dir) => {
+      const escapable = `export const a = "${DASH}";\n`;
+      writeFileSync(join(dir, "a.js"), escapable);
+      writeFileSync(join(dir, "b.js"), `export const b = /${DASH}/;\n`);
+      expect(() => writeBundleOneByte(dir)).toThrow(
+        `${join(dir, "b.js")}:1 holds ${DASH} (U+2014) in a regular expression`,
+      );
+      expect(readFileSync(join(dir, "a.js"), "utf8")).toBe(escapable);
+      expect(readdirSync(dir).sort()).toEqual(["a.js", "b.js"]);
+    });
+  }),
+);
 
-test("a bundle with a character no escape would leave meaning the same is left as bun build wrote it", () => {
-  withTempDir((dir) => {
-    const escapable = `export const a = "${DASH}";\n`;
-    writeFileSync(join(dir, "a.js"), escapable);
-    writeFileSync(join(dir, "b.js"), `export const b = /${DASH}/;\n`);
-    expect(() => writeBundleOneByte(dir)).toThrow(
-      `${join(dir, "b.js")}:1 holds ${DASH} (U+2014) in a regular expression`,
-    );
-    expect(readFileSync(join(dir, "a.js"), "utf8")).toBe(escapable);
-    expect(readdirSync(dir).sort()).toEqual(["a.js", "b.js"]);
-  });
-});
+live(
+  "a file of the bundle other than a module, holding a character above U+00FF, is refused",
+  promised(() => {
+    withTempDir((dir) => {
+      const escapable = `export const a = "${DASH}";\n`;
+      writeFileSync(join(dir, "a.js"), escapable);
+      writeFileSync(join(dir, "b.mjs"), escapable);
+      expect(() => writeBundleOneByte(dir)).toThrow(
+        `${join(dir, "b.mjs")} holds characters above U+00FF and is no module`,
+      );
+      expect(readFileSync(join(dir, "a.js"), "utf8")).toBe(escapable);
+    });
+  }),
+);
 
-test("a file of the bundle other than a module, holding a character above U+00FF, is refused", () => {
-  withTempDir((dir) => {
-    const escapable = `export const a = "${DASH}";\n`;
-    writeFileSync(join(dir, "a.js"), escapable);
-    writeFileSync(join(dir, "b.mjs"), escapable);
-    expect(() => writeBundleOneByte(dir)).toThrow(
-      `${join(dir, "b.mjs")} holds characters above U+00FF and is no module`,
-    );
-    expect(readFileSync(join(dir, "a.js"), "utf8")).toBe(escapable);
-  });
-});
-
-test("a source of Latin-1 alone is left as it is", () => {
-  const source = `return "caf\u00e9";`;
-  expect(oneByteSource(source, "case.js")).toEqual({ source, kept: [] });
-});
+live(
+  "a source of Latin-1 alone is left as it is",
+  promised(() => {
+    const source = `return "caf\u00e9";`;
+    expect(oneByteSource(source, "case.js")).toEqual({ source, kept: [] });
+  }),
+);
 
 /** The template a template's token is of. */
 function templateOf(token: ts.TemplateLiteralToken): ts.Node {
@@ -226,26 +246,30 @@ function valuesOf(source: string): string[] {
   return values;
 }
 
-test("the server's bundle, written one byte a character, holds every value it held as bun build wrote it", async () => {
-  await withTempDir(async (dir) => {
-    const built = join(dir, "built");
-    const written = join(dir, "written");
-    await bundleServer(repoRoot, built);
-    cpSync(built, written, { recursive: true });
-    writeBundleOneByte(written);
-    const modules = readdirSync(built).filter((name) => name.endsWith(".js"));
-    // bun build wrote some characters above U+00FF.
-    expect(
-      modules.some((name) =>
-        ABOVE_LATIN1.test(readFileSync(join(built, name), "utf8")),
-      ),
-    ).toBe(true);
-    for (const name of modules) {
-      const before = readFileSync(join(built, name), "utf8");
-      const after = readFileSync(join(written, name), "utf8");
-      expect(after).not.toMatch(ABOVE_LATIN1);
-      expect(() => parsedWhole(after, name)).not.toThrow();
-      expect(valuesOf(after)).toEqual(valuesOf(before));
-    }
-  });
-});
+slow(
+  "the server's bundle, written one byte a character, holds every value it held as bun build wrote it",
+  "programs are run",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const built = join(dir, "built");
+      const written = join(dir, "written");
+      await bundleServer(repoRoot, built);
+      cpSync(built, written, { recursive: true });
+      writeBundleOneByte(written);
+      const modules = readdirSync(built).filter((name) => name.endsWith(".js"));
+      // bun build wrote some characters above U+00FF.
+      expect(
+        modules.some((name) =>
+          ABOVE_LATIN1.test(readFileSync(join(built, name), "utf8")),
+        ),
+      ).toBe(true);
+      for (const name of modules) {
+        const before = readFileSync(join(built, name), "utf8");
+        const after = readFileSync(join(written, name), "utf8");
+        expect(after).not.toMatch(ABOVE_LATIN1);
+        expect(() => parsedWhole(after, name)).not.toThrow();
+        expect(valuesOf(after)).toEqual(valuesOf(before));
+      }
+    });
+  }),
+);

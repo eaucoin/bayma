@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import {
   existsSync,
   mkdirSync,
@@ -109,9 +109,10 @@ async function until(condition: () => boolean, what: string): Promise<void> {
   }
 }
 
-test(
+slow(
   "a server answers while its toolbelt installs, and installs it",
-  async () => {
+  "a server is started",
+  promised(async () => {
     await withTempDir(async (dir) => {
       const env = serverEnvironment(dir, 0);
       // Another bayma installing holds this server's install back.
@@ -133,13 +134,14 @@ test(
         await client.close();
       }
     });
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a server that stops while copying its toolbelt stops the copy and removes it",
-  async () => {
+  "a server is started",
+  promised(async () => {
     await withTempDir(async (dir) => {
       const env = serverEnvironment(dir, MANY_FILES);
       const client = await McpStdioClient.connect({ env });
@@ -157,13 +159,14 @@ test(
         "bayma: stopped installing the toolbelt, which the next start installs",
       );
     });
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a server over HTTP told to stop while copying its toolbelt stops the copy and removes it",
-  async () => {
+  "a server is started",
+  promised(async () => {
     await withTempDir(async (dir) => {
       const env = serverEnvironment(dir, MANY_FILES);
       // It answers before the copy is done.
@@ -183,14 +186,15 @@ test(
         await server.close();
       }
     });
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 for (const runsOn of ["resume", "restore"] as const)
-  test(
+  slow(
     `a save stops the toolbelt's install, which the kernel kills before the server, and a ${runsOn} installs it again from the start`,
-    async () => {
+    "a server is started",
+    promised(async () => {
       await withTempDir(async (dir) => {
         const env = serverEnvironment(dir, MANY_FILES);
         const stateDir = join(dir, "state");
@@ -230,13 +234,14 @@ for (const runsOn of ["resume", "restore"] as const)
           await client.close();
         }
       });
-    },
-    TEST_TIMEOUT_MS,
+    }),
+    { millis: TEST_TIMEOUT_MS },
   );
 
-test(
+slow(
   "an install killed, by the kernel for its memory or otherwise, is said, and runs again",
-  async () => {
+  "a server is started",
+  promised(async () => {
     await withTempDir(async (dir) => {
       const env = serverEnvironment(dir, 0);
       // The server's cgroup, as the install's kills count in it.
@@ -285,13 +290,14 @@ test(
         await install.stop();
       }
     });
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "an install that fails is said, and one that has finished is left as it is when stopped",
-  async () => {
+  "a server is started",
+  promised(async () => {
     await withTempDir(async (dir) => {
       const reports: string[] = [];
       const launch = launchSpec();
@@ -318,6 +324,6 @@ test(
       expect(installed(env)).toBe(true);
       expect(reports).toHaveLength(1);
     });
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

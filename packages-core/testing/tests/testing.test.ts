@@ -10,6 +10,7 @@ import {
   leavingNothing,
   listeningIn,
   live,
+  promised,
   quick,
   test,
 } from "../src/index.ts";
@@ -65,6 +66,25 @@ test(
     );
     yield* TestClock.adjust("1 hour");
     expect(yield* TestConsole.logLines).toEqual(["an hour later"]);
+  }),
+);
+
+test(
+  "a body that is a promise's, or plain code's, fails with what it throws",
+  Effect.gen(function* () {
+    const why = new Error("not so");
+    const bodies = [
+      () => Promise.reject(why),
+      () => {
+        // eslint-disable-next-line no-restricted-syntax -- what is thrown is what is tested
+        throw why;
+      },
+    ];
+    const ended = yield* Effect.forEach(bodies, (body) =>
+      Effect.exit(promised(body)),
+    );
+    expect(ended).toEqual([Exit.die(why), Exit.die(why)]);
+    expect(yield* Effect.exit(promised(() => undefined))).toEqual(Exit.void);
   }),
 );
 

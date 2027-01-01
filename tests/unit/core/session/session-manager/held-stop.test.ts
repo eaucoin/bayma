@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, spyOn } from "bun:test";
+import { expect, live, promised } from "@bayma/testing";
 import {
   CheckpointStore,
   ExecHistoryStore,
@@ -26,56 +27,59 @@ async function settle(): Promise<void> {
   for (let tick = 0; tick < 20; tick += 1) await Bun.sleep(0);
 }
 
-test("a held stop takes no new session and no new exec, and those running or queued carry on", async () => {
-  await withTempDir(async (dir) => {
-    const transport = new FakeTransport(false);
-    const manager = new SessionManager(
-      new RuntimeRegistry([{ adapter: bunAdapter, transport }]),
-      new SessionCatalogStore(dir),
-      new ExecHistoryStore(dir),
-      new CheckpointStore(dir),
-      {
-        maxSessions: 8,
-        warnUsagePercent: 75,
-        defaultCols: 80,
-        defaultRows: 24,
-        processSnapshotter: null,
-      },
-      () => undefined,
-    );
-    const { sessionId } = await manager.createWithPolicy(
-      "actor_1",
-      "held",
-      dir,
-      { durabilityMode: "ephemeral" },
-      "controller",
-    );
-    const running = await manager.submitExec(sessionId, "actor_1", "1");
-    const queued = await manager.submitExec(sessionId, "actor_1", "2");
-    await settle();
-    manager.holdStop("the server is stopping");
-    await expect(
-      manager.submitExec(sessionId, "actor_1", "3"),
-    ).rejects.toBeInstanceOf(ServerStopping);
-    await expect(
-      manager.createWithPolicy(
+live(
+  "a held stop takes no new session and no new exec, and those running or queued carry on",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const transport = new FakeTransport(false);
+      const manager = new SessionManager(
+        new RuntimeRegistry([{ adapter: bunAdapter, transport }]),
+        new SessionCatalogStore(dir),
+        new ExecHistoryStore(dir),
+        new CheckpointStore(dir),
+        {
+          maxSessions: 8,
+          warnUsagePercent: 75,
+          defaultCols: 80,
+          defaultRows: 24,
+          processSnapshotter: null,
+        },
+        () => undefined,
+      );
+      const { sessionId } = await manager.createWithPolicy(
         "actor_1",
-        "new",
+        "held",
         dir,
         { durabilityMode: "ephemeral" },
         "controller",
-      ),
-    ).rejects.toBeInstanceOf(ServerStopping);
-    transport.completeNext(sessionId);
-    await settle();
-    transport.completeNext(sessionId);
-    await settle();
-    expect(
-      [running, queued].map(
-        ({ execId }) => manager.exec(sessionId, execId).status,
-      ),
-    ).toEqual(["ok", "ok"]);
-    manager.releaseStop();
-    await manager.submitExec(sessionId, "actor_1", "4");
-  });
-});
+      );
+      const running = await manager.submitExec(sessionId, "actor_1", "1");
+      const queued = await manager.submitExec(sessionId, "actor_1", "2");
+      await settle();
+      manager.holdStop("the server is stopping");
+      await expect(
+        manager.submitExec(sessionId, "actor_1", "3"),
+      ).rejects.toBeInstanceOf(ServerStopping);
+      await expect(
+        manager.createWithPolicy(
+          "actor_1",
+          "new",
+          dir,
+          { durabilityMode: "ephemeral" },
+          "controller",
+        ),
+      ).rejects.toBeInstanceOf(ServerStopping);
+      transport.completeNext(sessionId);
+      await settle();
+      transport.completeNext(sessionId);
+      await settle();
+      expect(
+        [running, queued].map(
+          ({ execId }) => manager.exec(sessionId, execId).status,
+        ),
+      ).toEqual(["ok", "ok"]);
+      manager.releaseStop();
+      await manager.submitExec(sessionId, "actor_1", "4");
+    });
+  }),
+);

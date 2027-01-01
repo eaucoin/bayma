@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -64,9 +64,10 @@ async function expectNoContainers(home: string): Promise<void> {
   expect(await containersOf(home)).toBe("");
 }
 
-test.serial(
+slow(
   "npx bayma-repl sets bayma up, launches its stdio server, checks it, and takes it off again",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const home = mkdtempSync(join(tmpdir(), "bayma-cli-"));
     try {
       const bin = join(home, "bin");
@@ -238,6 +239,6 @@ test.serial(
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );

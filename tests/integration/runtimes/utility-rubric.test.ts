@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { RUNTIME_IDS } from "../../support/runtimes.ts";
@@ -19,9 +19,10 @@ function writeReport(report: RuntimeUtilityReport): void {
   );
 }
 
-test.serial(
+slow(
   "every runtime is first-class relative to the Bun baseline",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const bun = await runRuntimeUtilityReport("bun");
     writeReport(bun);
     expect(bun.failures).toEqual([]);
@@ -33,6 +34,6 @@ test.serial(
       expect(report.failures).toEqual([]);
       expect(report.recommendation).toBe("ship-candidate");
     }
-  },
-  600_000,
+  }),
+  { millis: 600_000 },
 );

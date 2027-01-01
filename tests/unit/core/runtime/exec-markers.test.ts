@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, live, promised, slow } from "@bayma/testing";
 import { tmpdir } from "node:os";
 import {
   buildMarkers,
@@ -10,130 +10,146 @@ import {
   RUNTIME_OUTPUT_CAPTURE_POLICY,
 } from "@bayma/engine";
 
-test("the marker parser reports finish only after the prompt follows done", () => {
-  const markers = buildMarkers();
-  const incomplete = parseExecWindow(
-    [
-      `${markers.eventPrefix}{"kind":"stdout","text":"42\\n"}`,
-      `${markers.eventPrefix}{"kind":"done"}`,
-    ],
-    markers,
-    [">", "❯", "..."],
-  );
-  expect(incomplete.done).toBe(false);
-  expect(incomplete.envelopes).toEqual([{ kind: "stdout", text: "42\n" }]);
+live(
+  "the marker parser reports finish only after the prompt follows done",
+  promised(() => {
+    const markers = buildMarkers();
+    const incomplete = parseExecWindow(
+      [
+        `${markers.eventPrefix}{"kind":"stdout","text":"42\\n"}`,
+        `${markers.eventPrefix}{"kind":"done"}`,
+      ],
+      markers,
+      [">", "❯", "..."],
+    );
+    expect(incomplete.done).toBe(false);
+    expect(incomplete.envelopes).toEqual([{ kind: "stdout", text: "42\n" }]);
 
-  const complete = parseExecWindow(
-    [
-      `${markers.eventPrefix}{"kind":"stdout","text":"42\\n"}`,
-      `${markers.eventPrefix}{"kind":"image","payloadPath":"/exec/image-1"}`,
-      `${markers.eventPrefix}{"kind":"checkpoint-preserved"}`,
-      `${markers.eventPrefix}{"kind":"checkpoint-unchanged"}`,
-      `${markers.eventPrefix}{"kind":"done"}`,
-      "> ",
-    ],
-    markers,
-    [">", "❯", "..."],
-  );
-  expect(complete.done).toBe(true);
-  expect(complete.envelopes).toEqual([
-    { kind: "stdout", text: "42\n" },
-    { kind: "image", payloadPath: "/exec/image-1" },
-    { kind: "checkpoint-preserved" },
-    { kind: "checkpoint-unchanged" },
-  ]);
+    const complete = parseExecWindow(
+      [
+        `${markers.eventPrefix}{"kind":"stdout","text":"42\\n"}`,
+        `${markers.eventPrefix}{"kind":"image","payloadPath":"/exec/image-1"}`,
+        `${markers.eventPrefix}{"kind":"checkpoint-preserved"}`,
+        `${markers.eventPrefix}{"kind":"checkpoint-unchanged"}`,
+        `${markers.eventPrefix}{"kind":"done"}`,
+        "> ",
+      ],
+      markers,
+      [">", "❯", "..."],
+    );
+    expect(complete.done).toBe(true);
+    expect(complete.envelopes).toEqual([
+      { kind: "stdout", text: "42\n" },
+      { kind: "image", payloadPath: "/exec/image-1" },
+      { kind: "checkpoint-preserved" },
+      { kind: "checkpoint-unchanged" },
+    ]);
 
-  const malformed = parseExecWindow(
-    [
-      `${markers.eventPrefix}{"kind":"invented","text":"poison"}`,
-      `${markers.eventPrefix}{"kind":"stdout","text":{"not":"text"}}`,
-      `${markers.eventPrefix}{"kind":"stdout"}`,
-      `${markers.eventPrefix}{"kind":"done","text":"not done"}`,
-      `${markers.eventPrefix}{"kind":"checkpoint"}`,
-      `${markers.eventPrefix}{"kind":"checkpoint","checkpoint":{"runtimeId":"bun","codecId":"codec","codecVersion":1,"payloadKind":"json-inline"}}`,
-      `${markers.eventPrefix}{"kind":"checkpoint","checkpoint":{"runtimeId":"bun","codecId":"codec","codecVersion":1,"payloadKind":"binary-sidecar","payloadPath":"payload.bin","inlineJson":null}}`,
-      `${markers.eventPrefix}{"kind":"checkpoint","checkpoint":{"runtimeId":"bun","codecId":"codec","codecVersion":1,"payloadKind":"binary-sidecar","payloadPath":"payload.bin","sha256":"not-a-digest"}}`,
-      `${markers.eventPrefix}{"kind":"checkpoint-preserved","text":"ambiguous"}`,
-      `${markers.eventPrefix}{"kind":"checkpoint-unchanged","text":"ambiguous"}`,
-      `${markers.eventPrefix}{"kind":"result","text":"42","extra":true}`,
-      `${markers.eventPrefix}{"kind":"image"}`,
-      `${markers.eventPrefix}{"kind":"image","payloadPath":""}`,
-      `${markers.eventPrefix}{"kind":"image","payloadPath":{"not":"a path"}}`,
-      `${markers.eventPrefix}{"kind":"image","payloadPath":"/exec/image-1","text":"ambiguous"}`,
-      `${markers.eventPrefix}{"kind":"stdout","text":"42","payloadPath":"/exec/image-1"}`,
-      `${markers.eventPrefix}{"kind":"done"}`,
-      "> ",
-    ],
-    markers,
-    [">"],
-  );
-  expect(malformed.done).toBe(true);
-  expect(malformed.envelopes).toEqual([]);
-});
+    const malformed = parseExecWindow(
+      [
+        `${markers.eventPrefix}{"kind":"invented","text":"poison"}`,
+        `${markers.eventPrefix}{"kind":"stdout","text":{"not":"text"}}`,
+        `${markers.eventPrefix}{"kind":"stdout"}`,
+        `${markers.eventPrefix}{"kind":"done","text":"not done"}`,
+        `${markers.eventPrefix}{"kind":"checkpoint"}`,
+        `${markers.eventPrefix}{"kind":"checkpoint","checkpoint":{"runtimeId":"bun","codecId":"codec","codecVersion":1,"payloadKind":"json-inline"}}`,
+        `${markers.eventPrefix}{"kind":"checkpoint","checkpoint":{"runtimeId":"bun","codecId":"codec","codecVersion":1,"payloadKind":"binary-sidecar","payloadPath":"payload.bin","inlineJson":null}}`,
+        `${markers.eventPrefix}{"kind":"checkpoint","checkpoint":{"runtimeId":"bun","codecId":"codec","codecVersion":1,"payloadKind":"binary-sidecar","payloadPath":"payload.bin","sha256":"not-a-digest"}}`,
+        `${markers.eventPrefix}{"kind":"checkpoint-preserved","text":"ambiguous"}`,
+        `${markers.eventPrefix}{"kind":"checkpoint-unchanged","text":"ambiguous"}`,
+        `${markers.eventPrefix}{"kind":"result","text":"42","extra":true}`,
+        `${markers.eventPrefix}{"kind":"image"}`,
+        `${markers.eventPrefix}{"kind":"image","payloadPath":""}`,
+        `${markers.eventPrefix}{"kind":"image","payloadPath":{"not":"a path"}}`,
+        `${markers.eventPrefix}{"kind":"image","payloadPath":"/exec/image-1","text":"ambiguous"}`,
+        `${markers.eventPrefix}{"kind":"stdout","text":"42","payloadPath":"/exec/image-1"}`,
+        `${markers.eventPrefix}{"kind":"done"}`,
+        "> ",
+      ],
+      markers,
+      [">"],
+    );
+    expect(malformed.done).toBe(true);
+    expect(malformed.envelopes).toEqual([]);
+  }),
+);
 
-test("live collector processes noisy chunked output once", () => {
-  const markers = buildMarkers();
-  const collector = createPromptAwareEnvelopeCollector(markers, [">"]);
-  const noise = Array.from(
-    { length: 10_000 },
-    (_, index) => `unrelated terminal line ${index}\n`,
-  ).join("");
+live(
+  "live collector processes noisy chunked output once",
+  promised(() => {
+    const markers = buildMarkers();
+    const collector = createPromptAwareEnvelopeCollector(markers, [">"]);
+    const noise = Array.from(
+      { length: 10_000 },
+      (_, index) => `unrelated terminal line ${index}\n`,
+    ).join("");
 
-  expect(collector.push(noise)).toEqual({ done: false, envelopes: [] });
-  expect(
-    collector.push(
-      `${markers.eventPrefix}{"kind":"stdout","text":"once\\n"}\n` +
-        `${markers.eventPrefix}{"kind":"do`,
-    ),
-  ).toEqual({
-    done: false,
-    envelopes: [{ kind: "stdout", text: "once\n" }],
-  });
-  expect(collector.push(`ne"}\n`)).toEqual({
-    done: false,
-    envelopes: [],
-  });
-  expect(collector.push("> ")).toEqual({ done: true, envelopes: [] });
-  expect(collector.push("\n")).toEqual({ done: true, envelopes: [] });
-});
+    expect(collector.push(noise)).toEqual({ done: false, envelopes: [] });
+    expect(
+      collector.push(
+        `${markers.eventPrefix}{"kind":"stdout","text":"once\\n"}\n` +
+          `${markers.eventPrefix}{"kind":"do`,
+      ),
+    ).toEqual({
+      done: false,
+      envelopes: [{ kind: "stdout", text: "once\n" }],
+    });
+    expect(collector.push(`ne"}\n`)).toEqual({
+      done: false,
+      envelopes: [],
+    });
+    expect(collector.push("> ")).toEqual({ done: true, envelopes: [] });
+    expect(collector.push("\n")).toEqual({ done: true, envelopes: [] });
+  }),
+);
 
-test("live collector discards unbounded raw line prefixes without losing later envelopes", () => {
-  const markers = buildMarkers();
-  const collector = createPromptAwareEnvelopeCollector(markers, [">"]);
-  for (let index = 0; index < 16; index += 1) {
-    expect(collector.push("x".repeat(128 * 1024)).envelopes).toEqual([]);
-  }
-  const observed = collector.push(
-    `${markers.eventPrefix}${JSON.stringify({ kind: "result", text: "42" })}\n` +
-      `${markers.eventPrefix}${JSON.stringify({ kind: "done" })}\n> `,
-  );
-  expect(observed).toEqual({
-    done: true,
-    envelopes: [{ kind: "result", text: "42" }],
-  });
-});
+live(
+  "live collector discards unbounded raw line prefixes without losing later envelopes",
+  promised(() => {
+    const markers = buildMarkers();
+    const collector = createPromptAwareEnvelopeCollector(markers, [">"]);
+    for (let index = 0; index < 16; index += 1) {
+      expect(collector.push("x".repeat(128 * 1024)).envelopes).toEqual([]);
+    }
+    const observed = collector.push(
+      `${markers.eventPrefix}${JSON.stringify({ kind: "result", text: "42" })}\n` +
+        `${markers.eventPrefix}${JSON.stringify({ kind: "done" })}\n> `,
+    );
+    expect(observed).toEqual({
+      done: true,
+      envelopes: [{ kind: "result", text: "42" }],
+    });
+  }),
+);
 
-test("execution markers carry fresh cryptographic entropy", () => {
-  const first = buildMarkers().eventPrefix;
-  const second = buildMarkers().eventPrefix;
-  expect(first).toMatch(/^__BAYMA_EVENT_[0-9a-f]{32}__$/);
-  expect(second).toMatch(/^__BAYMA_EVENT_[0-9a-f]{32}__$/);
-  expect(second).not.toBe(first);
-});
+live(
+  "execution markers carry fresh cryptographic entropy",
+  promised(() => {
+    const first = buildMarkers().eventPrefix;
+    const second = buildMarkers().eventPrefix;
+    expect(first).toMatch(/^__BAYMA_EVENT_[0-9a-f]{32}__$/);
+    expect(second).toMatch(/^__BAYMA_EVENT_[0-9a-f]{32}__$/);
+    expect(second).not.toBe(first);
+  }),
+);
 
-test("runtime text bounds preserve UTF-8 and the exact byte ceiling", () => {
-  const bounded = boundRuntimeText("😀".repeat(40_000));
-  expect(bounded.truncated).toBe(true);
-  expect(bounded.text).toContain("Bayma truncated runtime message");
-  expect(bounded.text).not.toContain("�");
-  expect(Buffer.byteLength(bounded.text, "utf8")).toBeLessThanOrEqual(
-    RUNTIME_OUTPUT_CAPTURE_POLICY.maxMessageBytes,
-  );
-});
+live(
+  "runtime text bounds preserve UTF-8 and the exact byte ceiling",
+  promised(() => {
+    const bounded = boundRuntimeText("😀".repeat(40_000));
+    expect(bounded.truncated).toBe(true);
+    expect(bounded.text).toContain("Bayma truncated runtime message");
+    expect(bounded.text).not.toContain("�");
+    expect(Buffer.byteLength(bounded.text, "utf8")).toBeLessThanOrEqual(
+      RUNTIME_OUTPUT_CAPTURE_POLICY.maxMessageBytes,
+    );
+  }),
+);
 
-test(
+slow(
   "process transport detects prompts split across output and ANSI chunks",
-  async () => {
+  "a process is started",
+  promised(async () => {
     const transport = new ProcessTransport({
       platformId: "test",
       promptRe: /(?:^|[\r\n])❯ /g,
@@ -161,13 +177,14 @@ test(
       await transport.terminate(handle);
       await transport.shutdown();
     }
-  },
-  { timeout: 3_000 },
+  }),
+  { millis: 3_000 },
 );
 
-test(
+slow(
   "process transport never treats stderr as prompt authority",
-  async () => {
+  "a process is started",
+  promised(async () => {
     const transport = new ProcessTransport({
       platformId: "test",
       promptRe: /(?:^|[\r\n])BAYMA> /g,
@@ -197,13 +214,14 @@ test(
       await transport.terminate(handle);
       await transport.shutdown();
     }
-  },
-  { timeout: 3_000 },
+  }),
+  { millis: 3_000 },
 );
 
-test(
+slow(
   "process transport does not impose an undocumented global-regexp precondition",
-  async () => {
+  "a process is started",
+  promised(async () => {
     const transport = new ProcessTransport({
       platformId: "test",
       promptRe: /(?:^|[\r\n])BAYMA> /,
@@ -231,8 +249,8 @@ test(
       await transport.terminate(handle);
       await transport.shutdown();
     }
-  },
-  { timeout: 3_000 },
+  }),
+  { millis: 3_000 },
 );
 
 /** A command that is on no PATH, as a runtime that is not installed. */
@@ -281,31 +299,37 @@ async function missingRuntimeFails(
 
 // Whether a transport has a snapshotter is the machine's, unless it is given
 // one or none: each test gives its own, so that it holds wherever it runs.
-test("process transport reports a runtime it cannot run instead of crashing", async () => {
-  await missingRuntimeFails(
-    new ProcessTransport({
-      platformId: "test",
-      promptRe: /(?:^|[\r\n])BAYMA> /g,
-      startupTimeoutMs: 1_000,
-      command: () => ({ file: MISSING_COMMAND, args: [] }),
-      snapshots: false,
-    }),
-    // The shell that has the kernel kill it first cannot run it, and says so
-    // as it exits.
-    ["exited unexpectedly (code=127", `${MISSING_COMMAND}: not found`],
-  );
-});
+live(
+  "process transport reports a runtime it cannot run instead of crashing",
+  promised(async () => {
+    await missingRuntimeFails(
+      new ProcessTransport({
+        platformId: "test",
+        promptRe: /(?:^|[\r\n])BAYMA> /g,
+        startupTimeoutMs: 1_000,
+        command: () => ({ file: MISSING_COMMAND, args: [] }),
+        snapshots: false,
+      }),
+      // The shell that has the kernel kill it first cannot run it, and says so
+      // as it exits.
+      ["exited unexpectedly (code=127", `${MISSING_COMMAND}: not found`],
+    );
+  }),
+);
 
-test("process transport that records its runtimes' stdio reports a runtime it cannot run", async () => {
-  await missingRuntimeFails(
-    new ProcessTransport({
-      platformId: "test",
-      promptRe: /(?:^|[\r\n])BAYMA> /g,
-      startupTimeoutMs: 1_000,
-      command: () => ({ file: MISSING_COMMAND, args: [] }),
-      snapshotter: SNAPSHOTTER,
-    }),
-    // The shell that records them cannot run it, and says so as it exits.
-    ["exited unexpectedly (code=127", `${MISSING_COMMAND}: not found`],
-  );
-});
+live(
+  "process transport that records its runtimes' stdio reports a runtime it cannot run",
+  promised(async () => {
+    await missingRuntimeFails(
+      new ProcessTransport({
+        platformId: "test",
+        promptRe: /(?:^|[\r\n])BAYMA> /g,
+        startupTimeoutMs: 1_000,
+        command: () => ({ file: MISSING_COMMAND, args: [] }),
+        snapshotter: SNAPSHOTTER,
+      }),
+      // The shell that records them cannot run it, and says so as it exits.
+      ["exited unexpectedly (code=127", `${MISSING_COMMAND}: not found`],
+    );
+  }),
+);

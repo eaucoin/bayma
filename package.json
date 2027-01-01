@@ -62,9 +62,11 @@
     "@bayma/runtime-lean": "workspace:*",
     "@bayma/runtime-go": "workspace:*",
     "@bayma/server": "workspace:*",
+    "@bayma/testing": "workspace:*",
     "@bayma/tooling": "workspace:*",
     "@types/node": "26.6.2",
     "bun-types": "1.5.0",
+    "effect": "catalog:",
     "typescript": "5.9.3"
   }
 }

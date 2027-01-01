@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import {
   waitForSettledExec,
   withMcpStdio,
@@ -109,57 +109,62 @@ async function settled(
 
 for (const ending of ENDINGS) {
   const { runtime, exits, crashes, endless, next, answer } = ending;
-  test(`a ${runtime} cell that ends its process, or is interrupted, ends only its exec`, async () => {
-    await withMcpStdio(
-      async (client) => {
-        const { session } = await client.callTool<{
-          session: { session_id: string };
-        }>("session.create", {
-          runtime,
-          title: `${runtime} ended by a cell`,
-          cwd: process.cwd(),
-        });
-        const id = session.session_id;
-        const goesOn = async () => {
-          const after = await settled(client, id, next);
-          expect(after.error_text).toBe("");
-          expect(after.status).toBe("ok");
-          expect(`${after.stdout_text}${after.result_text}`.trim()).toStartWith(
-            answer,
-          );
-          return after;
-        };
-        await goesOn();
-        for (const cell of [exits, ...(crashes ? [crashes] : [])]) {
-          const ended = await settled(client, id, cell);
-          expect(ended.status).toBe("error");
-          // Told in the exec that lost it, and by the next one's notice
-          // where bayma itself started the runtime again.
-          expect(ended.error_text).toContain("state was lost");
+  slow(
+    `a ${runtime} cell that ends its process, or is interrupted, ends only its exec`,
+    "a runtime is started",
+    promised(async () => {
+      await withMcpStdio(
+        async (client) => {
+          const { session } = await client.callTool<{
+            session: { session_id: string };
+          }>("session.create", {
+            runtime,
+            title: `${runtime} ended by a cell`,
+            cwd: process.cwd(),
+          });
+          const id = session.session_id;
+          const goesOn = async () => {
+            const after = await settled(client, id, next);
+            expect(after.error_text).toBe("");
+            expect(after.status).toBe("ok");
+            expect(
+              `${after.stdout_text}${after.result_text}`.trim(),
+            ).toStartWith(answer);
+            return after;
+          };
           await goesOn();
-        }
+          for (const cell of [exits, ...(crashes ? [crashes] : [])]) {
+            const ended = await settled(client, id, cell);
+            expect(ended.status).toBe("error");
+            // Told in the exec that lost it, and by the next one's notice
+            // where bayma itself started the runtime again.
+            expect(ended.error_text).toContain("state was lost");
+            await goesOn();
+          }
 
-        const running = await client.callTool<ExecSnapshot>("exec", {
-          session_id: id,
-          code: endless,
-          yield_time_ms: 2_000,
-        });
-        expect(running.done).toBe(false);
-        await client.callTool("session.interrupt", { session_id: id });
-        const interrupted = await waitForSettledExec(client, id, running, {
-          timeoutMs: SETTLE_TIMEOUT_MS,
-        });
-        expect(interrupted.status).toBe("interrupted");
-        const after = await goesOn();
-        // Python stops the cell alone, and keeps its state.
-        if (runtime === "python") expect(after.notice).toBeUndefined();
-        else
-          expect(after.notice).toStartWith(
-            "bayma: the interrupted exec could be stopped only with this session's runtime, which was started again from its checkpoint",
-          );
-        await client.callTool("session.close", { session_id: id });
-      },
-      { defaultDurability: "checkpointed" },
-    );
-  }, 300_000);
+          const running = await client.callTool<ExecSnapshot>("exec", {
+            session_id: id,
+            code: endless,
+            yield_time_ms: 2_000,
+          });
+          expect(running.done).toBe(false);
+          await client.callTool("session.interrupt", { session_id: id });
+          const interrupted = await waitForSettledExec(client, id, running, {
+            timeoutMs: SETTLE_TIMEOUT_MS,
+          });
+          expect(interrupted.status).toBe("interrupted");
+          const after = await goesOn();
+          // Python stops the cell alone, and keeps its state.
+          if (runtime === "python") expect(after.notice).toBeUndefined();
+          else
+            expect(after.notice).toStartWith(
+              "bayma: the interrupted exec could be stopped only with this session's runtime, which was started again from its checkpoint",
+            );
+          await client.callTool("session.close", { session_id: id });
+        },
+        { defaultDurability: "checkpointed" },
+      );
+    }),
+    { millis: 300_000 },
+  );
 }

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -151,22 +151,29 @@ function doctorExec(
   };
 }
 
-test("runtime doctors require one exact result", () => {
-  expect(() => assertDoctorExecResult(doctorExec(["42"]), "42")).not.toThrow();
-  expect(() => assertDoctorExecResult(doctorExec(["142"]), "42")).toThrow(
-    "exact expected result",
-  );
-  expect(() => assertDoctorExecResult(doctorExec(["42", "42"]), "42")).toThrow(
-    "exact expected result",
-  );
-  expect(() =>
-    assertDoctorExecResult(doctorExec(["42"], "error"), "42"),
-  ).toThrow("ended with status error");
-});
+slow(
+  "runtime doctors require one exact result",
+  "a runtime is started",
+  promised(() => {
+    expect(() =>
+      assertDoctorExecResult(doctorExec(["42"]), "42"),
+    ).not.toThrow();
+    expect(() => assertDoctorExecResult(doctorExec(["142"]), "42")).toThrow(
+      "exact expected result",
+    );
+    expect(() =>
+      assertDoctorExecResult(doctorExec(["42", "42"]), "42"),
+    ).toThrow("exact expected result");
+    expect(() =>
+      assertDoctorExecResult(doctorExec(["42"], "error"), "42"),
+    ).toThrow("ended with status error");
+  }),
+);
 
-test(
+slow(
   "Python redirected streams satisfy the terminal-reporter contract",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withMcpStdio(async (client) => {
       const created = await client.callTool<{
         session: { session_id: string };
@@ -194,13 +201,14 @@ test(
       expect(exec.error_text ?? "").toBe("");
       await client.callTool("session.close", { session_id: sessionId });
     });
-  },
-  RUNTIME_CONTRACT_TEST_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_CONTRACT_TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "Python shows objects that render as images, as PIL images and matplotlib figures do",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withMcpStdio(async (client) => {
       const created = await client.callTool<{
         session: { session_id: string };
@@ -254,13 +262,14 @@ test(
       );
       await client.callTool("session.close", { session_id: sessionId });
     });
-  },
-  RUNTIME_CONTRACT_TEST_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_CONTRACT_TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "every runtime is served through the same tools and resource templates",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const observed = new Map<
       RuntimeId,
       {
@@ -315,13 +324,14 @@ test(
           .annotations.destructiveHint,
       ).toBe(true);
     }
-  },
-  RUNTIME_CONTRACT_TEST_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_CONTRACT_TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "Rust ignores ambient EVcxR startup configuration",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const cwd = mkdtempSync(join(tmpdir(), "bayma-rust-ambient-config-"));
     try {
       writeFileSync(join(cwd, "evcxr.toml"), "this is not valid TOML", "utf8");
@@ -351,13 +361,14 @@ test(
     } finally {
       rmSync(cwd, { recursive: true, force: true });
     }
-  },
-  RUNTIME_CONTRACT_TEST_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_CONTRACT_TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "Rust tool and cache authority cannot be replaced after startup",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withMcpStdio(async (client) => {
       const created = await client.callTool<{
         session: { session_id: string };
@@ -403,13 +414,14 @@ test(
       expect(compiled.result_text).toContain("42");
       await client.callTool("session.close", { session_id: sessionId });
     });
-  },
-  RUNTIME_CONTRACT_TEST_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_CONTRACT_TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "Rust idle output cannot attach to a later compilation",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withMcpStdio(async (client) => {
       const created = await client.callTool<{
         session: { session_id: string };
@@ -507,14 +519,15 @@ test(
       );
       await client.callTool("session.close", { session_id: sessionId });
     });
-  },
-  RUNTIME_CONTRACT_TEST_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_CONTRACT_TEST_TIMEOUT_MS },
 );
 
 for (const [runtimeId, imageCode] of Object.entries(IMAGE_SCENARIOS)) {
-  test(
+  slow(
     `${runtimeId} shows the model images, from files and from bytes`,
-    async () => {
+    "a runtime is started",
+    promised(async () => {
       const cwd = mkdtempSync(join(tmpdir(), "bayma-images-"));
       try {
         const path = join(cwd, "pixel.png");
@@ -555,15 +568,16 @@ for (const [runtimeId, imageCode] of Object.entries(IMAGE_SCENARIOS)) {
       } finally {
         rmSync(cwd, { recursive: true, force: true });
       }
-    },
-    RUNTIME_CONTRACT_TEST_TIMEOUT_MS,
+    }),
+    { millis: RUNTIME_CONTRACT_TEST_TIMEOUT_MS },
   );
 }
 
 for (const scenario of RUNTIME_SCENARIOS) {
-  test(
+  slow(
     `${scenario.runtimeId} preserves state and supports async execs`,
-    async () => {
+    "a runtime is started",
+    promised(async () => {
       await withMcpStdio(async (client) => {
         const created = await client.callTool<{
           session: { session_id: string };
@@ -651,7 +665,7 @@ for (const scenario of RUNTIME_SCENARIOS) {
 
         await client.callTool("session.close", { session_id: sessionId });
       });
-    },
-    RUNTIME_CONTRACT_TEST_TIMEOUT_MS,
+    }),
+    { millis: RUNTIME_CONTRACT_TEST_TIMEOUT_MS },
   );
 }

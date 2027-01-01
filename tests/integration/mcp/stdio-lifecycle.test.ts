@@ -1,13 +1,14 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { sessionExecMessagesUri, sessionExecUri } from "@bayma/engine";
 import { withMcpStdio } from "../../support/mcp-stdio-client.ts";
 import { expectExactMcpSurface } from "../../support/mcp-surface.ts";
 
 const TEST_TIMEOUT_MS = 10_000;
 
-test(
+slow(
   "mcp-stdio exposes the exact tool and resource surface and their lifecycle",
-  async () => {
+  "a server is started",
+  promised(async () => {
     await withMcpStdio(async (client) => {
       expectExactMcpSurface({
         tools: await client.listTools(),
@@ -128,6 +129,6 @@ test(
 
       await client.callTool("session.close", { session_id: sessionId });
     });
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

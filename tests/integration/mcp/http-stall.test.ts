@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { writeFileSync } from "node:fs";
 import net from "node:net";
 import { join } from "node:path";
@@ -81,9 +81,10 @@ async function connect(url: string) {
   };
 }
 
-test(
+slow(
   "the server answers a next request on a connection it keeps alive that came while it did not run, however long past its keep-alive timeout that was",
-  async () => {
+  "a server is started",
+  promised(async () => {
     await withStallingServer({}, async (server, stall) => {
       const { host } = new URL(server.url);
       const request = `GET /status HTTP/1.1\r\nHost: ${host}\r\n\r\n`;
@@ -102,13 +103,14 @@ test(
         connection.socket.destroy();
       }
     });
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a client's request that came while the server did not run keeps its MCP session open, however long past its idle timeout that was",
-  async () => {
+  "a server is started",
+  promised(async () => {
     await withStallingServer(
       { clientIdleTimeoutMs: SHORT_IDLE_TIMEOUT_MS },
       async (server, stall) => {
@@ -139,6 +141,6 @@ test(
         }
       },
     );
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

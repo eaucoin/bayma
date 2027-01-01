@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import net from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
@@ -49,9 +49,10 @@ async function ping(url: string, mcpSessionId: string): Promise<number> {
   return response.status;
 }
 
-test(
+slow(
   "a killed client's session is taken over as soon as its reconnect grace passes",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({
       clientIdleTimeoutMs: LONG_IDLE_TIMEOUT_MS,
     });
@@ -80,13 +81,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a connected client keeps its controller lease however long it idles",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({
       clientIdleTimeoutMs: SHORT_IDLE_TIMEOUT_MS,
     });
@@ -115,13 +117,14 @@ test(
       await controller.close();
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a killed client's MCP session is closed at the idle timeout, releasing its leases",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({
       clientIdleTimeoutMs: SHORT_IDLE_TIMEOUT_MS,
     });
@@ -142,13 +145,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a client's request keeps its MCP session open from when it comes, however long past the idle timeout its body takes",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({
       clientIdleTimeoutMs: SHORT_IDLE_TIMEOUT_MS,
     });
@@ -180,6 +184,6 @@ test(
     } finally {
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

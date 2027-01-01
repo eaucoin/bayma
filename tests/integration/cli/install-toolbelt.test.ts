@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
@@ -44,9 +44,10 @@ function environment(dir: string): Record<string, string> {
   };
 }
 
-test(
+slow(
   "install-toolbelt installs the toolbelt, or finds it current, and says so",
-  async () => {
+  "a server is started",
+  promised(async () => {
     await withTempDir(async (dir) => {
       const env = environment(dir);
       const target = toolbeltPath(env);
@@ -77,13 +78,14 @@ test(
         ].join("\n"),
       });
     });
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "install-toolbelt fails with a message where it cannot install the toolbelt",
-  async () => {
+  "a server is started",
+  promised(async () => {
     await withTempDir(async (dir) => {
       const env = environment(dir);
       // Where the data root would be is a file.
@@ -105,16 +107,17 @@ test(
       expect(extra.status).toBe(1);
       expect(extra.stderr).toStartWith("Error: unknown option --force");
     });
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "help lists install-toolbelt",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const help = await bayma(["help"], processEnvironment());
     expect(help.status).toBe(0);
     expect(help.stdout).toContain("\n  install-toolbelt\n");
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -231,9 +231,10 @@ async function connectCheckpointed(stateDir: string): Promise<McpStdioClient> {
   });
 }
 
-test.serial(
+slow(
   "state mutations from settled errors survive restart across every runtime",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-error-checkpoint-"));
     try {
       for (const scenario of RUNTIME_SCENARIOS) {
@@ -296,8 +297,8 @@ test.serial(
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  RUNTIME_STRESS_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_STRESS_TIMEOUT_MS },
 );
 
 /**
@@ -322,9 +323,10 @@ const COMPILE_FAILURES: {
 ];
 
 for (const failure of COMPILE_FAILURES) {
-  test.serial(
+  slow(
     `${failure.runtimeId} compilation failures preserve exact checkpoint authority`,
-    async () => {
+    "a runtime is started",
+    promised(async () => {
       const scenario = RUNTIME_SCENARIOS.find(
         (candidate) => candidate.runtimeId === failure.runtimeId,
       )!;
@@ -370,14 +372,15 @@ for (const failure of COMPILE_FAILURES) {
         await client.close();
         rmSync(root, { recursive: true, force: true });
       }
-    },
-    RUNTIME_STRESS_TIMEOUT_MS,
+    }),
+    { millis: RUNTIME_STRESS_TIMEOUT_MS },
   );
 }
 
-test.serial(
+slow(
   "repeated checkpointed restart recovery stays stable across every runtime",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-repeat-recovery-"));
     try {
       for (const scenario of RUNTIME_SCENARIOS) {
@@ -454,13 +457,14 @@ test.serial(
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  RUNTIME_STRESS_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_STRESS_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "large checkpoint payloads recover with each runtime codec",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-large-checkpoints-"));
     try {
       for (const scenario of RUNTIME_SCENARIOS) {
@@ -513,13 +517,14 @@ test.serial(
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  RUNTIME_STRESS_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_STRESS_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "corrupted sidecar checkpoints quarantine instead of silently recovering",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-corrupt-checkpoint-"));
     try {
       const scenario = RUNTIME_SCENARIOS.find(
@@ -583,13 +588,14 @@ test.serial(
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  RUNTIME_STRESS_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_STRESS_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "legacy inline dotnet checkpoints recover and migrate on the next commit",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-dotnet-inline-migration-"));
     try {
       const scenario = RUNTIME_SCENARIOS.find(
@@ -650,13 +656,14 @@ test.serial(
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  RUNTIME_STRESS_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_STRESS_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "many checkpointed sessions recover random-access state after one restart",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-many-checkpoints-"));
     try {
       for (const scenario of RUNTIME_SCENARIOS) {
@@ -707,13 +714,14 @@ test.serial(
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  RUNTIME_STRESS_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_STRESS_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "interrupt recycle keeps recovering from the last committed Bun checkpoint",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withEngine(
       async ({ actor }) => {
         const { sessionId } = await actor.create("checkpoint-interrupt-stress");
@@ -754,13 +762,14 @@ test.serial(
         }),
       },
     );
-  },
-  60_000,
+  }),
+  { millis: 60_000 },
 );
 
-test.serial(
+slow(
   "runtime codec boundaries are explicit and recoverable",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-codec-boundaries-"));
     try {
       for (const scenario of RUNTIME_SCENARIOS.filter(
@@ -845,6 +854,6 @@ test.serial(
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  RUNTIME_STRESS_TIMEOUT_MS,
+  }),
+  { millis: RUNTIME_STRESS_TIMEOUT_MS },
 );

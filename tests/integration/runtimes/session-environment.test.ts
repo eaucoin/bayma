@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import {
   waitForSettledExec,
   withMcpStdio,
@@ -39,30 +39,35 @@ async function runIn(
   }
 }
 
-test("sessions inherit no Python interpreter redirects, and Python still loads its native modules", async () => {
-  // The payload the tests' server runs, which the preload names.
-  const payload = JSON.stringify(process.env.BAYMA_PAYLOAD_DIR);
-  expect(payload).toBeDefined();
-  await withMcpStdio(async (client) => {
-    const python = await runIn(
-      client,
-      "python",
-      [
-        "import os, ssl, sqlite3, ctypes, decimal, contextvars, lzma, zlib",
-        `print(sorted(name for name in ('PYTHONHOME', 'PYTHONPATH', 'LD_LIBRARY_PATH') if ${payload} in os.environ.get(name, '')))`,
-        "print(decimal.Decimal('1.5') * 2)",
-      ].join("\n"),
-    );
-    expect(python.status).toBe("ok");
-    expect(python.stdout_text).toContain("[]");
-    expect(python.stdout_text).toContain("3.0");
+slow(
+  "sessions inherit no Python interpreter redirects, and Python still loads its native modules",
+  "a runtime is started",
+  promised(async () => {
+    // The payload the tests' server runs, which the preload names.
+    const payload = JSON.stringify(process.env.BAYMA_PAYLOAD_DIR);
+    expect(payload).toBeDefined();
+    await withMcpStdio(async (client) => {
+      const python = await runIn(
+        client,
+        "python",
+        [
+          "import os, ssl, sqlite3, ctypes, decimal, contextvars, lzma, zlib",
+          `print(sorted(name for name in ('PYTHONHOME', 'PYTHONPATH', 'LD_LIBRARY_PATH') if ${payload} in os.environ.get(name, '')))`,
+          "print(decimal.Decimal('1.5') * 2)",
+        ].join("\n"),
+      );
+      expect(python.status).toBe("ok");
+      expect(python.stdout_text).toContain("[]");
+      expect(python.stdout_text).toContain("3.0");
 
-    const bun = await runIn(
-      client,
-      "bun",
-      `JSON.stringify(['PYTHONHOME', 'LD_LIBRARY_PATH'].filter((name) => process.env[name]?.includes(${payload})))`,
-    );
-    expect(bun.status).toBe("ok");
-    expect(bun.result_text).toContain("[]");
-  });
-}, 240_000);
+      const bun = await runIn(
+        client,
+        "bun",
+        `JSON.stringify(['PYTHONHOME', 'LD_LIBRARY_PATH'].filter((name) => process.env[name]?.includes(${payload})))`,
+      );
+      expect(bun.status).toBe("ok");
+      expect(bun.result_text).toContain("[]");
+    });
+  }),
+  { millis: 240_000 },
+);

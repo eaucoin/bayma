@@ -1,10 +1,11 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { setTimeout as sleep } from "node:timers/promises";
 import { withEngine } from "../../support/engine-harness.ts";
 
-test(
+slow(
   "interrupt stops the active exec without poisoning the session",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withEngine(
       async ({ actor }) => {
         const { sessionId } = await actor.create("interrupt");
@@ -39,6 +40,6 @@ test(
         }),
       },
     );
-  },
-  { timeout: 20_000 },
+  }),
+  { millis: 20_000 },
 );

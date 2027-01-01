@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, spyOn } from "bun:test";
+import { expect, live, promised, slow } from "@bayma/testing";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -114,150 +115,165 @@ const snapshotDir = (dir: string, sessionId: string) =>
 const scratchDir = (dir: string, sessionId: string) =>
   join(dir, "scratch", sessionId);
 
-test("shutdown snapshots an idle checkpointed session, which is suspended with its snapshot", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore } = stores(dir);
-    const transport = new SnapshottingTransport();
-    const manager = managerFor(stores(dir), transport);
-    const sessionId = await createCheckpointed(manager, dir);
+live(
+  "shutdown snapshots an idle checkpointed session, which is suspended with its snapshot",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const { catalogStore } = stores(dir);
+      const transport = new SnapshottingTransport();
+      const manager = managerFor(stores(dir), transport);
+      const sessionId = await createCheckpointed(manager, dir);
 
-    await manager.shutdown();
+      await manager.shutdown();
 
-    expect(transport.dumps).toEqual([
-      {
-        sessionId,
-        directory: snapshotDir(dir, sessionId),
-        snapshot: expect.any(Object),
-      },
-    ]);
-    expect(manager.list()).toEqual([
-      expect.objectContaining({ sessionId, status: "suspended" }),
-    ]);
-    expect(catalogStore.read(sessionId)).toEqual(
-      expect.objectContaining({
-        status: "suspended",
-        processSnapshot: transport.dumps[0]!.snapshot,
-      }),
-    );
-    expect(
-      existsSync(join(snapshotDir(dir, sessionId), FAKE_SNAPSHOT_IMAGE)),
-    ).toBe(true);
-    expect(reports).toEqual([]);
-  });
-});
+      expect(transport.dumps).toEqual([
+        {
+          sessionId,
+          directory: snapshotDir(dir, sessionId),
+          snapshot: expect.any(Object),
+        },
+      ]);
+      expect(manager.list()).toEqual([
+        expect.objectContaining({ sessionId, status: "suspended" }),
+      ]);
+      expect(catalogStore.read(sessionId)).toEqual(
+        expect.objectContaining({
+          status: "suspended",
+          processSnapshot: transport.dumps[0]!.snapshot,
+        }),
+      );
+      expect(
+        existsSync(join(snapshotDir(dir, sessionId), FAKE_SNAPSHOT_IMAGE)),
+      ).toBe(true);
+      expect(reports).toEqual([]);
+    });
+  }),
+);
 
-test("shutdown stops rather than snapshots a busy session or an ephemeral one", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore } = stores(dir);
-    const transport = new SnapshottingTransport(false);
-    const manager = managerFor(stores(dir), transport);
-    const busy = await createCheckpointed(manager, dir);
-    await manager.submitExec(busy, "actor_1", "await Bun.sleep(60_000)");
-    const ephemeral = await manager.createWithPolicy(
-      "actor_2",
-      "ephemeral",
-      dir,
-      { durabilityMode: "ephemeral" },
-      "controller",
-    );
+live(
+  "shutdown stops rather than snapshots a busy session or an ephemeral one",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const { catalogStore } = stores(dir);
+      const transport = new SnapshottingTransport(false);
+      const manager = managerFor(stores(dir), transport);
+      const busy = await createCheckpointed(manager, dir);
+      await manager.submitExec(busy, "actor_1", "await Bun.sleep(60_000)");
+      const ephemeral = await manager.createWithPolicy(
+        "actor_2",
+        "ephemeral",
+        dir,
+        { durabilityMode: "ephemeral" },
+        "controller",
+      );
 
-    await manager.shutdown();
+      await manager.shutdown();
 
-    expect(transport.dumps).toEqual([]);
-    expect(catalogStore.read(busy)).toEqual(
-      expect.objectContaining({ status: "suspended" }),
-    );
-    expect(catalogStore.read(busy)?.processSnapshot).toBeUndefined();
-    expect(catalogStore.read(ephemeral.sessionId)).toBeNull();
-    expect(existsSync(join(dir, "snapshots"))).toBe(false);
-  });
-});
+      expect(transport.dumps).toEqual([]);
+      expect(catalogStore.read(busy)).toEqual(
+        expect.objectContaining({ status: "suspended" }),
+      );
+      expect(catalogStore.read(busy)?.processSnapshot).toBeUndefined();
+      expect(catalogStore.read(ephemeral.sessionId)).toBeNull();
+      expect(existsSync(join(dir, "snapshots"))).toBe(false);
+    });
+  }),
+);
 
-test("a session whose runtime fails to dump comes back from its checkpoint", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore } = stores(dir);
-    const transport = new SnapshottingTransport();
-    transport.snapshotFailure = "simulated dump failure";
-    const manager = managerFor(stores(dir), transport);
-    const sessionId = await createCheckpointed(manager, dir);
+live(
+  "a session whose runtime fails to dump comes back from its checkpoint",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const { catalogStore } = stores(dir);
+      const transport = new SnapshottingTransport();
+      transport.snapshotFailure = "simulated dump failure";
+      const manager = managerFor(stores(dir), transport);
+      const sessionId = await createCheckpointed(manager, dir);
 
-    await manager.shutdown();
+      await manager.shutdown();
 
-    expect(transport.sessions.size).toBe(0);
-    expect(catalogStore.read(sessionId)).toEqual(
-      expect.objectContaining({ status: "suspended" }),
-    );
-    expect(catalogStore.read(sessionId)?.processSnapshot).toBeUndefined();
-    expect(reports).toEqual([
-      `bayma: session ${sessionId} will come back from its checkpoint, not a process snapshot: simulated dump failure\n`,
-    ]);
-  });
-});
-
-test("where no snapshot can be taken, shutdown dumps no session, and says why once", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore } = stores(dir);
-    const transport = new SnapshottingTransport();
-    transport.unavailable = "CRIU could not start";
-    const manager = managerFor(stores(dir), transport);
-    const sessions = [
-      await createCheckpointed(manager, dir),
-      await createCheckpointed(manager, dir),
-    ];
-
-    await manager.shutdown();
-
-    expect(transport.dumps).toEqual([]);
-    for (const sessionId of sessions) {
+      expect(transport.sessions.size).toBe(0);
       expect(catalogStore.read(sessionId)).toEqual(
         expect.objectContaining({ status: "suspended" }),
       );
       expect(catalogStore.read(sessionId)?.processSnapshot).toBeUndefined();
-    }
-    expect(reports).toEqual([
-      "bayma: sessions will come back from their checkpoints, as no process snapshot can be taken here: CRIU could not start\n",
-    ]);
-  });
-});
+      expect(reports).toEqual([
+        `bayma: session ${sessionId} will come back from its checkpoint, not a process snapshot: simulated dump failure\n`,
+      ]);
+    });
+  }),
+);
 
-test("a session comes back from its process snapshot, not its checkpoint", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore } = stores(dir);
-    const sessionId = await snapshottedSession(dir);
-    const generation = catalogStore.read(sessionId)!.runtimeGeneration;
-    const transport = new SnapshottingTransport();
-    const manager = managerFor(stores(dir), transport);
-    await manager.loadCatalog();
+live(
+  "where no snapshot can be taken, shutdown dumps no session, and says why once",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const { catalogStore } = stores(dir);
+      const transport = new SnapshottingTransport();
+      transport.unavailable = "CRIU could not start";
+      const manager = managerFor(stores(dir), transport);
+      const sessions = [
+        await createCheckpointed(manager, dir),
+        await createCheckpointed(manager, dir),
+      ];
 
-    const recovered = await recoverAfterReload(manager, sessionId);
+      await manager.shutdown();
 
-    expect(recovered.status).toBe("live_idle");
-    // Restored, not started: nothing bootstrapped or hydrated it.
-    expect(transport.starts).toEqual([]);
-    expect(transport.restores).toEqual([
-      expect.objectContaining({
-        sessionId,
-        scratchDir: scratchDir(dir, sessionId),
-      }),
-    ]);
-    // The restored runtime answered its doctor probe, which left no history.
-    expect(transport.requireSession(sessionId).writes).toHaveLength(1);
-    expect(manager.execs(sessionId)).toEqual([]);
-    expect(catalogStore.read(sessionId)).toEqual(
-      expect.objectContaining({
-        status: "live_idle",
-        runtimeGeneration: generation + 1,
-      }),
-    );
-    // The snapshot is spent.
-    expect(catalogStore.read(sessionId)?.processSnapshot).toBeUndefined();
-    expect(existsSync(snapshotDir(dir, sessionId))).toBe(false);
-    expect(existsSync(scratchDir(dir, sessionId))).toBe(true);
-    await manager.shutdown();
-  });
-});
+      expect(transport.dumps).toEqual([]);
+      for (const sessionId of sessions) {
+        expect(catalogStore.read(sessionId)).toEqual(
+          expect.objectContaining({ status: "suspended" }),
+        );
+        expect(catalogStore.read(sessionId)?.processSnapshot).toBeUndefined();
+      }
+      expect(reports).toEqual([
+        "bayma: sessions will come back from their checkpoints, as no process snapshot can be taken here: CRIU could not start\n",
+      ]);
+    });
+  }),
+);
 
-test.each([
+live(
+  "a session comes back from its process snapshot, not its checkpoint",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const { catalogStore } = stores(dir);
+      const sessionId = await snapshottedSession(dir);
+      const generation = catalogStore.read(sessionId)!.runtimeGeneration;
+      const transport = new SnapshottingTransport();
+      const manager = managerFor(stores(dir), transport);
+      await manager.loadCatalog();
+
+      const recovered = await recoverAfterReload(manager, sessionId);
+
+      expect(recovered.status).toBe("live_idle");
+      // Restored, not started: nothing bootstrapped or hydrated it.
+      expect(transport.starts).toEqual([]);
+      expect(transport.restores).toEqual([
+        expect.objectContaining({
+          sessionId,
+          scratchDir: scratchDir(dir, sessionId),
+        }),
+      ]);
+      // The restored runtime answered its doctor probe, which left no history.
+      expect(transport.requireSession(sessionId).writes).toHaveLength(1);
+      expect(manager.execs(sessionId)).toEqual([]);
+      expect(catalogStore.read(sessionId)).toEqual(
+        expect.objectContaining({
+          status: "live_idle",
+          runtimeGeneration: generation + 1,
+        }),
+      );
+      // The snapshot is spent.
+      expect(catalogStore.read(sessionId)?.processSnapshot).toBeUndefined();
+      expect(existsSync(snapshotDir(dir, sessionId))).toBe(false);
+      expect(existsSync(scratchDir(dir, sessionId))).toBe(true);
+      await manager.shutdown();
+    });
+  }),
+);
+
+for (const { failure, fail, reason, generations } of [
   {
     failure: "fails to restore",
     fail: (transport: SnapshottingTransport) => {
@@ -276,337 +292,380 @@ test.each([
     // The restored runtime was one, and the one that replaced it another.
     generations: 2,
   },
-])(
-  "a session whose snapshot $failure comes back from its checkpoint",
-  async ({ fail, reason, generations }) => {
+]) {
+  live(
+    `a session whose snapshot ${failure} comes back from its checkpoint`,
+    promised(async () => {
+      await withTempDir(async (dir) => {
+        const { catalogStore } = stores(dir);
+        const sessionId = await snapshottedSession(dir);
+        const generation = catalogStore.read(sessionId)!.runtimeGeneration;
+        const transport = new SnapshottingTransport();
+        fail(transport);
+        const manager = managerFor(stores(dir), transport);
+        await manager.loadCatalog();
+
+        const recovered = await recoverAfterReload(manager, sessionId);
+
+        expect(recovered.status).toBe("live_idle");
+        expect(transport.restores).toHaveLength(1);
+        expect(transport.starts).toHaveLength(1);
+        expect(catalogStore.read(sessionId)).toEqual(
+          expect.objectContaining({
+            status: "live_idle",
+            runtimeGeneration: generation + generations,
+          }),
+        );
+        expect(catalogStore.read(sessionId)?.processSnapshot).toBeUndefined();
+        expect(existsSync(snapshotDir(dir, sessionId))).toBe(false);
+        expect(reports).toEqual([
+          `bayma: session ${sessionId}'s process snapshot did not restore: ${reason}\n`,
+        ]);
+        await manager.shutdown();
+      });
+    }),
+  );
+}
+
+live(
+  "an unrestorable snapshot is dropped as the catalog loads",
+  promised(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const sessionId = await snapshottedSession(dir);
-      const generation = catalogStore.read(sessionId)!.runtimeGeneration;
       const transport = new SnapshottingTransport();
-      fail(transport);
-      const manager = managerFor(stores(dir), transport);
+      transport.unrestorable = {
+        reason: "the machine has restarted since it was taken",
+        elsewhere: false,
+      };
+      const snapshotter = new PidReservingSnapshotter();
+      const manager = managerFor(stores(dir), transport, snapshotter);
+
       await manager.loadCatalog();
 
-      const recovered = await recoverAfterReload(manager, sessionId);
-
-      expect(recovered.status).toBe("live_idle");
-      expect(transport.restores).toHaveLength(1);
-      expect(transport.starts).toHaveLength(1);
+      expect(reports).toEqual([
+        `bayma: session ${sessionId}'s process snapshot cannot be restored: the machine has restarted since it was taken\n`,
+      ]);
       expect(catalogStore.read(sessionId)).toEqual(
-        expect.objectContaining({
-          status: "live_idle",
-          runtimeGeneration: generation + generations,
-        }),
+        expect.objectContaining({ status: "suspended" }),
       );
       expect(catalogStore.read(sessionId)?.processSnapshot).toBeUndefined();
       expect(existsSync(snapshotDir(dir, sessionId))).toBe(false);
+      expect(snapshotter.advancedPast).toEqual([]);
+
+      expect((await recoverAfterReload(manager, sessionId)).status).toBe(
+        "live_idle",
+      );
+      expect(transport.restores).toEqual([]);
+      expect(transport.starts).toHaveLength(1);
+      await manager.shutdown();
+    });
+  }),
+);
+
+live(
+  "a snapshot only the bayma that took it can restore is kept for it until its session runs, which is told why it lost its live state, or a week",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const { catalogStore } = stores(dir);
+      const used = await snapshottedSession(dir);
+      const unused = await snapshottedSession(dir);
+      const old = await snapshottedSession(dir);
+      const entry = catalogStore.read(old)!;
+      catalogStore.write({
+        ...entry,
+        processSnapshot: {
+          ...entry.processSnapshot!,
+          createdAtMs: Date.now() - 8 * 24 * 60 * 60_000,
+        },
+      });
+      const transport = new SnapshottingTransport();
+      const reason = "it was taken by bayma 0.0.1";
+      transport.unrestorable = { reason, elsewhere: true };
+      const snapshotter = new PidReservingSnapshotter();
+      const manager = managerFor(stores(dir), transport, snapshotter);
+
+      await manager.loadCatalog();
+      expect(
+        [used, unused, old].map((id) => existsSync(snapshotDir(dir, id))),
+      ).toEqual([true, true, false]);
+      // No PID is kept free for a tree this server restores none of.
+      expect(snapshotter.advancedPast).toEqual([]);
+
+      expect((await recoverAfterReload(manager, used)).status).toBe(
+        "live_idle",
+      );
+      expect(transport.restores).toEqual([]);
+      expect(existsSync(snapshotDir(dir, used))).toBe(false);
+      const { execId } = await manager.submitExec(used, "actor_2", "1 + 1");
+      expect(manager.exec(used, execId).notice).toEqual({
+        returnedFrom: "checkpoint",
+        unrestorable: reason,
+      });
+      await manager.shutdown();
+      // Kept without the reason, which a bayma of before it was told reads no history with.
+      expect(
+        stores(dir)
+          .historyStore.read(used)
+          .map(({ notice }) => notice),
+      ).toEqual([{ returnedFrom: "checkpoint" }]);
+
+      // The bayma that took it in this one's place again.
+      const back = new SnapshottingTransport();
+      const again = managerFor(stores(dir), back);
+      await again.loadCatalog();
+      expect((await recoverAfterReload(again, unused)).status).toBe(
+        "live_idle",
+      );
+      expect(back.restores.map(({ sessionId }) => sessionId)).toEqual([unused]);
+      await again.shutdown();
+    });
+  }),
+);
+
+live(
+  "a session that comes back from neither its snapshot nor its checkpoint is quarantined with both reasons",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const { catalogStore, checkpointStore } = stores(dir);
+      const sessionId = await snapshottedSession(dir);
+      expect(catalogStore.read(sessionId)?.status).toBe("suspended");
+      writeFileSync(checkpointStore.manifestPath(sessionId), "{broken", "utf8");
+      const transport = new SnapshottingTransport();
+      transport.restoreFailure = "simulated restore failure";
+      const manager = managerFor(stores(dir), transport);
+      await manager.loadCatalog();
+      await manager.attach(sessionId, "actor_2", "controller");
+      const reason =
+        "the session came back from neither its process snapshot (simulated restore failure) nor its checkpoint (checkpoint is unreadable";
+
+      await expect(
+        manager.recoverSession(sessionId, "actor_2"),
+      ).rejects.toThrow(reason);
+
+      expect(manager.detail(sessionId)).toEqual(
+        expect.objectContaining({
+          status: "quarantined",
+          quarantineReason: expect.stringContaining(reason),
+        }),
+      );
+      expect(catalogStore.read(sessionId)).toEqual(
+        expect.objectContaining({
+          status: "quarantined",
+          quarantineReason: expect.stringContaining(reason),
+        }),
+      );
+      expect(catalogStore.read(sessionId)?.processSnapshot).toBeUndefined();
+      expect(transport.starts).toEqual([]);
+      await manager.shutdown();
+    });
+  }),
+);
+
+live(
+  "loading moves the PID counter past every stored snapshot's highest PID it is near",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const { catalogStore } = stores(dir);
+      const original = managerFor(stores(dir), new SnapshottingTransport());
+      const first = await createCheckpointed(original, dir);
+      const second = await createCheckpointed(original, dir);
+      await original.shutdown();
+      const maxPids = [first, second].map(
+        (sessionId) => catalogStore.read(sessionId)!.processSnapshot!.maxPid,
+      );
+      expect(new Set(maxPids).size).toBe(2);
+      const snapshotter = new PidReservingSnapshotter();
+
+      await managerFor(
+        stores(dir),
+        new SnapshottingTransport(),
+        snapshotter,
+      ).loadCatalog();
+
+      expect(snapshotter.advancedPast).toEqual([Math.max(...maxPids)]);
+    });
+  }),
+);
+
+live(
+  "loading moves the PID counter past no snapshot whose PIDs lie millions ahead of it, only past those it is near, and says so, so the start does not wait the climb",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const { catalogStore } = stores(dir);
+      const original = managerFor(stores(dir), new SnapshottingTransport());
+      const near = await createCheckpointed(original, dir);
+      const far = await createCheckpointed(original, dir);
+      await original.shutdown();
+      // As a pod's PIDs climb for two days before its server stops.
+      const record = catalogStore.read(far)!;
+      catalogStore.write({
+        ...record,
+        processSnapshot: {
+          ...record.processSnapshot!,
+          pid: 2_645_000,
+          maxPid: 2_645_398,
+        },
+      });
+      const nearMax = catalogStore.read(near)!.processSnapshot!.maxPid;
+      const snapshotter = new PidReservingSnapshotter();
+      snapshotter.counter = { last: 1_000, max: 4_194_304 };
+
+      await managerFor(
+        stores(dir),
+        new SnapshottingTransport(),
+        snapshotter,
+      ).loadCatalog();
+
+      expect(snapshotter.advancedPast).toEqual([nearMax]);
+      expect(snapshotter.wrapped).toEqual([false]);
       expect(reports).toEqual([
-        `bayma: session ${sessionId}'s process snapshot did not restore: ${reason}\n`,
+        "bayma: 1 process snapshot(s) lie further ahead of the PID counter than a start moves it, 100000 PIDs, the nearest 2644398 PIDs ahead: each restores while its PIDs stay free, and else from its checkpoint\n",
+      ]);
+      // Kept, to restore from.
+      expect(catalogStore.read(far)?.processSnapshot?.maxPid).toBe(2_645_398);
+    });
+  }),
+);
+
+live(
+  "loading with the PID counter near pid_max moves it round its wrap past the snapshots at low PIDs it is about to hand out",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const { catalogStore } = stores(dir);
+      const sessionId = await snapshottedSession(dir);
+      const maxPid = catalogStore.read(sessionId)!.processSnapshot!.maxPid;
+      const snapshotter = new PidReservingSnapshotter();
+      snapshotter.counter = { last: 4_194_000, max: 4_194_304 };
+
+      await managerFor(
+        stores(dir),
+        new SnapshottingTransport(),
+        snapshotter,
+      ).loadCatalog();
+
+      expect(snapshotter.advancedPast).toEqual([maxPid]);
+      expect(snapshotter.wrapped).toEqual([true]);
+      expect(reports).toEqual([]);
+    });
+  }),
+);
+
+live(
+  "a session whose snapshot lost a PID its tree needs to a process started since comes back from its checkpoint, saying so",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const sessionId = await snapshottedSession(dir);
+      const transport = new SnapshottingTransport();
+      const failure =
+        "Error (criu/cr-restore.c:1495): Can't fork for 4100: File exists";
+      transport.restoreFailure = failure;
+      const manager = managerFor(stores(dir), transport);
+      await manager.loadCatalog();
+
+      expect((await recoverAfterReload(manager, sessionId)).status).toBe(
+        "live_idle",
+      );
+
+      expect(transport.starts).toHaveLength(1);
+      expect(reports).toEqual([
+        `bayma: session ${sessionId}'s process snapshot did not restore, as a PID its tree needs is held by a process started since it was dumped: ${failure}\n`,
       ]);
       await manager.shutdown();
     });
-  },
+  }),
 );
 
-test("an unrestorable snapshot is dropped as the catalog loads", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore } = stores(dir);
-    const sessionId = await snapshottedSession(dir);
-    const transport = new SnapshottingTransport();
-    transport.unrestorable = {
-      reason: "the machine has restarted since it was taken",
-      elsewhere: false,
-    };
-    const snapshotter = new PidReservingSnapshotter();
-    const manager = managerFor(stores(dir), transport, snapshotter);
+slow(
+  "loading ends only once the PID counter has moved past the stored snapshots' PIDs",
+  "its stores are on a disk",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      await snapshottedSession(dir);
+      const snapshotter = new PidReservingSnapshotter();
+      let advance!: () => void;
+      snapshotter.advanced = new Promise((resolve) => (advance = resolve));
+      const manager = managerFor(
+        stores(dir),
+        new SnapshottingTransport(),
+        snapshotter,
+      );
 
-    await manager.loadCatalog();
-
-    expect(reports).toEqual([
-      `bayma: session ${sessionId}'s process snapshot cannot be restored: the machine has restarted since it was taken\n`,
-    ]);
-    expect(catalogStore.read(sessionId)).toEqual(
-      expect.objectContaining({ status: "suspended" }),
-    );
-    expect(catalogStore.read(sessionId)?.processSnapshot).toBeUndefined();
-    expect(existsSync(snapshotDir(dir, sessionId))).toBe(false);
-    expect(snapshotter.advancedPast).toEqual([]);
-
-    expect((await recoverAfterReload(manager, sessionId)).status).toBe(
-      "live_idle",
-    );
-    expect(transport.restores).toEqual([]);
-    expect(transport.starts).toHaveLength(1);
-    await manager.shutdown();
-  });
-});
-
-test("a snapshot only the bayma that took it can restore is kept for it until its session runs, which is told why it lost its live state, or a week", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore } = stores(dir);
-    const used = await snapshottedSession(dir);
-    const unused = await snapshottedSession(dir);
-    const old = await snapshottedSession(dir);
-    const entry = catalogStore.read(old)!;
-    catalogStore.write({
-      ...entry,
-      processSnapshot: {
-        ...entry.processSnapshot!,
-        createdAtMs: Date.now() - 8 * 24 * 60 * 60_000,
-      },
+      let loaded = false;
+      const loading = manager.loadCatalog().then(() => (loaded = true));
+      await sleep(200);
+      expect(snapshotter.advancedPast).toHaveLength(1);
+      expect(loaded).toBe(false);
+      advance();
+      await loading;
+      expect(loaded).toBe(true);
     });
-    const transport = new SnapshottingTransport();
-    const reason = "it was taken by bayma 0.0.1";
-    transport.unrestorable = { reason, elsewhere: true };
-    const snapshotter = new PidReservingSnapshotter();
-    const manager = managerFor(stores(dir), transport, snapshotter);
+  }),
+);
 
-    await manager.loadCatalog();
-    expect(
-      [used, unused, old].map((id) => existsSync(snapshotDir(dir, id))),
-    ).toEqual([true, true, false]);
-    // No PID is kept free for a tree this server restores none of.
-    expect(snapshotter.advancedPast).toEqual([]);
+live(
+  "loading removes the scratch and snapshot directories no session owns",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const { catalogStore } = stores(dir);
+      const original = managerFor(
+        stores(dir),
+        new SnapshottingTransport(false),
+      );
+      const snapshotted = await createCheckpointed(original, dir);
+      const busy = await createCheckpointed(original, dir);
+      await original.submitExec(busy, "actor_1", "await Bun.sleep(60_000)");
+      await original.shutdown();
+      expect(catalogStore.read(busy)?.processSnapshot).toBeUndefined();
+      // A dump that a crash interrupted, and a closed session's leftovers.
+      mkdirSync(snapshotDir(dir, busy), { recursive: true });
+      mkdirSync(scratchDir(dir, "sess_gone"), { recursive: true });
+      mkdirSync(snapshotDir(dir, "sess_gone"), { recursive: true });
 
-    expect((await recoverAfterReload(manager, used)).status).toBe("live_idle");
-    expect(transport.restores).toEqual([]);
-    expect(existsSync(snapshotDir(dir, used))).toBe(false);
-    const { execId } = await manager.submitExec(used, "actor_2", "1 + 1");
-    expect(manager.exec(used, execId).notice).toEqual({
-      returnedFrom: "checkpoint",
-      unrestorable: reason,
+      await managerFor(stores(dir), new SnapshottingTransport()).loadCatalog();
+
+      expect(existsSync(scratchDir(dir, snapshotted))).toBe(true);
+      expect(existsSync(snapshotDir(dir, snapshotted))).toBe(true);
+      expect(existsSync(scratchDir(dir, busy))).toBe(true);
+      expect(existsSync(snapshotDir(dir, busy))).toBe(false);
+      expect(existsSync(scratchDir(dir, "sess_gone"))).toBe(false);
+      expect(existsSync(snapshotDir(dir, "sess_gone"))).toBe(false);
     });
-    await manager.shutdown();
-    // Kept without the reason, which a bayma of before it was told reads no history with.
-    expect(
-      stores(dir)
-        .historyStore.read(used)
-        .map(({ notice }) => notice),
-    ).toEqual([{ returnedFrom: "checkpoint" }]);
+  }),
+);
 
-    // The bayma that took it in this one's place again.
-    const back = new SnapshottingTransport();
-    const again = managerFor(stores(dir), back);
-    await again.loadCatalog();
-    expect((await recoverAfterReload(again, unused)).status).toBe("live_idle");
-    expect(back.restores.map(({ sessionId }) => sessionId)).toEqual([unused]);
-    await again.shutdown();
-  });
-});
+live(
+  "closing a session removes its scratch and snapshot directories",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const sessionId = await snapshottedSession(dir);
+      const manager = managerFor(stores(dir), new SnapshottingTransport());
+      await manager.loadCatalog();
+      await manager.attach(sessionId, "actor_2", "controller");
+      expect(existsSync(scratchDir(dir, sessionId))).toBe(true);
+      expect(existsSync(snapshotDir(dir, sessionId))).toBe(true);
 
-test("a session that comes back from neither its snapshot nor its checkpoint is quarantined with both reasons", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore, checkpointStore } = stores(dir);
-    const sessionId = await snapshottedSession(dir);
-    expect(catalogStore.read(sessionId)?.status).toBe("suspended");
-    writeFileSync(checkpointStore.manifestPath(sessionId), "{broken", "utf8");
-    const transport = new SnapshottingTransport();
-    transport.restoreFailure = "simulated restore failure";
-    const manager = managerFor(stores(dir), transport);
-    await manager.loadCatalog();
-    await manager.attach(sessionId, "actor_2", "controller");
-    const reason =
-      "the session came back from neither its process snapshot (simulated restore failure) nor its checkpoint (checkpoint is unreadable";
+      await manager.close(sessionId, "actor_2");
 
-    await expect(manager.recoverSession(sessionId, "actor_2")).rejects.toThrow(
-      reason,
-    );
-
-    expect(manager.detail(sessionId)).toEqual(
-      expect.objectContaining({
-        status: "quarantined",
-        quarantineReason: expect.stringContaining(reason),
-      }),
-    );
-    expect(catalogStore.read(sessionId)).toEqual(
-      expect.objectContaining({
-        status: "quarantined",
-        quarantineReason: expect.stringContaining(reason),
-      }),
-    );
-    expect(catalogStore.read(sessionId)?.processSnapshot).toBeUndefined();
-    expect(transport.starts).toEqual([]);
-    await manager.shutdown();
-  });
-});
-
-test("loading moves the PID counter past every stored snapshot's highest PID it is near", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore } = stores(dir);
-    const original = managerFor(stores(dir), new SnapshottingTransport());
-    const first = await createCheckpointed(original, dir);
-    const second = await createCheckpointed(original, dir);
-    await original.shutdown();
-    const maxPids = [first, second].map(
-      (sessionId) => catalogStore.read(sessionId)!.processSnapshot!.maxPid,
-    );
-    expect(new Set(maxPids).size).toBe(2);
-    const snapshotter = new PidReservingSnapshotter();
-
-    await managerFor(
-      stores(dir),
-      new SnapshottingTransport(),
-      snapshotter,
-    ).loadCatalog();
-
-    expect(snapshotter.advancedPast).toEqual([Math.max(...maxPids)]);
-  });
-});
-
-test("loading moves the PID counter past no snapshot whose PIDs lie millions ahead of it, only past those it is near, and says so, so the start does not wait the climb", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore } = stores(dir);
-    const original = managerFor(stores(dir), new SnapshottingTransport());
-    const near = await createCheckpointed(original, dir);
-    const far = await createCheckpointed(original, dir);
-    await original.shutdown();
-    // As a pod's PIDs climb for two days before its server stops.
-    const record = catalogStore.read(far)!;
-    catalogStore.write({
-      ...record,
-      processSnapshot: {
-        ...record.processSnapshot!,
-        pid: 2_645_000,
-        maxPid: 2_645_398,
-      },
+      expect(existsSync(scratchDir(dir, sessionId))).toBe(false);
+      expect(existsSync(snapshotDir(dir, sessionId))).toBe(false);
     });
-    const nearMax = catalogStore.read(near)!.processSnapshot!.maxPid;
-    const snapshotter = new PidReservingSnapshotter();
-    snapshotter.counter = { last: 1_000, max: 4_194_304 };
+  }),
+);
 
-    await managerFor(
-      stores(dir),
-      new SnapshottingTransport(),
-      snapshotter,
-    ).loadCatalog();
+live(
+  "sessions are checkpointed unless a create policy says otherwise",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const { catalogStore } = stores(dir);
+      const manager = managerFor(stores(dir), new SnapshottingTransport());
 
-    expect(snapshotter.advancedPast).toEqual([nearMax]);
-    expect(snapshotter.wrapped).toEqual([false]);
-    expect(reports).toEqual([
-      "bayma: 1 process snapshot(s) lie further ahead of the PID counter than a start moves it, 100000 PIDs, the nearest 2644398 PIDs ahead: each restores while its PIDs stay free, and else from its checkpoint\n",
-    ]);
-    // Kept, to restore from.
-    expect(catalogStore.read(far)?.processSnapshot?.maxPid).toBe(2_645_398);
-  });
-});
+      const created = await manager.create("actor_1", "default", dir);
 
-test("loading with the PID counter near pid_max moves it round its wrap past the snapshots at low PIDs it is about to hand out", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore } = stores(dir);
-    const sessionId = await snapshottedSession(dir);
-    const maxPid = catalogStore.read(sessionId)!.processSnapshot!.maxPid;
-    const snapshotter = new PidReservingSnapshotter();
-    snapshotter.counter = { last: 4_194_000, max: 4_194_304 };
-
-    await managerFor(
-      stores(dir),
-      new SnapshottingTransport(),
-      snapshotter,
-    ).loadCatalog();
-
-    expect(snapshotter.advancedPast).toEqual([maxPid]);
-    expect(snapshotter.wrapped).toEqual([true]);
-    expect(reports).toEqual([]);
-  });
-});
-
-test("a session whose snapshot lost a PID its tree needs to a process started since comes back from its checkpoint, saying so", async () => {
-  await withTempDir(async (dir) => {
-    const sessionId = await snapshottedSession(dir);
-    const transport = new SnapshottingTransport();
-    const failure =
-      "Error (criu/cr-restore.c:1495): Can't fork for 4100: File exists";
-    transport.restoreFailure = failure;
-    const manager = managerFor(stores(dir), transport);
-    await manager.loadCatalog();
-
-    expect((await recoverAfterReload(manager, sessionId)).status).toBe(
-      "live_idle",
-    );
-
-    expect(transport.starts).toHaveLength(1);
-    expect(reports).toEqual([
-      `bayma: session ${sessionId}'s process snapshot did not restore, as a PID its tree needs is held by a process started since it was dumped: ${failure}\n`,
-    ]);
-    await manager.shutdown();
-  });
-});
-
-test("loading ends only once the PID counter has moved past the stored snapshots' PIDs", async () => {
-  await withTempDir(async (dir) => {
-    await snapshottedSession(dir);
-    const snapshotter = new PidReservingSnapshotter();
-    let advance!: () => void;
-    snapshotter.advanced = new Promise((resolve) => (advance = resolve));
-    const manager = managerFor(
-      stores(dir),
-      new SnapshottingTransport(),
-      snapshotter,
-    );
-
-    let loaded = false;
-    const loading = manager.loadCatalog().then(() => (loaded = true));
-    await sleep(200);
-    expect(snapshotter.advancedPast).toHaveLength(1);
-    expect(loaded).toBe(false);
-    advance();
-    await loading;
-    expect(loaded).toBe(true);
-  });
-});
-
-test("loading removes the scratch and snapshot directories no session owns", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore } = stores(dir);
-    const original = managerFor(stores(dir), new SnapshottingTransport(false));
-    const snapshotted = await createCheckpointed(original, dir);
-    const busy = await createCheckpointed(original, dir);
-    await original.submitExec(busy, "actor_1", "await Bun.sleep(60_000)");
-    await original.shutdown();
-    expect(catalogStore.read(busy)?.processSnapshot).toBeUndefined();
-    // A dump that a crash interrupted, and a closed session's leftovers.
-    mkdirSync(snapshotDir(dir, busy), { recursive: true });
-    mkdirSync(scratchDir(dir, "sess_gone"), { recursive: true });
-    mkdirSync(snapshotDir(dir, "sess_gone"), { recursive: true });
-
-    await managerFor(stores(dir), new SnapshottingTransport()).loadCatalog();
-
-    expect(existsSync(scratchDir(dir, snapshotted))).toBe(true);
-    expect(existsSync(snapshotDir(dir, snapshotted))).toBe(true);
-    expect(existsSync(scratchDir(dir, busy))).toBe(true);
-    expect(existsSync(snapshotDir(dir, busy))).toBe(false);
-    expect(existsSync(scratchDir(dir, "sess_gone"))).toBe(false);
-    expect(existsSync(snapshotDir(dir, "sess_gone"))).toBe(false);
-  });
-});
-
-test("closing a session removes its scratch and snapshot directories", async () => {
-  await withTempDir(async (dir) => {
-    const sessionId = await snapshottedSession(dir);
-    const manager = managerFor(stores(dir), new SnapshottingTransport());
-    await manager.loadCatalog();
-    await manager.attach(sessionId, "actor_2", "controller");
-    expect(existsSync(scratchDir(dir, sessionId))).toBe(true);
-    expect(existsSync(snapshotDir(dir, sessionId))).toBe(true);
-
-    await manager.close(sessionId, "actor_2");
-
-    expect(existsSync(scratchDir(dir, sessionId))).toBe(false);
-    expect(existsSync(snapshotDir(dir, sessionId))).toBe(false);
-  });
-});
-
-test("sessions are checkpointed unless a create policy says otherwise", async () => {
-  await withTempDir(async (dir) => {
-    const { catalogStore } = stores(dir);
-    const manager = managerFor(stores(dir), new SnapshottingTransport());
-
-    const created = await manager.create("actor_1", "default", dir);
-
-    expect(catalogStore.read(created.sessionId)?.durabilityMode).toBe(
-      "checkpointed",
-    );
-    await manager.shutdown();
-  });
-});
+      expect(catalogStore.read(created.sessionId)?.durabilityMode).toBe(
+        "checkpointed",
+      );
+      await manager.shutdown();
+    });
+  }),
+);

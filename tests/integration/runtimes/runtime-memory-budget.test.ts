@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import {
   waitForSettledExec,
   withMcpStdio,
@@ -14,9 +14,10 @@ const TEST_TIMEOUT_MS = 60_000;
 // 1 MiB, it is started again from the session's checkpoint once an exec has
 // ended, and the next exec told so, the notice saying nothing of what it
 // keeps, as it keeps nothing of each cell.
-test(
+slow(
   "a Bun host past the runtime memory budget is started again from its checkpoint, the next exec told so",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withMcpStdio(
       async (client) => {
         const created = await client.callTool<{
@@ -60,8 +61,8 @@ test(
         serverArgs: ["--runtime-memory-budget-mb", "bun=1"],
       },
     );
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 /** Runs `code` in the session, settled. */
@@ -99,9 +100,10 @@ async function created(
 
 // A Python host that comes to hold much, as one loading a model does, holds
 // it as its user means it to: the budget covers C# and Go alone by default.
-test(
+slow(
   "a Python host that comes to hold far past the runtime memory budget is left as it is by default",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withMcpStdio(
       async (client) => {
         const sessionId = await created(client, "python");
@@ -126,32 +128,37 @@ test(
         serverArgs: ["--runtime-memory-budget-mb", "1"],
       },
     );
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 // A Rust host runs its cells in a child of its own, which the budget counts
 // with it, as it does every process of the host's process group.
-test("a Rust host whose evaluator child comes to hold past the runtime memory budget given it is started again from its checkpoint", async () => {
-  await withMcpStdio(
-    async (client) => {
-      const sessionId = await created(client, "rust");
-      const first = await settled(
-        client,
-        sessionId,
-        "let held: &'static Vec<u8> = Box::leak(Box::new(vec![1u8; 64 << 20]));\nheld.len()",
-        600_000,
-      );
-      expect(first.status).toBe("ok");
-      const second = await settled(client, sessionId, "1 + 1", 600_000);
-      expect(second.status).toBe("ok");
-      expect(second.notice ?? "").toMatch(
-        /^bayma: this session's runtime came to hold \d+ MiB more than it held as it started, past the server's runtime memory budget of 16 MiB, so it was started again from its checkpoint/,
-      );
-    },
-    {
-      defaultDurability: "checkpointed",
-      serverArgs: ["--runtime-memory-budget-mb", "rust=16"],
-    },
-  );
-}, 1_200_000);
+slow(
+  "a Rust host whose evaluator child comes to hold past the runtime memory budget given it is started again from its checkpoint",
+  "a runtime is started",
+  promised(async () => {
+    await withMcpStdio(
+      async (client) => {
+        const sessionId = await created(client, "rust");
+        const first = await settled(
+          client,
+          sessionId,
+          "let held: &'static Vec<u8> = Box::leak(Box::new(vec![1u8; 64 << 20]));\nheld.len()",
+          600_000,
+        );
+        expect(first.status).toBe("ok");
+        const second = await settled(client, sessionId, "1 + 1", 600_000);
+        expect(second.status).toBe("ok");
+        expect(second.notice ?? "").toMatch(
+          /^bayma: this session's runtime came to hold \d+ MiB more than it held as it started, past the server's runtime memory budget of 16 MiB, so it was started again from its checkpoint/,
+        );
+      },
+      {
+        defaultDurability: "checkpointed",
+        serverArgs: ["--runtime-memory-budget-mb", "rust=16"],
+      },
+    );
+  }),
+  { millis: 1_200_000 },
+);

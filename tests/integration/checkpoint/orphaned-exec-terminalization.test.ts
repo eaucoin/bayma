@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -155,98 +155,48 @@ async function forceStopOwnedProcess(child: ChildProcess): Promise<void> {
   );
 }
 
-test("Rust host exits when its protocol owner disappears during execution", async () => {
-  // The payload supplies the host, so the native protocol is exercised with
-  // exactly the binary and roots the transport spawns.
-  const hostBinary = process.env.BAYMA_RUST_HOST_BIN;
-  expect(hostBinary).toBeTruthy();
-  await withTempDir(async (root) => {
-    mkdirSync(join(root, "cache"), { recursive: true });
-    mkdirSync(join(root, "cargo-home"), { recursive: true });
-    const sourcePath = join(root, "cell.rs");
-    const specPath = join(root, "exec.json");
-    const code =
-      'println!("watchdog-started"); loop { std::hint::spin_loop(); }';
-    const eventPrefix = "__BAYMA_WATCHDOG_TEST__";
-    writeFileSync(sourcePath, code + "\n", "utf8");
-    writeFileSync(
-      specPath,
-      JSON.stringify({
-        schema_version: 1,
-        event_prefix: eventPrefix,
-        exec_id: "exec_watchdog_test",
-        code,
-        source_path: sourcePath,
-        durability_mode: "ephemeral",
-        checkpoint_json: null,
-        checkpoint_output_path: join(root, "checkpoint.json"),
-      }),
-      "utf8",
-    );
-
-    const child = spawn(hostBinary!, [], {
-      cwd: process.cwd(),
-      detached: true,
-      env: {
-        ...process.env,
-        EVCXR_CONFIG_DIR: root,
-        CARGO_HOME: join(root, "cargo-home"),
-        BAYMA_RUST_CACHE_DIR: join(root, "cache"),
-        BAYMA_RUST_OWNS_PROCESS_TREE: "1",
-      },
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    let stdout = "";
-    let stderr = "";
-    child.stdout!.on("data", (chunk) => {
-      stdout += Buffer.from(chunk).toString("utf8");
-    });
-    child.stderr!.on("data", (chunk) => {
-      stderr += Buffer.from(chunk).toString("utf8");
-    });
-
-    try {
-      await waitForCondition(() => {
-        if (child.exitCode !== null || child.signalCode !== null) {
-          throw new Error(`Rust host exited before prompt; stderr=${stderr}`);
-        }
-        return stdout.includes("BAYMA> ");
-      }, `Rust host prompt; stderr=${stderr}`);
-      child.stdin!.write(`:exec ${specPath}\n`);
-      await waitForCondition(() => {
-        if (child.exitCode !== null || child.signalCode !== null) {
-          throw new Error(
-            `Rust host exited before execution started; stderr=${stderr}`,
-          );
-        }
-        return (
-          stdout.includes(eventPrefix) && stdout.includes("watchdog-started")
-        );
-      }, `Rust execution start; stderr=${stderr}`);
-
-      child.stdin!.end();
-      await waitForCondition(
-        () => child.exitCode !== null || child.signalCode !== null,
-        `Rust host exit after protocol EOF; stderr=${stderr}`,
-        10_000,
-      );
-      expect(child.exitCode !== null || child.signalCode !== null).toBe(true);
-    } finally {
-      await forceStopOwnedProcess(child);
-    }
-  });
-}, 180_000);
-
-for (const host of hangingHosts) {
-  test(`${host.runtimeId} host exits when its protocol owner disappears during execution`, async () => {
+slow(
+  "Rust host exits when its protocol owner disappears during execution",
+  "a runtime is started",
+  promised(async () => {
+    // The payload supplies the host, so the native protocol is exercised with
+    // exactly the binary and roots the transport spawns.
+    const hostBinary = process.env.BAYMA_RUST_HOST_BIN;
+    expect(hostBinary).toBeTruthy();
     await withTempDir(async (root) => {
-      const command = host.command(join(root, "scratch"));
+      mkdirSync(join(root, "cache"), { recursive: true });
+      mkdirSync(join(root, "cargo-home"), { recursive: true });
+      const sourcePath = join(root, "cell.rs");
       const specPath = join(root, "exec.json");
-      writeFileSync(specPath, JSON.stringify(host.spec(root)), "utf8");
-      const child = spawn(command.file, command.args, {
+      const code =
+        'println!("watchdog-started"); loop { std::hint::spin_loop(); }';
+      const eventPrefix = "__BAYMA_WATCHDOG_TEST__";
+      writeFileSync(sourcePath, code + "\n", "utf8");
+      writeFileSync(
+        specPath,
+        JSON.stringify({
+          schema_version: 1,
+          event_prefix: eventPrefix,
+          exec_id: "exec_watchdog_test",
+          code,
+          source_path: sourcePath,
+          durability_mode: "ephemeral",
+          checkpoint_json: null,
+          checkpoint_output_path: join(root, "checkpoint.json"),
+        }),
+        "utf8",
+      );
+
+      const child = spawn(hostBinary!, [], {
         cwd: process.cwd(),
         detached: true,
-        env: { ...process.env, ...command.env },
+        env: {
+          ...process.env,
+          EVCXR_CONFIG_DIR: root,
+          CARGO_HOME: join(root, "cargo-home"),
+          BAYMA_RUST_CACHE_DIR: join(root, "cache"),
+          BAYMA_RUST_OWNS_PROCESS_TREE: "1",
+        },
         stdio: ["pipe", "pipe", "pipe"],
       });
       let stdout = "";
@@ -257,122 +207,187 @@ for (const host of hangingHosts) {
       child.stderr!.on("data", (chunk) => {
         stderr += Buffer.from(chunk).toString("utf8");
       });
+
       try {
         await waitForCondition(() => {
           if (child.exitCode !== null || child.signalCode !== null) {
-            throw new Error(`host exited before prompt; stderr=${stderr}`);
+            throw new Error(`Rust host exited before prompt; stderr=${stderr}`);
           }
           return stdout.includes("BAYMA> ");
-        }, `host prompt; stderr=${stderr}`);
+        }, `Rust host prompt; stderr=${stderr}`);
         child.stdin!.write(`:exec ${specPath}\n`);
-        // The cell runs; nothing it does would end it.
-        await sleep(2_000);
-        expect(child.exitCode).toBeNull();
+        await waitForCondition(() => {
+          if (child.exitCode !== null || child.signalCode !== null) {
+            throw new Error(
+              `Rust host exited before execution started; stderr=${stderr}`,
+            );
+          }
+          return (
+            stdout.includes(eventPrefix) && stdout.includes("watchdog-started")
+          );
+        }, `Rust execution start; stderr=${stderr}`);
+
         child.stdin!.end();
         await waitForCondition(
           () => child.exitCode !== null || child.signalCode !== null,
-          `host exit after protocol EOF; stderr=${stderr}`,
+          `Rust host exit after protocol EOF; stderr=${stderr}`,
           10_000,
         );
+        expect(child.exitCode !== null || child.signalCode !== null).toBe(true);
       } finally {
         await forceStopOwnedProcess(child);
       }
     });
-  }, 180_000);
+  }),
+  { millis: 180_000 },
+);
+
+for (const host of hangingHosts) {
+  slow(
+    `${host.runtimeId} host exits when its protocol owner disappears during execution`,
+    "a runtime is started",
+    promised(async () => {
+      await withTempDir(async (root) => {
+        const command = host.command(join(root, "scratch"));
+        const specPath = join(root, "exec.json");
+        writeFileSync(specPath, JSON.stringify(host.spec(root)), "utf8");
+        const child = spawn(command.file, command.args, {
+          cwd: process.cwd(),
+          detached: true,
+          env: { ...process.env, ...command.env },
+          stdio: ["pipe", "pipe", "pipe"],
+        });
+        let stdout = "";
+        let stderr = "";
+        child.stdout!.on("data", (chunk) => {
+          stdout += Buffer.from(chunk).toString("utf8");
+        });
+        child.stderr!.on("data", (chunk) => {
+          stderr += Buffer.from(chunk).toString("utf8");
+        });
+        try {
+          await waitForCondition(() => {
+            if (child.exitCode !== null || child.signalCode !== null) {
+              throw new Error(`host exited before prompt; stderr=${stderr}`);
+            }
+            return stdout.includes("BAYMA> ");
+          }, `host prompt; stderr=${stderr}`);
+          child.stdin!.write(`:exec ${specPath}\n`);
+          // The cell runs; nothing it does would end it.
+          await sleep(2_000);
+          expect(child.exitCode).toBeNull();
+          child.stdin!.end();
+          await waitForCondition(
+            () => child.exitCode !== null || child.signalCode !== null,
+            `host exit after protocol EOF; stderr=${stderr}`,
+            10_000,
+          );
+        } finally {
+          await forceStopOwnedProcess(child);
+        }
+      });
+    }),
+    { millis: 180_000 },
+  );
 }
 
 for (const scenario of scenarios) {
-  test(`abrupt ${scenario.runtimeId} restart terminalizes orphaned execs`, async () => {
-    await withTempDir(async (root) => {
-      const stateDir = join(root, "state");
-      const first = await launchMcpHttpServer({
-        stateDir,
-        defaultDurability: "checkpointed",
-      });
-      const firstClient = await first.spawnClient();
-      let second: Awaited<ReturnType<typeof launchMcpHttpServer>> | undefined;
-      let secondClient: McpHttpClient | undefined;
-      try {
-        const created = await firstClient.callTool<{
-          session: { session_id: string };
-        }>("session.create", {
-          runtime: scenario.runtimeId,
-          title: `${scenario.runtimeId}-abrupt-restart`,
-          cwd: process.cwd(),
-        });
-        const sessionId = created.session.session_id;
-        const seeded = await waitForSettled(
-          firstClient,
-          sessionId,
-          await firstClient.callTool<Snapshot>("exec", {
-            session_id: sessionId,
-            code: scenario.seedCode,
-            yield_time_ms: 1_000,
-          }),
-        );
-        expect(seeded.status).toBe("ok");
-
-        const hanging = await firstClient.callTool<Snapshot>("exec", {
-          session_id: sessionId,
-          code: scenario.hangCode,
-          yield_time_ms: 100,
-        });
-        expect(["queued", "running"]).toContain(hanging.status);
-        expect(hanging.done).toBe(false);
-
-        await first.stop();
-        await firstClient.close().catch(() => undefined);
-
-        second = await launchMcpHttpServer({
+  slow(
+    `abrupt ${scenario.runtimeId} restart terminalizes orphaned execs`,
+    "a runtime is started",
+    promised(async () => {
+      await withTempDir(async (root) => {
+        const stateDir = join(root, "state");
+        const first = await launchMcpHttpServer({
           stateDir,
           defaultDurability: "checkpointed",
         });
-        secondClient = await second.spawnClient();
-        const recovered = await secondClient.readJsonResource<{
-          exec: {
-            status: string;
-            interruptionReason?: string;
-            finishedAtMs?: number;
-            durationMs?: number;
-          };
-        }>(sessionExecUri(sessionId, hanging.exec_id));
-        expect(recovered.exec).toEqual(
-          expect.objectContaining({
-            status: "interrupted",
-            interruptionReason: "server_restart",
-            finishedAtMs: expect.any(Number),
-            durationMs: expect.any(Number),
-          }),
-        );
+        const firstClient = await first.spawnClient();
+        let second: Awaited<ReturnType<typeof launchMcpHttpServer>> | undefined;
+        let secondClient: McpHttpClient | undefined;
+        try {
+          const created = await firstClient.callTool<{
+            session: { session_id: string };
+          }>("session.create", {
+            runtime: scenario.runtimeId,
+            title: `${scenario.runtimeId}-abrupt-restart`,
+            cwd: process.cwd(),
+          });
+          const sessionId = created.session.session_id;
+          const seeded = await waitForSettled(
+            firstClient,
+            sessionId,
+            await firstClient.callTool<Snapshot>("exec", {
+              session_id: sessionId,
+              code: scenario.seedCode,
+              yield_time_ms: 1_000,
+            }),
+          );
+          expect(seeded.status).toBe("ok");
 
-        const waited = await secondClient.callTool<Snapshot>("wait", {
-          session_id: sessionId,
-          exec_id: hanging.exec_id,
-          yield_time_ms: 1_000,
-        });
-        expect(waited.status).toBe("interrupted");
-        expect(waited.done).toBe(true);
-
-        await secondClient.callTool("session.acquire_controller", {
-          session_id: sessionId,
-        });
-        const afterRestart = await waitForSettled(
-          secondClient,
-          sessionId,
-          await secondClient.callTool<Snapshot>("exec", {
+          const hanging = await firstClient.callTool<Snapshot>("exec", {
             session_id: sessionId,
-            code: scenario.readCode,
+            code: scenario.hangCode,
+            yield_time_ms: 100,
+          });
+          expect(["queued", "running"]).toContain(hanging.status);
+          expect(hanging.done).toBe(false);
+
+          await first.stop();
+          await firstClient.close().catch(() => undefined);
+
+          second = await launchMcpHttpServer({
+            stateDir,
+            defaultDurability: "checkpointed",
+          });
+          secondClient = await second.spawnClient();
+          const recovered = await secondClient.readJsonResource<{
+            exec: {
+              status: string;
+              interruptionReason?: string;
+              finishedAtMs?: number;
+              durationMs?: number;
+            };
+          }>(sessionExecUri(sessionId, hanging.exec_id));
+          expect(recovered.exec).toEqual(
+            expect.objectContaining({
+              status: "interrupted",
+              interruptionReason: "server_restart",
+              finishedAtMs: expect.any(Number),
+              durationMs: expect.any(Number),
+            }),
+          );
+
+          const waited = await secondClient.callTool<Snapshot>("wait", {
+            session_id: sessionId,
+            exec_id: hanging.exec_id,
             yield_time_ms: 1_000,
-          }),
-        );
-        expect(afterRestart.status).toBe("ok");
-        expect(afterRestart.result_text).toContain("42");
-      } finally {
-        await firstClient.close().catch(() => undefined);
-        await secondClient?.close().catch(() => undefined);
-        await first.close().catch(() => undefined);
-        await second?.close().catch(() => undefined);
-      }
-    });
-  }, 180_000);
+          });
+          expect(waited.status).toBe("interrupted");
+          expect(waited.done).toBe(true);
+
+          await secondClient.callTool("session.acquire_controller", {
+            session_id: sessionId,
+          });
+          const afterRestart = await waitForSettled(
+            secondClient,
+            sessionId,
+            await secondClient.callTool<Snapshot>("exec", {
+              session_id: sessionId,
+              code: scenario.readCode,
+              yield_time_ms: 1_000,
+            }),
+          );
+          expect(afterRestart.status).toBe("ok");
+          expect(afterRestart.result_text).toContain("42");
+        } finally {
+          await firstClient.close().catch(() => undefined);
+          await secondClient?.close().catch(() => undefined);
+          await first.close().catch(() => undefined);
+          await second?.close().catch(() => undefined);
+        }
+      });
+    }),
+    { millis: 180_000 },
+  );
 }

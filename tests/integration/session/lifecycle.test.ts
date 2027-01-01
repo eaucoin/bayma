@@ -1,9 +1,10 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { withEngine } from "../../support/engine-harness.ts";
 
-test(
+slow(
   "a client can create, attach, detach, reattach, and list sessions",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withEngine(async ({ harness, actor }) => {
       const { sessionId } = await actor.create("alpha");
 
@@ -20,13 +21,14 @@ test(
         await observer.release();
       }
     });
-  },
-  { timeout: 20_000 },
+  }),
+  { millis: 20_000 },
 );
 
-test(
+slow(
   "a REPL that exits while a process it spawned holds its stdio ends its exec at once, as its runtime having exited, with what it printed, and the session goes on",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withEngine(async ({ actor }) => {
       const { sessionId } = await actor.create("held stdio");
       const exec = await actor.run(
@@ -52,6 +54,6 @@ test(
       expect(next.status).toBe("ok");
       expect(next.notice?.returnedFrom).toBe("runtime_exit");
     });
-  },
-  { timeout: 20_000 },
+  }),
+  { millis: 20_000 },
 );

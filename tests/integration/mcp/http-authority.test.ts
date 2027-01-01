@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import net from "node:net";
 import { sessionExecMessagesUri, sessionExecUri } from "@bayma/engine";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
@@ -24,9 +24,10 @@ async function requestWithMalformedHost(url: string): Promise<string> {
   });
 }
 
-test(
+slow(
   "mcp-http separates the controller from read-only clients",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer();
     const controller = await server.spawnClient();
     const observer = await server.spawnClient();
@@ -116,13 +117,14 @@ test(
       await controller.close();
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "malformed and oversized requests fail without poisoning the server",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer();
     try {
       const malformed = await fetch(server.url, {
@@ -158,6 +160,6 @@ test(
     } finally {
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

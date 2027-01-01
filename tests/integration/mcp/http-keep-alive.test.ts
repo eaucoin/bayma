@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { spawnSync } from "node:child_process";
 import net from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -42,9 +42,10 @@ async function connect(url: string) {
   };
 }
 
-test(
+slow(
   "the server keeps a client's connection open idle for its next request for ten minutes, and says so",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer();
     const connection = await connect(server.url);
     try {
@@ -62,13 +63,14 @@ test(
       connection.socket.destroy();
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "--keep-alive-ms: the server closes a connection idle that long, and Node's second to spare, once nothing came on it",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ keepAliveMs: 1_000 });
     const connection = await connect(server.url);
     try {
@@ -84,13 +86,14 @@ test(
       connection.socket.destroy();
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a stopping server keeps no connection for a next request: a client's stream, ended as the stop closes its session, leaves its connection closed at once, not a second on",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer();
     const { host } = new URL(server.url);
     const initialized = await fetch(server.url, {
@@ -132,13 +135,14 @@ test(
       connection.socket.destroy();
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "--keep-alive-ms takes up to a second short of the longest timer Node holds, which it times a kept connection a second past, and no more",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const longest = 2_147_483_647 - 1_000;
     const server = await launchMcpHttpServer({ keepAliveMs: longest });
     const connection = await connect(server.url);
@@ -154,13 +158,14 @@ test(
     await expect(
       launchMcpHttpServer({ keepAliveMs: longest + 1 }),
     ).rejects.toThrow();
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a connection the server refuses for its token is closed as it is answered, one it serves kept alive",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({
       bearerToken: "keep-alive-token",
     });
@@ -188,17 +193,18 @@ test(
       served.socket.destroy();
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 // The server leaves its headers timeout as Node has it, under its keep-alive
 // timeout, as Node counts a request's headers timeout from the request's first
 // byte, never the time its connection was idle before it: a Node that did
 // would answer a connection kept alive past it 408.
-test(
+slow(
   "Node counts none of a connection's idle time before a request against the request's headers timeout",
-  () => {
+  "a server is started",
+  promised(() => {
     const served = spawnSync(
       nodeExecutable(),
       [
@@ -232,6 +238,6 @@ test(
     );
     expect(served.stderr).toBe("");
     expect(JSON.parse(served.stdout)).toEqual(["HTTP/1.1 200", "HTTP/1.1 200"]);
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

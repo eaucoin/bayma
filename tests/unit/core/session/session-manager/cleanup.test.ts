@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, spyOn } from "bun:test";
+import { expect, live, promised } from "@bayma/testing";
 import {
   chmodSync,
   existsSync,
@@ -67,24 +68,27 @@ async function created(manager: SessionManager, dir: string): Promise<string> {
   return sessionId;
 }
 
-test("a fresh start removes a read-only Go module cache a host left in a session's scratch", async () => {
-  await withTempDir(async (dir) => {
-    const before = managerIn(dir);
-    await before.loadCatalog();
-    const sessionId = await created(before, dir);
-    await before.shutdown();
-    goModuleCache(join(dir, "scratch", sessionId));
-    const manager = managerIn(dir);
-    await manager.loadCatalog();
+live(
+  "a fresh start removes a read-only Go module cache a host left in a session's scratch",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const before = managerIn(dir);
+      await before.loadCatalog();
+      const sessionId = await created(before, dir);
+      await before.shutdown();
+      goModuleCache(join(dir, "scratch", sessionId));
+      const manager = managerIn(dir);
+      await manager.loadCatalog();
 
-    expect(readdirSync(join(dir, "scratch", sessionId))).toEqual([]);
-    await manager.shutdown();
-  });
-});
+      expect(readdirSync(join(dir, "scratch", sessionId))).toEqual([]);
+      await manager.shutdown();
+    });
+  }),
+);
 
-test.skipIf(!AS_ROOT)(
+live(
   "a fresh start whose session's scratch holds a tree another user owns, which it can neither change nor remove, says its path and starts",
-  async () => {
+  promised(async () => {
     await withTempDir(async (dir) => {
       const before = managerIn(dir);
       await before.loadCatalog();
@@ -106,27 +110,31 @@ test.skipIf(!AS_ROOT)(
         unlock();
       }
     });
-  },
+  }),
+  { where: AS_ROOT },
 );
 
-test("closing a session removes a read-only Go module cache in its scratch", async () => {
-  await withTempDir(async (dir) => {
-    const manager = managerIn(dir);
-    await manager.loadCatalog();
-    const sessionId = await created(manager, dir);
-    goModuleCache(join(dir, "scratch", sessionId));
+live(
+  "closing a session removes a read-only Go module cache in its scratch",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const manager = managerIn(dir);
+      await manager.loadCatalog();
+      const sessionId = await created(manager, dir);
+      goModuleCache(join(dir, "scratch", sessionId));
 
-    await manager.close(sessionId, ACTOR);
+      await manager.close(sessionId, ACTOR);
 
-    expect(manager.list()).toEqual([]);
-    expect(existsSync(join(dir, "scratch", sessionId))).toBe(false);
-    await manager.shutdown();
-  });
-});
+      expect(manager.list()).toEqual([]);
+      expect(existsSync(join(dir, "scratch", sessionId))).toBe(false);
+      await manager.shutdown();
+    });
+  }),
+);
 
-test.skipIf(!AS_ROOT)(
+live(
   "closing a session whose scratch holds a tree another user owns closes it all the same, saying what it left",
-  async () => {
+  promised(async () => {
     await withTempDir(async (dir) => {
       const manager = managerIn(dir);
       await manager.loadCatalog();
@@ -143,54 +151,61 @@ test.skipIf(!AS_ROOT)(
         unlock();
       }
     });
-  },
+  }),
+  { where: AS_ROOT },
 );
 
-test("a fresh start that cannot empty a session's scratch directory, which a host made read-only, says what it left there, and starts", async () => {
-  await withTempDir(async (dir) => {
-    const before = managerIn(dir);
-    await before.loadCatalog();
-    const sessionId = await created(before, dir);
-    await before.shutdown();
-    const scratch = join(dir, "scratch", sessionId);
-    mkdirSync(scratch, { recursive: true });
-    const left = join(scratch, "left");
-    writeFileSync(left, "");
-    chmodSync(scratch, 0o555);
-    try {
+live(
+  "a fresh start that cannot empty a session's scratch directory, which a host made read-only, says what it left there, and starts",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const before = managerIn(dir);
+      await before.loadCatalog();
+      const sessionId = await created(before, dir);
+      await before.shutdown();
+      const scratch = join(dir, "scratch", sessionId);
+      mkdirSync(scratch, { recursive: true });
+      const left = join(scratch, "left");
+      writeFileSync(left, "");
+      chmodSync(scratch, 0o555);
+      try {
+        const manager = managerIn(dir);
+        await manager.loadCatalog();
+
+        expect(readdirSync(scratch)).toEqual(["left"]);
+        expect(reports.join("")).toContain(`could not remove ${left}`);
+        expect(manager.list().map((session) => session.sessionId)).toEqual([
+          sessionId,
+        ]);
+        await manager.shutdown();
+      } finally {
+        chmodSync(scratch, 0o755);
+      }
+    });
+  }),
+);
+
+live(
+  "closing a session whose scratch directory cannot be removed closes it all the same, saying what it left",
+  promised(async () => {
+    await withTempDir(async (dir) => {
       const manager = managerIn(dir);
       await manager.loadCatalog();
+      const sessionId = await created(manager, dir);
+      const root = join(dir, "scratch");
+      const scratch = join(root, sessionId);
+      mkdirSync(scratch, { recursive: true });
+      chmodSync(root, 0o555);
+      try {
+        await manager.close(sessionId, ACTOR);
 
-      expect(readdirSync(scratch)).toEqual(["left"]);
-      expect(reports.join("")).toContain(`could not remove ${left}`);
-      expect(manager.list().map((session) => session.sessionId)).toEqual([
-        sessionId,
-      ]);
-      await manager.shutdown();
-    } finally {
-      chmodSync(scratch, 0o755);
-    }
-  });
-});
-
-test("closing a session whose scratch directory cannot be removed closes it all the same, saying what it left", async () => {
-  await withTempDir(async (dir) => {
-    const manager = managerIn(dir);
-    await manager.loadCatalog();
-    const sessionId = await created(manager, dir);
-    const root = join(dir, "scratch");
-    const scratch = join(root, sessionId);
-    mkdirSync(scratch, { recursive: true });
-    chmodSync(root, 0o555);
-    try {
-      await manager.close(sessionId, ACTOR);
-
-      expect(manager.list()).toEqual([]);
-      expect(existsSync(scratch)).toBe(true);
-      expect(reports.join("")).toContain(`could not remove ${scratch}`);
-      await manager.shutdown();
-    } finally {
-      chmodSync(root, 0o755);
-    }
-  });
-});
+        expect(manager.list()).toEqual([]);
+        expect(existsSync(scratch)).toBe(true);
+        expect(reports.join("")).toContain(`could not remove ${scratch}`);
+        await manager.shutdown();
+      } finally {
+        chmodSync(root, 0o755);
+      }
+    });
+  }),
+);

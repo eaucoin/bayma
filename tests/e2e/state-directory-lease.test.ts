@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,9 +8,10 @@ import { bundlePath, nodeExecutable } from "../support/runtimes.ts";
 // The state-directory lease under Node's SQLite binding: the unit test covers
 // the binding the test runner has, this covers the one users run.
 
-test.serial(
+slow(
   "two bundled servers cannot share one state directory",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-lease-e2e-"));
     const spec = {
       command: nodeExecutable(),
@@ -31,5 +32,5 @@ test.serial(
       await first.close();
       rmSync(root, { recursive: true, force: true });
     }
-  },
+  }),
 );

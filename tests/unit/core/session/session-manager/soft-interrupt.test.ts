@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { expect, test } from "bun:test";
+import { expect, live, promised } from "@bayma/testing";
 import {
   type StartSessionInput,
   type RuntimeTransport,
@@ -180,94 +180,99 @@ class RecycleTransport implements RuntimeTransport {
   }
 }
 
-test("a soft interrupt falls back to a checkpoint recycle", async () => {
-  await withTempDir(async (dir) => {
-    const transport = new RecycleTransport();
-    const catalogStore = new SessionCatalogStore(dir);
-    const manager = new SessionManager(
-      new RuntimeRegistry([{ adapter: bunAdapter, transport: transport }]),
-      catalogStore,
-      new ExecHistoryStore(dir),
-      new CheckpointStore(dir),
-      {
-        maxSessions: 8,
-        warnUsagePercent: 75,
-        defaultCols: 80,
-        defaultRows: 24,
-      },
-      () => undefined,
-    );
+live(
+  "a soft interrupt falls back to a checkpoint recycle",
+  promised(async () => {
+    await withTempDir(async (dir) => {
+      const transport = new RecycleTransport();
+      const catalogStore = new SessionCatalogStore(dir);
+      const manager = new SessionManager(
+        new RuntimeRegistry([{ adapter: bunAdapter, transport: transport }]),
+        catalogStore,
+        new ExecHistoryStore(dir),
+        new CheckpointStore(dir),
+        {
+          maxSessions: 8,
+          warnUsagePercent: 75,
+          defaultCols: 80,
+          defaultRows: 24,
+        },
+        () => undefined,
+      );
 
-    const session = await manager.createWithPolicy(
-      "actor_1",
-      "interrupt",
-      dir,
-      {
-        durabilityMode: "checkpointed",
-        bootstrapCode: "globalThis.keep = globalThis.$checkpoint?.keep ?? 0;",
-        initialCheckpoint: { keep: 41 },
-      },
-      "controller",
-    );
+      const session = await manager.createWithPolicy(
+        "actor_1",
+        "interrupt",
+        dir,
+        {
+          durabilityMode: "checkpointed",
+          bootstrapCode: "globalThis.keep = globalThis.$checkpoint?.keep ?? 0;",
+          initialCheckpoint: { keep: 41 },
+        },
+        "controller",
+      );
 
-    const hanging = await manager.submitExec(
-      session.sessionId,
-      "actor_1",
-      "await new Promise(() => {})",
-    );
-    await sleep(25);
-    const queued = await manager.submitExec(
-      session.sessionId,
-      "actor_1",
-      "keep + 1",
-    );
+      const hanging = await manager.submitExec(
+        session.sessionId,
+        "actor_1",
+        "await new Promise(() => {})",
+      );
+      await sleep(25);
+      const queued = await manager.submitExec(
+        session.sessionId,
+        "actor_1",
+        "keep + 1",
+      );
 
-    const before = catalogStore.read(session.sessionId)?.runtimeGeneration ?? 0;
-    const interrupted = await manager.interrupt(session.sessionId, "actor_1");
-    const hangExec = manager.exec(session.sessionId, hanging.execId);
-    const after = catalogStore.read(session.sessionId)?.runtimeGeneration ?? 0;
+      const before =
+        catalogStore.read(session.sessionId)?.runtimeGeneration ?? 0;
+      const interrupted = await manager.interrupt(session.sessionId, "actor_1");
+      const hangExec = manager.exec(session.sessionId, hanging.execId);
+      const after =
+        catalogStore.read(session.sessionId)?.runtimeGeneration ?? 0;
 
-    expect(hangExec.status).toBe("interrupted");
-    expect(hangExec.interruptionReason).toBe("controller_request");
-    expect(after).toBeGreaterThan(before);
-    expect(interrupted.status).toBe("live_idle");
+      expect(hangExec.status).toBe("interrupted");
+      expect(hangExec.interruptionReason).toBe("controller_request");
+      expect(after).toBeGreaterThan(before);
+      expect(interrupted.status).toBe("live_idle");
 
-    const queuedDeadline = Date.now() + 1_000;
-    while (Date.now() < queuedDeadline) {
-      const queuedExec = manager.exec(session.sessionId, queued.execId);
-      if (queuedExec.status === "ok") {
-        expect(
-          queuedExec.messages.some(
-            (message) =>
-              message.kind === "result" && message.text.includes("42"),
-          ),
-        ).toBe(true);
-        break;
+      const queuedDeadline = Date.now() + 1_000;
+      while (Date.now() < queuedDeadline) {
+        const queuedExec = manager.exec(session.sessionId, queued.execId);
+        if (queuedExec.status === "ok") {
+          expect(
+            queuedExec.messages.some(
+              (message) =>
+                message.kind === "result" && message.text.includes("42"),
+            ),
+          ).toBe(true);
+          break;
+        }
+        await sleep(10);
       }
-      await sleep(10);
-    }
-    expect(manager.exec(session.sessionId, queued.execId).status).toBe("ok");
+      expect(manager.exec(session.sessionId, queued.execId).status).toBe("ok");
 
-    const afterExec = await manager.submitExec(
-      session.sessionId,
-      "actor_1",
-      "keep + 1",
-    );
-    const deadline = Date.now() + 1_000;
-    while (Date.now() < deadline) {
-      const exec = manager.exec(session.sessionId, afterExec.execId);
-      if (exec.status === "ok") {
-        expect(
-          exec.messages.some(
-            (message) =>
-              message.kind === "result" && message.text.includes("42"),
-          ),
-        ).toBe(true);
-        return;
+      const afterExec = await manager.submitExec(
+        session.sessionId,
+        "actor_1",
+        "keep + 1",
+      );
+      const deadline = Date.now() + 1_000;
+      while (Date.now() < deadline) {
+        const exec = manager.exec(session.sessionId, afterExec.execId);
+        if (exec.status === "ok") {
+          expect(
+            exec.messages.some(
+              (message) =>
+                message.kind === "result" && message.text.includes("42"),
+            ),
+          ).toBe(true);
+          return;
+        }
+        await sleep(10);
       }
-      await sleep(10);
-    }
 
-    throw new Error(`timed out waiting for ${afterExec.execId} to finish`);
-  });
-});
+      throw new Error(`timed out waiting for ${afterExec.execId} to finish`);
+    });
+  }),
+);

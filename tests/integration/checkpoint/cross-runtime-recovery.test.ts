@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -100,9 +100,10 @@ const RUNTIME_SCENARIOS: RuntimeScenario[] = [
 ];
 
 for (const scenario of RUNTIME_SCENARIOS) {
-  test(
+  slow(
     `${scenario.runtimeId} recovers explicit checkpoint state after MCP stdio restart`,
-    async () => {
+    "a runtime is started",
+    promised(async () => {
       const root = mkdtempSync(
         join(tmpdir(), `bayma-${scenario.runtimeId}-checkpoint-`),
       );
@@ -167,7 +168,7 @@ for (const scenario of RUNTIME_SCENARIOS) {
         await recoveryClient?.close().catch(() => undefined);
         rmSync(root, { recursive: true, force: true });
       }
-    },
-    TEST_TIMEOUT_MS,
+    }),
+    { millis: TEST_TIMEOUT_MS },
   );
 }

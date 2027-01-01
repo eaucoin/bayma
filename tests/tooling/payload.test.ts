@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, live, promised } from "@bayma/testing";
 import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { RUNTIME_IDS, readPayloadManifest } from "@bayma/engine";
@@ -12,33 +12,36 @@ import {
 const repoRoot = resolve(import.meta.dir, "..", "..");
 const payloadDir = join(repoRoot, "dist", "payload");
 
-test("the platform pins an archive and a digest for each toolchain", () => {
-  expect([...PLATFORM_IDS]).toEqual(["linux-x64"]);
-  const pins = PLATFORMS["linux-x64"];
-  const archives = [
-    pins.bun,
-    pins.python,
-    pins.dotnet,
-    ...Object.values(pins.rustComponents),
-    pins.uv,
-    pins.zig,
-    pins.llvm,
-    pins.lean,
-    pins.go,
-    ...pins.clangSysroot.cells,
-    ...pins.clangSysroot.build,
-  ];
-  for (const archive of archives) {
-    expect(archive.url).toStartWith("https://");
-    expect(archive.sha256).toMatch(/^[0-9a-f]{64}$/);
-  }
-  // The native hosts are held to a glibc floor, with a sysroot at it.
-  expect(pins.glibcFloor).toBe("2.35");
-});
+live(
+  "the platform pins an archive and a digest for each toolchain",
+  promised(() => {
+    expect([...PLATFORM_IDS]).toEqual(["linux-x64"]);
+    const pins = PLATFORMS["linux-x64"];
+    const archives = [
+      pins.bun,
+      pins.python,
+      pins.dotnet,
+      ...Object.values(pins.rustComponents),
+      pins.uv,
+      pins.zig,
+      pins.llvm,
+      pins.lean,
+      pins.go,
+      ...pins.clangSysroot.cells,
+      ...pins.clangSysroot.build,
+    ];
+    for (const archive of archives) {
+      expect(archive.url).toStartWith("https://");
+      expect(archive.sha256).toMatch(/^[0-9a-f]{64}$/);
+    }
+    // The native hosts are held to a glibc floor, with a sysroot at it.
+    expect(pins.glibcFloor).toBe("2.35");
+  }),
+);
 
-test.if(existsSync(join(payloadDir, "payload.json")))(
+live(
   "the assembled payload describes every runtime and its pins",
-  () => {
+  promised(() => {
     const manifest = readPayloadManifest(payloadDir);
     expect(manifest.platform).toBe(hostPlatformId());
     expect(manifest.version).toBe(packageManifest(repoRoot).version);
@@ -64,12 +67,13 @@ test.if(existsSync(join(payloadDir, "payload.json")))(
       "lean",
       "go",
     ]);
-  },
+  }),
+  { where: existsSync(join(payloadDir, "payload.json")) },
 );
 
-test.if(existsSync(join(payloadDir, "payload.json")))(
+live(
   "anyone may read the assembled payload and run its programs",
-  () => {
+  promised(() => {
     // bayma's image runs as whoever starts it.
     const closed = readdirSync(payloadDir, {
       recursive: true,
@@ -84,5 +88,6 @@ test.if(existsSync(join(payloadDir, "payload.json")))(
       })
       .map(({ path }) => path);
     expect(closed).toEqual([]);
-  },
+  }),
+  { where: existsSync(join(payloadDir, "payload.json")) },
 );

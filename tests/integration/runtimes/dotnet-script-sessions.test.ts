@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -37,9 +37,10 @@ async function count(
 // longer the chain is: an exec compiles its code alone, and what bayma does
 // around it, as it captures the exec's output and checkpoints the session,
 // runs in the host.
-test(
+slow(
   "a dotnet-script exec compiles its code alone, its output and checkpoint taken around it by the host",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withMcpStdio(async (client) => {
       const created = await client.callTool<{
         session: { session_id: string };
@@ -75,8 +76,8 @@ test(
         result: (written.result_text ?? "").trim(),
       }).toEqual({ status: "ok", stdout: "dotnet-out\n", result: "42" });
     });
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 // A C# host keeps every cell it compiled: past the server's runtime memory
@@ -85,9 +86,10 @@ test(
 // ended, and the next exec told why; restored, compiling the cell that restores
 // the checkpoint, it holds less past its start than the budget, as it holds
 // some 30 MiB.
-test(
+slow(
   "a dotnet-script host past the runtime memory budget is started again from its checkpoint, the next exec told why",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withMcpStdio(
       async (client) => {
         const created = await client.callTool<{
@@ -133,16 +135,17 @@ test(
         serverArgs: ["--runtime-memory-budget-mb", "96"],
       },
     );
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 // Nothing listens on port 1: whatever asks the package server fails.
 const NO_NETWORK = "http://127.0.0.1:1";
 
-test(
+slow(
   "the first dotnet-script session of a machine without a network starts",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const home = mkdtempSync(join(tmpdir(), "bayma-dotnet-offline-"));
     try {
       await withMcpStdio(
@@ -173,6 +176,6 @@ test(
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -46,79 +46,84 @@ async function createSession(
   return created.session.session_id;
 }
 
-test(":lockfile resolves a session's dependencies against a Cargo.lock, yanked versions included", async () => {
-  const root = mkdtempSync(join(tmpdir(), "bayma-rust-lockfile-"));
-  try {
-    const fixture = createCargoRegistryFixture(join(root, "registry"));
-    const env = {
-      ...processEnvironment(),
-      // A private cache keeps the fixture registry out of the shared Cargo home.
-      BAYMA_CACHE_DIR: join(root, "cache"),
-      CARGO_REGISTRIES_FIXTURE_INDEX: fixture.indexUrl,
-    };
-    await withMcpStdio(
-      async (client) => {
-        const locked = await createSession(client, "rust-lockfile");
-        const missing = await run(
-          client,
-          locked,
-          `:lockfile ${join(root, "absent.lock")}`,
-        );
-        expect(missing.status).toBe("error");
-        expect(missing.error_text).toContain("Failed to read lockfile");
+slow(
+  ":lockfile resolves a session's dependencies against a Cargo.lock, yanked versions included",
+  "a runtime is started",
+  promised(async () => {
+    const root = mkdtempSync(join(tmpdir(), "bayma-rust-lockfile-"));
+    try {
+      const fixture = createCargoRegistryFixture(join(root, "registry"));
+      const env = {
+        ...processEnvironment(),
+        // A private cache keeps the fixture registry out of the shared Cargo home.
+        BAYMA_CACHE_DIR: join(root, "cache"),
+        CARGO_REGISTRIES_FIXTURE_INDEX: fixture.indexUrl,
+      };
+      await withMcpStdio(
+        async (client) => {
+          const locked = await createSession(client, "rust-lockfile");
+          const missing = await run(
+            client,
+            locked,
+            `:lockfile ${join(root, "absent.lock")}`,
+          );
+          expect(missing.status).toBe("error");
+          expect(missing.error_text).toContain("Failed to read lockfile");
 
-        const chosen = await run(
-          client,
-          locked,
-          `:lockfile ${fixture.lockfile}`,
-        );
-        expect(chosen.status).toBe("ok");
-        expect(chosen.result_text).toContain(`Lockfile: ${fixture.lockfile}`);
-        expect(
-          (
-            await run(
-              client,
-              locked,
-              `:dep ${FIXTURE_CRATE} = ${fixture.dependency}`,
-            )
-          ).status,
-        ).toBe("ok");
-        const lockedVersion = await run(
-          client,
-          locked,
-          `${FIXTURE_CRATE}::VERSION`,
-        );
-        expect(lockedVersion.status).toBe("ok");
-        expect(lockedVersion.result_text).toContain(LOCKED_VERSION);
+          const chosen = await run(
+            client,
+            locked,
+            `:lockfile ${fixture.lockfile}`,
+          );
+          expect(chosen.status).toBe("ok");
+          expect(chosen.result_text).toContain(`Lockfile: ${fixture.lockfile}`);
+          expect(
+            (
+              await run(
+                client,
+                locked,
+                `:dep ${FIXTURE_CRATE} = ${fixture.dependency}`,
+              )
+            ).status,
+          ).toBe("ok");
+          const lockedVersion = await run(
+            client,
+            locked,
+            `${FIXTURE_CRATE}::VERSION`,
+          );
+          expect(lockedVersion.status).toBe("ok");
+          expect(lockedVersion.result_text).toContain(LOCKED_VERSION);
 
-        const cleared = await run(client, locked, ":lockfile");
-        expect(cleared.result_text).toContain("Lockfile: none");
+          const cleared = await run(client, locked, ":lockfile");
+          expect(cleared.result_text).toContain("Lockfile: none");
 
-        const unlocked = await createSession(client, "rust-no-lockfile");
-        expect(
-          (
-            await run(
-              client,
-              unlocked,
-              `:dep ${FIXTURE_CRATE} = ${fixture.dependency}`,
-            )
-          ).status,
-        ).toBe("ok");
-        const newestVersion = await run(
-          client,
-          unlocked,
-          `${FIXTURE_CRATE}::VERSION`,
-        );
-        expect(newestVersion.status).toBe("ok");
-        expect(newestVersion.result_text).toContain(NEWER_VERSION);
+          const unlocked = await createSession(client, "rust-no-lockfile");
+          expect(
+            (
+              await run(
+                client,
+                unlocked,
+                `:dep ${FIXTURE_CRATE} = ${fixture.dependency}`,
+              )
+            ).status,
+          ).toBe("ok");
+          const newestVersion = await run(
+            client,
+            unlocked,
+            `${FIXTURE_CRATE}::VERSION`,
+          );
+          expect(newestVersion.status).toBe("ok");
+          expect(newestVersion.result_text).toContain(NEWER_VERSION);
 
-        for (const sessionId of [locked, unlocked]) {
-          await client.callTool("session.close", { session_id: sessionId });
-        }
-      },
-      { env },
-    );
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-}, 600_000);
+          for (const sessionId of [locked, unlocked]) {
+            await client.callTool("session.close", { session_id: sessionId });
+          }
+        },
+        { env },
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }),
+  { millis: 600_000 },
+);

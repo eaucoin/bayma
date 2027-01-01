@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -349,9 +349,10 @@ async function ping(
   return response.status;
 }
 
-test(
+slow(
   "bayma saved whole by runsc comes back in a new container, every session with its live state",
-  async () => {
+  "a sandbox is saved and restored",
+  promised(async () => {
     const home = mkdtempSync(join(tmpdir(), "bayma-sandbox-"));
     const stateDir = join(home, ".local", "state", "bayma", "test");
     mkdirSync(stateDir, { recursive: true });
@@ -601,8 +602,8 @@ test(
         console.error(error),
       );
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 /** How a sandbox saved live is restored, as savedLiveThenKilled runs it. */
@@ -811,59 +812,71 @@ const LOOPS: Record<LiveSave["runtime"], string> = {
   go: "for {\n}",
 };
 
-test(
+slow(
   "bayma saved live, then killed, comes back from the save in a new container",
-  () =>
+  "a sandbox is saved and restored",
+  promised(() =>
     savedLiveThenKilled({
       runtime: "bun",
       whileInstalling: false,
       after: "nothing",
     }),
-  TEST_TIMEOUT_MS,
+  ),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 // The save holds the install, its files closed, so that what it assembled
 // may move on once the sandbox runs on: the restore installs it again.
-test(
+slow(
   "bayma saved live while it installs the toolbelt, then killed, comes back and installs it again",
-  () =>
+  "a sandbox is saved and restored",
+  promised(() =>
     savedLiveThenKilled({
       runtime: "bun",
       whileInstalling: true,
       after: "nothing",
     }),
-  TEST_TIMEOUT_MS,
+  ),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 // A Go host maps its session's plugins, which stay on the disk while a save
 // the generation matches may map them.
-test(
+slow(
   "bayma saved live with a Go session, then killed, comes back from the save",
-  () =>
+  "a sandbox is saved and restored",
+  promised(() =>
     savedLiveThenKilled({
       runtime: "go",
       whileInstalling: false,
       after: "nothing",
     }),
-  TEST_TIMEOUT_MS,
+  ),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 // A gVisor whose failed restores end, as ci.yml says by
 // GVISOR_ENDS_FAILED_RESTORES, lets docker start report the refusal.
-test.skipIf(process.env.GVISOR_ENDS_FAILED_RESTORES !== "1")(
+slow(
   "bayma saved live with a Go session, then interrupted, refuses the save, which falls back to the session's checkpoint",
-  () =>
+  "a sandbox is saved and restored",
+  promised(() =>
     savedLiveThenKilled({
       runtime: "go",
       whileInstalling: false,
       after: "interrupt",
     }),
-  TEST_TIMEOUT_MS,
+  ),
+  {
+    millis: TEST_TIMEOUT_MS,
+    where: !(process.env.GVISOR_ENDS_FAILED_RESTORES !== "1"),
+  },
 );
 
-test(
+slow(
   "a Go session's cells add nothing to the state of a whole save of bayma's sandbox",
-  async () => {
+  "a sandbox is saved and restored",
+  promised(async () => {
     // The bytes of the state file of a save of a sandbox whose Go session
     // ran `cells` cells, and the Sentry's own memory as it saved it.
     const saveAfter = async (cells: number) => {
@@ -942,17 +955,18 @@ test(
     // deleted would be copied into every save's state whole.
     const growth = (await saveAfter(GO_CELLS)) - (await saveAfter(1));
     expect(growth).toBeLessThan(32 * 1024 * 1024);
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 // gVisor's /proc has no smaps_rollup, and its status no RssAnon or VmSwap: the
 // budget reads a host's memory from its smaps there, and a Go host that comes
 // to hold 256 MiB of its own more than it started with, past a budget of 96
 // MiB, is started again from the session's checkpoint, the next exec told why.
-test(
+slow(
   "a Go host in bayma's sandbox past the runtime memory budget is started again from its checkpoint, the next exec told why",
-  async () => {
+  "a sandbox is saved and restored",
+  promised(async () => {
     const home = mkdtempSync(join(tmpdir(), "bayma-sandbox-"));
     const stateDir = join(home, ".local", "state", "bayma", "test");
     mkdirSync(stateDir, { recursive: true });
@@ -1003,6 +1017,6 @@ test(
         console.error(error),
       );
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

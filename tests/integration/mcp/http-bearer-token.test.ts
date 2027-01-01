@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -21,9 +21,10 @@ async function ping(url: string, authorization?: string): Promise<Response> {
   });
 }
 
-test(
+slow(
   "mcp-http with a token file refuses requests without its bearer token",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ bearerToken: TOKEN });
     try {
       for (const authorization of [
@@ -44,13 +45,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "mcp-http with a token file serves clients that send its bearer token",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ bearerToken: TOKEN });
     const client = await server.spawnClient();
     try {
@@ -70,13 +72,14 @@ test(
       await client.close();
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "mcp-http refuses to start with a blank token file",
-  () => {
+  "a server is started",
+  promised(() => {
     const root = mkdtempSync(join(tmpdir(), "bayma-mcp-http-token-"));
     try {
       const tokenFile = join(root, "token");
@@ -104,6 +107,6 @@ test(
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

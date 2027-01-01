@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { withEngine } from "../../support/engine-harness.ts";
 
 async function expectControllerLeaseError(
@@ -15,23 +15,28 @@ async function expectControllerLeaseError(
   }
 }
 
-test("observers cannot mutate a session but still observe its execs", async () => {
-  await withEngine(async ({ harness, actor }) => {
-    const { sessionId } = await actor.create("authority");
-    const observer = harness.actor();
-    try {
-      await observer.attach(sessionId, "observer");
-      await expectControllerLeaseError(observer.submit(sessionId, "1 + 1"));
-      await expectControllerLeaseError(observer.interrupt(sessionId));
-      await expectControllerLeaseError(observer.resize(sessionId, 100, 40));
+slow(
+  "observers cannot mutate a session but still observe its execs",
+  "a runtime is started",
+  promised(async () => {
+    await withEngine(async ({ harness, actor }) => {
+      const { sessionId } = await actor.create("authority");
+      const observer = harness.actor();
+      try {
+        await observer.attach(sessionId, "observer");
+        await expectControllerLeaseError(observer.submit(sessionId, "1 + 1"));
+        await expectControllerLeaseError(observer.interrupt(sessionId));
+        await expectControllerLeaseError(observer.resize(sessionId, 100, 40));
 
-      const { execId } = await actor.submit(sessionId, "1 + 1");
-      const observed = await observer.waitForEvent(
-        (event) => event.type === "exec/finished" && event.execId === execId,
-      );
-      expect(observed.type).toBe("exec/finished");
-    } finally {
-      await observer.release();
-    }
-  });
-}, 15_000);
+        const { execId } = await actor.submit(sessionId, "1 + 1");
+        const observed = await observer.waitForEvent(
+          (event) => event.type === "exec/finished" && event.execId === execId,
+        );
+        expect(observed.type).toBe("exec/finished");
+      } finally {
+        await observer.release();
+      }
+    });
+  }),
+  { millis: 15_000 },
+);

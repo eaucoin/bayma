@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, live, promised } from "@bayma/testing";
 import { ValueType, type HrTime } from "@opentelemetry/api";
 import { ExportResultCode, type ExportResult } from "@opentelemetry/core";
 import { resourceFromAttributes } from "@opentelemetry/resources";
@@ -114,72 +114,84 @@ function exportThrough(
   return answered;
 }
 
-test("an export that reads as the last sent is not sent, however later it is read; one that differs is", () => {
-  for (const kind of ["cumulative sum", "gauge"] as const) {
+live(
+  "an export that reads as the last sent is not sent, however later it is read; one that differs is",
+  promised(() => {
+    for (const kind of ["cumulative sum", "gauge"] as const) {
+      const fake = fakeExporter();
+      const exporter = changesOnly(fake, INTERVAL_MS, () => 0);
+      expect(exportThrough(exporter, reading(kind, 1, 0))).toBe(
+        ExportResultCode.SUCCESS,
+      );
+      expect(exportThrough(exporter, reading(kind, 1, 60))).toBe(
+        ExportResultCode.SUCCESS,
+      );
+      expect(fake.sent.length).toBe(1);
+      exportThrough(exporter, reading(kind, 2, 120));
+      expect(fake.sent.length).toBe(2);
+    }
+  }),
+);
+
+live(
+  "an export of delta sums or histograms is sent however much it reads as the last",
+  promised(() => {
+    for (const kind of ["delta sum", "delta histogram"] as const) {
+      const fake = fakeExporter();
+      const exporter = changesOnly(fake, INTERVAL_MS, () => 0);
+      exportThrough(exporter, reading(kind, 1, 0));
+      exportThrough(exporter, reading(kind, 1, 60));
+      expect(fake.sent.length).toBe(2);
+    }
+  }),
+);
+
+live(
+  "after an export that failed, or as the exporter forgets, the next is sent, changed or not",
+  promised(() => {
     const fake = fakeExporter();
     const exporter = changesOnly(fake, INTERVAL_MS, () => 0);
-    expect(exportThrough(exporter, reading(kind, 1, 0))).toBe(
-      ExportResultCode.SUCCESS,
+    fake.result = ExportResultCode.FAILED;
+    expect(exportThrough(exporter, reading("gauge", 1))).toBe(
+      ExportResultCode.FAILED,
     );
-    expect(exportThrough(exporter, reading(kind, 1, 60))).toBe(
-      ExportResultCode.SUCCESS,
-    );
-    expect(fake.sent.length).toBe(1);
-    exportThrough(exporter, reading(kind, 2, 120));
-    expect(fake.sent.length).toBe(2);
-  }
-});
-
-test("an export of delta sums or histograms is sent however much it reads as the last", () => {
-  for (const kind of ["delta sum", "delta histogram"] as const) {
-    const fake = fakeExporter();
-    const exporter = changesOnly(fake, INTERVAL_MS, () => 0);
-    exportThrough(exporter, reading(kind, 1, 0));
-    exportThrough(exporter, reading(kind, 1, 60));
-    expect(fake.sent.length).toBe(2);
-  }
-});
-
-test("after an export that failed, or as the exporter forgets, the next is sent, changed or not", () => {
-  const fake = fakeExporter();
-  const exporter = changesOnly(fake, INTERVAL_MS, () => 0);
-  fake.result = ExportResultCode.FAILED;
-  expect(exportThrough(exporter, reading("gauge", 1))).toBe(
-    ExportResultCode.FAILED,
-  );
-  fake.result = ExportResultCode.SUCCESS;
-  exportThrough(exporter, reading("gauge", 1));
-  expect(fake.sent.length).toBe(2);
-  exportThrough(exporter, reading("gauge", 1));
-  expect(fake.sent.length).toBe(2);
-  exporter.forget();
-  exportThrough(exporter, reading("gauge", 1));
-  expect(fake.sent.length).toBe(3);
-});
-
-test("an export is sent, changed or not, where the next would come more than UNCHANGED_METRICS_RESENT_MS after the last sent", () => {
-  const fake = fakeExporter();
-  let now = 0;
-  const exporter = changesOnly(fake, INTERVAL_MS, () => now);
-  const sentAt: number[] = [];
-  for (; now <= 3 * UNCHANGED_METRICS_RESENT_MS; now += INTERVAL_MS) {
-    const before = fake.sent.length;
+    fake.result = ExportResultCode.SUCCESS;
     exportThrough(exporter, reading("gauge", 1));
-    if (fake.sent.length > before) sentAt.push(now);
-  }
-  expect(sentAt).toEqual([
-    0,
-    UNCHANGED_METRICS_RESENT_MS,
-    2 * UNCHANGED_METRICS_RESENT_MS,
-    3 * UNCHANGED_METRICS_RESENT_MS,
-  ]);
-  // Read a moment late, where the next export would come past the bound,
-  // this one is sent.
-  const late = fakeExporter();
-  now = 0;
-  const lateExporter = changesOnly(late, INTERVAL_MS, () => now);
-  exportThrough(lateExporter, reading("gauge", 1));
-  now = UNCHANGED_METRICS_RESENT_MS - INTERVAL_MS + 1;
-  exportThrough(lateExporter, reading("gauge", 1));
-  expect(late.sent.length).toBe(2);
-});
+    expect(fake.sent.length).toBe(2);
+    exportThrough(exporter, reading("gauge", 1));
+    expect(fake.sent.length).toBe(2);
+    exporter.forget();
+    exportThrough(exporter, reading("gauge", 1));
+    expect(fake.sent.length).toBe(3);
+  }),
+);
+
+live(
+  "an export is sent, changed or not, where the next would come more than UNCHANGED_METRICS_RESENT_MS after the last sent",
+  promised(() => {
+    const fake = fakeExporter();
+    let now = 0;
+    const exporter = changesOnly(fake, INTERVAL_MS, () => now);
+    const sentAt: number[] = [];
+    for (; now <= 3 * UNCHANGED_METRICS_RESENT_MS; now += INTERVAL_MS) {
+      const before = fake.sent.length;
+      exportThrough(exporter, reading("gauge", 1));
+      if (fake.sent.length > before) sentAt.push(now);
+    }
+    expect(sentAt).toEqual([
+      0,
+      UNCHANGED_METRICS_RESENT_MS,
+      2 * UNCHANGED_METRICS_RESENT_MS,
+      3 * UNCHANGED_METRICS_RESENT_MS,
+    ]);
+    // Read a moment late, where the next export would come past the bound,
+    // this one is sent.
+    const late = fakeExporter();
+    now = 0;
+    const lateExporter = changesOnly(late, INTERVAL_MS, () => now);
+    exportThrough(lateExporter, reading("gauge", 1));
+    now = UNCHANGED_METRICS_RESENT_MS - INTERVAL_MS + 1;
+    exportThrough(lateExporter, reading("gauge", 1));
+    expect(late.sent.length).toBe(2);
+  }),
+);

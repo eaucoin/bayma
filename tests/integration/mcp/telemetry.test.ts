@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
@@ -76,9 +77,10 @@ async function readingOf(name: string): Promise<ReceivedMetric> {
   throw new Error(`the sink received no reading of ${name}`);
 }
 
-test(
+slow(
   "a server over stdio records each request in its client's trace, and its sessions' work within it",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const client = await McpStdioClient.connect({
       env: exporting({
         TRACEPARENT: `00-${PROCESS_TRACE}-${PROCESS_SPAN}-01`,
@@ -168,13 +170,14 @@ test(
       "bayma.runtime.start.duration",
     ])
       expect(names).toContain(name);
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a server over HTTP continues the trace a client sends in its traceparent header",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ env: exporting() });
     const client = new Client({ name: "telemetry", version: "1.0.0" });
     try {
@@ -200,13 +203,14 @@ test(
     expect(listed.parentSpanId).toBe(CLIENT_SPAN);
     expect(listed.attributes["network.transport"]).toBe("tcp");
     expect(listed.attributes["mcp.session.id"]).toBeString();
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a server records its sandbox's save and restore, exporting with the token its host gives it",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const from = sink.authorizations.length;
     const server = await launchMcpHttpServer({
       env: exporting({
@@ -252,8 +256,8 @@ test(
     expect(new Set(authorizations)).toEqual(
       new Set(["Bearer first-token", "Bearer second-token"]),
     );
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 /**
@@ -303,9 +307,10 @@ async function cuttableWayToSink(): Promise<{
   };
 }
 
-test(
+slow(
   "a save that leaves the sandbox running, and its resume, are timed as metrics by outcome, not spans; a save that ends it, and its restore, are spans",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({
       env: exporting({
         OTEL_BSP_SCHEDULE_DELAY: "100",
@@ -345,13 +350,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a server sends metrics only as a reading has changed since it last sent them, or as its sandbox is restored, perhaps for another host; one it failed to send it sends again",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const own = new OtlpSink();
     const server = await launchMcpHttpServer({
       env: exporting({
@@ -418,8 +424,8 @@ test(
       await server.close();
       own.stop();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 /** The first span `spans` finds named `name`, once it does. */
@@ -472,9 +478,10 @@ async function countedWayToSink(): Promise<{
   };
 }
 
-test(
+slow(
   "a save that ends the sandbox ends telemetry's connections once it has exported what it held, which a restore could not use; one that leaves it running ends none",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const way = await countedWayToSink();
     const server = await launchMcpHttpServer({
       env: exporting({
@@ -512,13 +519,14 @@ test(
       await server.close();
       await way.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a server restored exports over connections of its own what it was exporting over its old ones, which carry nothing, and all it records next",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const way = await cuttableWayToSink();
     const server = await launchMcpHttpServer({
       env: exporting({
@@ -572,13 +580,14 @@ test(
       await server.close();
       await way.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a server exports what it holds as a save ends its sandbox, not as its next export is due",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({
       env: exporting({
         // Far past the spans being waited for.
@@ -619,13 +628,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a server exports over HTTPS trusting the certificate OTEL_EXPORTER_OTLP_CERTIFICATE names",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-telemetry-tls-"));
     const cert = join(root, "cert.pem");
     const key = join(root, "key.pem");
@@ -680,13 +690,14 @@ test(
       tlsSink.stop();
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a server whose telemetry token is blank does not start; one reads it as it starts and again only as its sandbox is restored, and says once that it cannot read it then",
-  async () => {
+  "a server is started",
+  promised(async () => {
     // A state directory whose hook's socket path a Unix socket's may be.
     const root = mkdtempSync(join(SOCKET_TEMP_ROOT, "bayma-telemetry-token-"));
     const tokenFile = join(root, "token");
@@ -766,13 +777,14 @@ test(
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a server names the signals it is configured to export and cannot",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const client = await McpStdioClient.connect({
       env: exporting({ OTEL_EXPORTER_OTLP_TRACES_PROTOCOL: "grpc" }),
     });
@@ -783,6 +795,6 @@ test(
     } finally {
       await client.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

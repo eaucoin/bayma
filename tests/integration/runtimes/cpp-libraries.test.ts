@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -61,293 +61,313 @@ async function withProject(
   }
 }
 
-test("a cell that cannot link is undone, and the session goes on", async () => {
-  await withProject(async (project) => {
-    writeTree(project, {
-      "once.h": "#pragma once\nstruct Once { int value = 9; };\n",
-      "guarded.h": [
-        "#ifndef GUARDED_H",
-        "#define GUARDED_H",
-        "struct Guarded { int value = 11; };",
-        "#endif",
-      ].join("\n"),
-    });
-    await withMcpStdio(async (client) => {
-      for (const runtime of ["c", "cpp"] as const) {
-        const session = await createSession(client, runtime, project);
-        await run(client, session, "int kept = 42;");
-        const missing = await run(
+slow(
+  "a cell that cannot link is undone, and the session goes on",
+  "a runtime is started",
+  promised(async () => {
+    await withProject(async (project) => {
+      writeTree(project, {
+        "once.h": "#pragma once\nstruct Once { int value = 9; };\n",
+        "guarded.h": [
+          "#ifndef GUARDED_H",
+          "#define GUARDED_H",
+          "struct Guarded { int value = 11; };",
+          "#endif",
+        ].join("\n"),
+      });
+      await withMcpStdio(async (client) => {
+        for (const runtime of ["c", "cpp"] as const) {
+          const session = await createSession(client, runtime, project);
+          await run(client, session, "int kept = 42;");
+          const missing = await run(
+            client,
+            session,
+            "int missing(void);\nint (*value)(void) = missing;",
+          );
+          expect(missing.status).toBe("error");
+          expect(missing.error_text).toContain(
+            "the cell uses what nothing defines: missing",
+          );
+          // What the failed cell declared is gone: the name is free again.
+          const value = await run(client, session, "int value = 3;\nvalue");
+          expect(value.result_text).toBe("3");
+          expect((await run(client, session, "kept")).result_text).toBe("42");
+          await client.callTool("session.close", { session_id: session });
+        }
+
+        // A failed cell's own code and macros are undone; the headers it
+        // included that parsed stay included, standard ones among them.
+        const session = await createSession(client, "cpp", project);
+        const failed = await run(
           client,
           session,
-          "int missing(void);\nint (*value)(void) = missing;",
+          [
+            "#include <vector>",
+            '#include "once.h"',
+            '#include "guarded.h"',
+            "#define LIMIT 5",
+            "struct Item { int value; };",
+            "std::vector<Item> items{{1}, {2}};",
+            "int broken = nope;",
+          ].join("\n"),
         );
-        expect(missing.status).toBe("error");
-        expect(missing.error_text).toContain(
-          "the cell uses what nothing defines: missing",
+        expect(failed.status).toBe("error");
+        expect(
+          (await run(client, session, "int fine = 5;\nfine")).result_text,
+        ).toBe("5");
+        const again = await run(
+          client,
+          session,
+          [
+            "#include <vector>",
+            '#include "once.h"',
+            '#include "guarded.h"',
+            "#ifdef LIMIT",
+            "int limit = LIMIT;",
+            "#else",
+            "int limit = -1;",
+            "#endif",
+            "struct Item { int value; };",
+            "std::vector<Item> items{{3}, {4}};",
+            'std::string("still ") + std::to_string(Once{}.value + Guarded{}.value + limit + int(items.size()))',
+          ].join("\n"),
         );
-        // What the failed cell declared is gone: the name is free again.
-        const value = await run(client, session, "int value = 3;\nvalue");
-        expect(value.result_text).toBe("3");
-        expect((await run(client, session, "kept")).result_text).toBe("42");
-        await client.callTool("session.close", { session_id: session });
-      }
+        expect(again.result_text).toBe('"still 21"');
 
-      // A failed cell's own code and macros are undone; the headers it
-      // included that parsed stay included, standard ones among them.
-      const session = await createSession(client, "cpp", project);
-      const failed = await run(
-        client,
-        session,
-        [
-          "#include <vector>",
-          '#include "once.h"',
-          '#include "guarded.h"',
-          "#define LIMIT 5",
-          "struct Item { int value; };",
-          "std::vector<Item> items{{1}, {2}};",
-          "int broken = nope;",
-        ].join("\n"),
-      );
-      expect(failed.status).toBe("error");
-      expect(
-        (await run(client, session, "int fine = 5;\nfine")).result_text,
-      ).toBe("5");
-      const again = await run(
-        client,
-        session,
-        [
-          "#include <vector>",
-          '#include "once.h"',
-          '#include "guarded.h"',
-          "#ifdef LIMIT",
-          "int limit = LIMIT;",
-          "#else",
-          "int limit = -1;",
+        // A header that failed to parse can be included again once it is
+        // fixed.
+        writeTree(project, { "broken.h": "int broken() { return nope; }\n" });
+        expect((await run(client, session, '#include "broken.h"')).status).toBe(
+          "error",
+        );
+        writeTree(project, { "broken.h": "int broken() { return 4; }\n" });
+        expect(
+          (await run(client, session, '#include "broken.h"\nbroken()'))
+            .result_text,
+        ).toBe("4");
+        await client.callTool("session.close", { session_id: session });
+      });
+    });
+  }),
+  { millis: 240_000 },
+);
+
+slow(
+  "a failed cell's enumerations are undone with it, enumerators and all",
+  "a runtime is started",
+  promised(async () => {
+    await withProject(async (project) => {
+      writeTree(project, {
+        "colors.h": [
+          "#ifndef COLORS_H",
+          "#define COLORS_H",
+          "enum color { RED, GREEN, BLUE };",
           "#endif",
-          "struct Item { int value; };",
-          "std::vector<Item> items{{3}, {4}};",
-          'std::string("still ") + std::to_string(Once{}.value + Guarded{}.value + limit + int(items.size()))',
         ].join("\n"),
-      );
-      expect(again.result_text).toBe('"still 21"');
+      });
+      await withMcpStdio(async (client) => {
+        // C undoes all a failed cell did, its headers' enumerations among
+        // them, so including them again declares them anew.
+        const c = await createSession(client, "c", project);
+        const failedC = await run(
+          client,
+          c,
+          '#include "colors.h"\nint broken = nope;',
+        );
+        expect(failedC.status).toBe("error");
+        const again = await run(client, c, '#include "colors.h"\nGREEN');
+        expect(again.error_text).toBe("");
+        expect(again.result_text).toBe("1");
 
-      // A header that failed to parse can be included again once it is
-      // fixed.
-      writeTree(project, { "broken.h": "int broken() { return nope; }\n" });
-      expect((await run(client, session, '#include "broken.h"')).status).toBe(
-        "error",
-      );
-      writeTree(project, { "broken.h": "int broken() { return 4; }\n" });
-      expect(
-        (await run(client, session, '#include "broken.h"\nbroken()'))
-          .result_text,
-      ).toBe("4");
-      await client.callTool("session.close", { session_id: session });
+        // C++ keeps a header that parsed, and undoes the cell's own enumeration.
+        const cpp = await createSession(client, "cpp", project);
+        const failedCpp = await run(
+          client,
+          cpp,
+          '#include "colors.h"\nenum shade { LIGHT, DARK };\nint broken = nope;',
+        );
+        expect(failedCpp.status).toBe("error");
+        const kept = await run(
+          client,
+          cpp,
+          "enum shade { LIGHT, DARK };\nint(BLUE) + DARK",
+        );
+        expect(kept.error_text).toBe("");
+        expect(kept.result_text).toBe("3");
+        for (const session of [c, cpp])
+          await client.callTool("session.close", { session_id: session });
+      });
     });
-  });
-}, 240_000);
+  }),
+  { millis: 240_000 },
+);
 
-test("a failed cell's enumerations are undone with it, enumerators and all", async () => {
-  await withProject(async (project) => {
-    writeTree(project, {
-      "colors.h": [
-        "#ifndef COLORS_H",
-        "#define COLORS_H",
-        "enum color { RED, GREEN, BLUE };",
-        "#endif",
-      ].join("\n"),
-    });
-    await withMcpStdio(async (client) => {
-      // C undoes all a failed cell did, its headers' enumerations among
-      // them, so including them again declares them anew.
-      const c = await createSession(client, "c", project);
-      const failedC = await run(
-        client,
-        c,
-        '#include "colors.h"\nint broken = nope;',
-      );
-      expect(failedC.status).toBe("error");
-      const again = await run(client, c, '#include "colors.h"\nGREEN');
-      expect(again.error_text).toBe("");
-      expect(again.result_text).toBe("1");
+slow(
+  "what Sema instantiated for a failed cell, the cells after it can use",
+  "a runtime is started",
+  promised(async () => {
+    await withProject(async (project) => {
+      await withMcpStdio(async (client) => {
+        const session = await createSession(client, "cpp", project);
+        await run(
+          client,
+          session,
+          [
+            "#include <vector>",
+            "template <class T> T twice(T value) { return value * 2; }",
+            "template <class T> auto halved(T value) { return value / 2; }",
+            "template <class T> constexpr T tripled(T value) { return value * 3; }",
+            "template <class T> struct Counter {",
+            "  static T start;",
+            "  T add(T value) { return start + value; }",
+            "};",
+            "template <class T> T Counter<T>::start = T(11);",
+            "template <class T> T zero = T();",
+            "struct Base {",
+            "  virtual int sides() = 0;",
+            "  virtual ~Base() = default;",
+            "};",
+            "template <class T> struct Shape : Base {",
+            "  int sides() override { return 3; }",
+            "};",
+          ].join("\n"),
+        );
+        // A cell that fails to compile after asking for each instantiation,
+        // from the session's templates, a standard header's, and a header it
+        // includes itself.
+        const failed = await run(
+          client,
+          session,
+          [
+            "#include <optional>",
+            "std::vector<double> samples;",
+            "samples.push_back(1.5);",
+            "int used = twice(3) + halved(8) + Counter<int>::start +",
+            "           Counter<int>().add(1) + zero<int> +",
+            "           std::optional<int>(4).value_or(0);",
+            "Shape<int> shape;",
+            "sampels.size();",
+          ].join("\n"),
+        );
+        expect(failed.status).toBe("error");
+        const again = await run(
+          client,
+          session,
+          [
+            "#include <optional>",
+            "std::vector<double> samples;",
+            "samples.push_back(1.5);",
+            "Base *shape = new Shape<int>();",
+            "int(samples.size()) + twice(3) + halved(8) + Counter<int>::start +",
+            "    Counter<int>().add(1) + zero<int> +",
+            "    std::optional<int>(4).value_or(0) + shape->sides()",
+          ].join("\n"),
+        );
+        expect(again.error_text).toBe("");
+        expect(again.result_text).toBe("41");
 
-      // C++ keeps a header that parsed, and undoes the cell's own enumeration.
-      const cpp = await createSession(client, "cpp", project);
-      const failedCpp = await run(
-        client,
-        cpp,
-        '#include "colors.h"\nenum shade { LIGHT, DARK };\nint broken = nope;',
-      );
-      expect(failedCpp.status).toBe("error");
-      const kept = await run(
-        client,
-        cpp,
-        "enum shade { LIGHT, DARK };\nint(BLUE) + DARK",
-      );
-      expect(kept.error_text).toBe("");
-      expect(kept.result_text).toBe("3");
-      for (const session of [c, cpp])
+        // A cell whose uses come after its error: what Sema instantiates then,
+        // as it must at once to deduce a type or evaluate a constant, the code
+        // generator drops.
+        const failedFirst = await run(
+          client,
+          session,
+          [
+            "this_name_does_not_exist;",
+            "std::vector<float> floats;",
+            "floats.push_back(2.5f);",
+            "long used = twice(5L) + halved(8L) + tripled(2L) +",
+            "            Counter<long>::start + Counter<long>().add(1) +",
+            "            zero<long>;",
+            "Shape<long> late;",
+          ].join("\n"),
+        );
+        expect(failedFirst.status).toBe("error");
+        const later = await run(
+          client,
+          session,
+          [
+            "std::vector<float> floats;",
+            "floats.push_back(2.5f);",
+            "Base *late = new Shape<long>();",
+            "long(floats.size()) + twice(5L) + halved(8L) + tripled(2L) +",
+            "    Counter<long>::start + Counter<long>().add(1) + zero<long> +",
+            "    late->sides()",
+          ].join("\n"),
+        );
+        expect(later.error_text).toBe("");
+        expect(later.result_text).toBe("47");
+
+        // A cell a fatal error stops, which Sema still instantiates for.
+        const stopped = await run(
+          client,
+          session,
+          [
+            "unsigned asked = twice(4u) + Counter<unsigned>::start;",
+            "Shape<unsigned> stoppedShape;",
+            '#include "missing.h"',
+          ].join("\n"),
+        );
+        expect(stopped.error_text).toContain("'missing.h' file not found");
+        const after = await run(
+          client,
+          session,
+          [
+            "Base *stoppedShape = new Shape<unsigned>();",
+            "twice(4u) + Counter<unsigned>::start + stoppedShape->sides()",
+          ].join("\n"),
+        );
+        expect(after.error_text).toBe("");
+        expect(after.result_text).toBe("22");
         await client.callTool("session.close", { session_id: session });
+      });
     });
-  });
-}, 240_000);
+  }),
+  { millis: 240_000 },
+);
 
-test("what Sema instantiated for a failed cell, the cells after it can use", async () => {
-  await withProject(async (project) => {
-    await withMcpStdio(async (client) => {
-      const session = await createSession(client, "cpp", project);
-      await run(
-        client,
-        session,
-        [
-          "#include <vector>",
-          "template <class T> T twice(T value) { return value * 2; }",
-          "template <class T> auto halved(T value) { return value / 2; }",
-          "template <class T> constexpr T tripled(T value) { return value * 3; }",
-          "template <class T> struct Counter {",
-          "  static T start;",
-          "  T add(T value) { return start + value; }",
-          "};",
-          "template <class T> T Counter<T>::start = T(11);",
-          "template <class T> T zero = T();",
-          "struct Base {",
-          "  virtual int sides() = 0;",
-          "  virtual ~Base() = default;",
-          "};",
-          "template <class T> struct Shape : Base {",
-          "  int sides() override { return 3; }",
-          "};",
+slow(
+  "compile_flags.txt sets a session's include directories, definitions, and standard",
+  "a runtime is started",
+  promised(async () => {
+    await withProject(async (project) => {
+      writeTree(project, {
+        "include/greeting.h":
+          "inline const char *greeting() { return GREETING; }\n",
+        "compile_flags.txt": [
+          "-I",
+          "include",
+          '-DGREETING="hello"',
+          "-std=c++17",
+          "-std=c17",
         ].join("\n"),
-      );
-      // A cell that fails to compile after asking for each instantiation,
-      // from the session's templates, a standard header's, and a header it
-      // includes itself.
-      const failed = await run(
-        client,
-        session,
-        [
-          "#include <optional>",
-          "std::vector<double> samples;",
-          "samples.push_back(1.5);",
-          "int used = twice(3) + halved(8) + Counter<int>::start +",
-          "           Counter<int>().add(1) + zero<int> +",
-          "           std::optional<int>(4).value_or(0);",
-          "Shape<int> shape;",
-          "sampels.size();",
-        ].join("\n"),
-      );
-      expect(failed.status).toBe("error");
-      const again = await run(
-        client,
-        session,
-        [
-          "#include <optional>",
-          "std::vector<double> samples;",
-          "samples.push_back(1.5);",
-          "Base *shape = new Shape<int>();",
-          "int(samples.size()) + twice(3) + halved(8) + Counter<int>::start +",
-          "    Counter<int>().add(1) + zero<int> +",
-          "    std::optional<int>(4).value_or(0) + shape->sides()",
-        ].join("\n"),
-      );
-      expect(again.error_text).toBe("");
-      expect(again.result_text).toBe("41");
+      });
+      await withMcpStdio(async (client) => {
+        const cpp = await createSession(client, "cpp", project);
+        expect(
+          (await run(client, cpp, "#include <greeting.h>\ngreeting()"))
+            .result_text,
+        ).toBe('"hello"');
+        expect((await run(client, cpp, "__cplusplus")).result_text).toBe(
+          "201703",
+        );
+        // Numbers print without std::format, which C++17 lacks.
+        expect((await run(client, cpp, "1.0 / 3")).result_text).toBe(
+          "0.3333333333333333",
+        );
+        await client.callTool("session.close", { session_id: cpp });
 
-      // A cell whose uses come after its error: what Sema instantiates then,
-      // as it must at once to deduce a type or evaluate a constant, the code
-      // generator drops.
-      const failedFirst = await run(
-        client,
-        session,
-        [
-          "this_name_does_not_exist;",
-          "std::vector<float> floats;",
-          "floats.push_back(2.5f);",
-          "long used = twice(5L) + halved(8L) + tripled(2L) +",
-          "            Counter<long>::start + Counter<long>().add(1) +",
-          "            zero<long>;",
-          "Shape<long> late;",
-        ].join("\n"),
-      );
-      expect(failedFirst.status).toBe("error");
-      const later = await run(
-        client,
-        session,
-        [
-          "std::vector<float> floats;",
-          "floats.push_back(2.5f);",
-          "Base *late = new Shape<long>();",
-          "long(floats.size()) + twice(5L) + halved(8L) + tripled(2L) +",
-          "    Counter<long>::start + Counter<long>().add(1) + zero<long> +",
-          "    late->sides()",
-        ].join("\n"),
-      );
-      expect(later.error_text).toBe("");
-      expect(later.result_text).toBe("47");
-
-      // A cell a fatal error stops, which Sema still instantiates for.
-      const stopped = await run(
-        client,
-        session,
-        [
-          "unsigned asked = twice(4u) + Counter<unsigned>::start;",
-          "Shape<unsigned> stoppedShape;",
-          '#include "missing.h"',
-        ].join("\n"),
-      );
-      expect(stopped.error_text).toContain("'missing.h' file not found");
-      const after = await run(
-        client,
-        session,
-        [
-          "Base *stoppedShape = new Shape<unsigned>();",
-          "twice(4u) + Counter<unsigned>::start + stoppedShape->sides()",
-        ].join("\n"),
-      );
-      expect(after.error_text).toBe("");
-      expect(after.result_text).toBe("22");
-      await client.callTool("session.close", { session_id: session });
+        // A C session takes the C standard and leaves the C++ one.
+        const c = await createSession(client, "c", project);
+        expect((await run(client, c, "__STDC_VERSION__")).result_text).toBe(
+          "201710",
+        );
+        await client.callTool("session.close", { session_id: c });
+      });
     });
-  });
-}, 240_000);
-
-test("compile_flags.txt sets a session's include directories, definitions, and standard", async () => {
-  await withProject(async (project) => {
-    writeTree(project, {
-      "include/greeting.h":
-        "inline const char *greeting() { return GREETING; }\n",
-      "compile_flags.txt": [
-        "-I",
-        "include",
-        '-DGREETING="hello"',
-        "-std=c++17",
-        "-std=c17",
-      ].join("\n"),
-    });
-    await withMcpStdio(async (client) => {
-      const cpp = await createSession(client, "cpp", project);
-      expect(
-        (await run(client, cpp, "#include <greeting.h>\ngreeting()"))
-          .result_text,
-      ).toBe('"hello"');
-      expect((await run(client, cpp, "__cplusplus")).result_text).toBe(
-        "201703",
-      );
-      // Numbers print without std::format, which C++17 lacks.
-      expect((await run(client, cpp, "1.0 / 3")).result_text).toBe(
-        "0.3333333333333333",
-      );
-      await client.callTool("session.close", { session_id: cpp });
-
-      // A C session takes the C standard and leaves the C++ one.
-      const c = await createSession(client, "c", project);
-      expect((await run(client, c, "__STDC_VERSION__")).result_text).toBe(
-        "201710",
-      );
-      await client.callTool("session.close", { session_id: c });
-    });
-  });
-}, 240_000);
+  }),
+  { millis: 240_000 },
+);
 
 const SHAPES_HEADER = `#pragma once
 #include <exception>
@@ -389,9 +409,10 @@ std::string color(int code) { return colorName(code); }
 } // namespace shapes
 `;
 
-test.skipIf(!linux)(
+slow(
   "cells share a library's types, exceptions, and thread-locals, and load it with what it needs",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withProject(async (project) => {
       const lib = join(project, "lib");
       const include = join(project, "include");
@@ -477,13 +498,14 @@ test.skipIf(!linux)(
         await client.callTool("session.close", { session_id: session });
       });
     });
-  },
-  240_000,
+  }),
+  { millis: 240_000, where: linux },
 );
 
-test.skipIf(!linux)(
+slow(
   "a session can use libstdc++, as a distribution's C++ libraries do",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     await withProject(async (project) => {
       const lib = join(project, "lib");
       const include = join(project, "include");
@@ -565,23 +587,28 @@ test.skipIf(!linux)(
         await client.callTool("session.close", { session_id: session });
       });
     });
-  },
-  240_000,
+  }),
+  { millis: 240_000, where: linux },
 );
 
-test("a library compile_flags.txt names that cannot load keeps the session from starting", async () => {
-  await withProject(async (project) => {
-    writeFileSync(join(project, "compile_flags.txt"), "-lnowhere\n");
-    await withMcpStdio(async (client) => {
-      const created = await client.callToolResult("session.create", {
-        runtime: "cpp",
-        title: "cpp-libraries",
-        cwd: project,
+slow(
+  "a library compile_flags.txt names that cannot load keeps the session from starting",
+  "a runtime is started",
+  promised(async () => {
+    await withProject(async (project) => {
+      writeFileSync(join(project, "compile_flags.txt"), "-lnowhere\n");
+      await withMcpStdio(async (client) => {
+        const created = await client.callToolResult("session.create", {
+          runtime: "cpp",
+          title: "cpp-libraries",
+          cwd: project,
+        });
+        expect(created.isError).toBe(true);
+        expect(JSON.stringify(created.content)).toContain(
+          "compile_flags.txt: cannot load -lnowhere",
+        );
       });
-      expect(created.isError).toBe(true);
-      expect(JSON.stringify(created.content)).toContain(
-        "compile_flags.txt: cannot load -lnowhere",
-      );
     });
-  });
-}, 240_000);
+  }),
+  { millis: 240_000 },
+);

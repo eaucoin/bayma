@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe } from "bun:test";
+import { expect, live, promised, slow } from "@bayma/testing";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,154 +24,189 @@ const commandScript = join(
 const COMMAND_TIMEOUT_MS = 60_000;
 
 describe("configuration", () => {
-  test("nothing is exported until something is configured", () => {
-    const env = { PATH: "/bin" };
-    expect(settleTelemetryEnvironment(env)).toEqual({
-      exports: [],
-      refusals: [],
-    });
-    expect(env).toEqual({ PATH: "/bin" });
-  });
+  live(
+    "nothing is exported until something is configured",
+    promised(() => {
+      const env = { PATH: "/bin" };
+      expect(settleTelemetryEnvironment(env)).toEqual({
+        exports: [],
+        refusals: [],
+      });
+      expect(env).toEqual({ PATH: "/bin" });
+    }),
+  );
 
-  test("a variable set to nothing is unset", () => {
-    const env: Record<string, string | undefined> = {
-      OTEL_EXPORTER_OTLP_ENDPOINT: "",
-      OTEL_EXPORTER_OTLP_HEADERS: " ",
-    };
-    expect(settleTelemetryEnvironment(env).exports).toEqual([]);
-    expect(env).toEqual({});
-  });
+  live(
+    "a variable set to nothing is unset",
+    promised(() => {
+      const env: Record<string, string | undefined> = {
+        OTEL_EXPORTER_OTLP_ENDPOINT: "",
+        OTEL_EXPORTER_OTLP_HEADERS: " ",
+      };
+      expect(settleTelemetryEnvironment(env).exports).toEqual([]);
+      expect(env).toEqual({});
+    }),
+  );
 
-  test("an endpoint for every signal exports every signal, over OTLP's HTTP protobuf by default", () => {
-    const env = { OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318" };
-    expect(settleTelemetryEnvironment(env).exports).toEqual([
-      { signal: "traces", protocol: "http/protobuf" },
-      { signal: "metrics", protocol: "http/protobuf" },
-      { signal: "logs", protocol: "http/protobuf" },
-    ]);
-  });
+  live(
+    "an endpoint for every signal exports every signal, over OTLP's HTTP protobuf by default",
+    promised(() => {
+      const env = { OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318" };
+      expect(settleTelemetryEnvironment(env).exports).toEqual([
+        { signal: "traces", protocol: "http/protobuf" },
+        { signal: "metrics", protocol: "http/protobuf" },
+        { signal: "logs", protocol: "http/protobuf" },
+      ]);
+    }),
+  );
 
-  test("each signal goes over the protocol set for it, or for every signal", () => {
-    const env = {
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318",
-      OTEL_EXPORTER_OTLP_PROTOCOL: "http/json",
-      OTEL_EXPORTER_OTLP_LOGS_PROTOCOL: "http/protobuf",
-    };
-    expect(settleTelemetryEnvironment(env).exports).toEqual([
-      { signal: "traces", protocol: "http/json" },
-      { signal: "metrics", protocol: "http/json" },
-      { signal: "logs", protocol: "http/protobuf" },
-    ]);
-  });
+  live(
+    "each signal goes over the protocol set for it, or for every signal",
+    promised(() => {
+      const env = {
+        OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318",
+        OTEL_EXPORTER_OTLP_PROTOCOL: "http/json",
+        OTEL_EXPORTER_OTLP_LOGS_PROTOCOL: "http/protobuf",
+      };
+      expect(settleTelemetryEnvironment(env).exports).toEqual([
+        { signal: "traces", protocol: "http/json" },
+        { signal: "metrics", protocol: "http/json" },
+        { signal: "logs", protocol: "http/protobuf" },
+      ]);
+    }),
+  );
 
-  test("an endpoint or exporter for one signal exports that signal alone", () => {
-    const env: Record<string, string | undefined> = {
-      OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: "http://collector:4318/v1/logs",
-      OTEL_TRACES_EXPORTER: "otlp",
-      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://collector:4318/v1/traces",
-    };
-    expect(
-      settleTelemetryEnvironment(env).exports.map(({ signal }) => signal),
-    ).toEqual(["traces", "logs"]);
-    expect(env.OTEL_METRICS_EXPORTER).toBe("none");
-  });
-
-  test("an exporter of none turns its signal off", () => {
-    const env = {
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318",
-      OTEL_METRICS_EXPORTER: "none",
-    };
-    expect(
-      settleTelemetryEnvironment(env).exports.map(({ signal }) => signal),
-    ).toEqual(["traces", "logs"]);
-  });
-
-  test("a signal bayma cannot export is refused, and turned off", () => {
-    const env: Record<string, string | undefined> = {
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4317",
-      OTEL_EXPORTER_OTLP_PROTOCOL: "grpc",
-      OTEL_EXPORTER_OTLP_LOGS_PROTOCOL: "http/protobuf",
-      OTEL_METRICS_EXPORTER: "console",
-    };
-    expect(settleTelemetryEnvironment(env)).toEqual({
-      exports: [{ signal: "logs", protocol: "http/protobuf" }],
-      refusals: [
-        "traces: bayma exports over http/protobuf or http/json, not grpc",
-        "metrics: bayma has no console exporter",
-      ],
-    });
-    expect(env.OTEL_TRACES_EXPORTER).toBe("none");
-    expect(env.OTEL_METRICS_EXPORTER).toBe("none");
-  });
-
-  test("OTEL_SDK_DISABLED turns everything off", () => {
-    const env = {
-      OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318",
-      OTEL_SDK_DISABLED: "true",
-    };
-    expect(settleTelemetryEnvironment(env).exports).toEqual([]);
-  });
-
-  test("otel.env.example names what config.ts describes, and nothing else", () => {
-    const variables = readFileSync(join(repoRoot, "otel.env.example"), "utf8")
-      .split("\n")
-      .filter((line) => line.trim() !== "" && !line.startsWith("#"));
-    const described = readFileSync(
-      join(repoRoot, "packages", "core", "src", "telemetry", "config.ts"),
-      "utf8",
-    );
-    expect(variables.length).toBeGreaterThan(0);
-    for (const line of variables) {
-      // A name, and no value: the template suggests no backend.
-      expect(line).toMatch(/^OTEL_[A-Z_]+=$/);
-      const name = line.slice(0, -1);
+  live(
+    "an endpoint or exporter for one signal exports that signal alone",
+    promised(() => {
+      const env: Record<string, string | undefined> = {
+        OTEL_EXPORTER_OTLP_LOGS_ENDPOINT: "http://collector:4318/v1/logs",
+        OTEL_TRACES_EXPORTER: "otlp",
+        OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://collector:4318/v1/traces",
+      };
       expect(
-        described.includes(name) ||
-          described.includes(name.replace(/_(TRACES|METRICS|LOGS)_/, "_*_")),
-      ).toBe(true);
-    }
-    // Copied as it is, it configures nothing.
-    const env: Record<string, string | undefined> = Object.fromEntries(
-      variables.map((line) => [line.slice(0, -1), ""]),
-    );
-    expect(settleTelemetryEnvironment(env).exports).toEqual([]);
-  });
+        settleTelemetryEnvironment(env).exports.map(({ signal }) => signal),
+      ).toEqual(["traces", "logs"]);
+      expect(env.OTEL_METRICS_EXPORTER).toBe("none");
+    }),
+  );
 
-  test("every bun run script loads otel.env, which git ignores", () => {
-    const { scripts } = JSON.parse(
-      readFileSync(join(repoRoot, "package.json"), "utf8"),
-    ) as { scripts: Record<string, string> };
-    for (const [name, script] of Object.entries(scripts))
-      expect(`${name}: ${script}`).toStartWith(
-        `${name}: bun --env-file=otel.env tooling/src/cli.ts `,
+  live(
+    "an exporter of none turns its signal off",
+    promised(() => {
+      const env = {
+        OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318",
+        OTEL_METRICS_EXPORTER: "none",
+      };
+      expect(
+        settleTelemetryEnvironment(env).exports.map(({ signal }) => signal),
+      ).toEqual(["traces", "logs"]);
+    }),
+  );
+
+  live(
+    "a signal bayma cannot export is refused, and turned off",
+    promised(() => {
+      const env: Record<string, string | undefined> = {
+        OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4317",
+        OTEL_EXPORTER_OTLP_PROTOCOL: "grpc",
+        OTEL_EXPORTER_OTLP_LOGS_PROTOCOL: "http/protobuf",
+        OTEL_METRICS_EXPORTER: "console",
+      };
+      expect(settleTelemetryEnvironment(env)).toEqual({
+        exports: [{ signal: "logs", protocol: "http/protobuf" }],
+        refusals: [
+          "traces: bayma exports over http/protobuf or http/json, not grpc",
+          "metrics: bayma has no console exporter",
+        ],
+      });
+      expect(env.OTEL_TRACES_EXPORTER).toBe("none");
+      expect(env.OTEL_METRICS_EXPORTER).toBe("none");
+    }),
+  );
+
+  live(
+    "OTEL_SDK_DISABLED turns everything off",
+    promised(() => {
+      const env = {
+        OTEL_EXPORTER_OTLP_ENDPOINT: "http://collector:4318",
+        OTEL_SDK_DISABLED: "true",
+      };
+      expect(settleTelemetryEnvironment(env).exports).toEqual([]);
+    }),
+  );
+
+  live(
+    "otel.env.example names what config.ts describes, and nothing else",
+    promised(() => {
+      const variables = readFileSync(join(repoRoot, "otel.env.example"), "utf8")
+        .split("\n")
+        .filter((line) => line.trim() !== "" && !line.startsWith("#"));
+      const described = readFileSync(
+        join(repoRoot, "packages", "core", "src", "telemetry", "config.ts"),
+        "utf8",
       );
-    const ignored = (path: string) =>
-      spawnSync("git", ["check-ignore", "--quiet", path], { cwd: repoRoot })
-        .status === 0;
-    expect(ignored("otel.env")).toBe(true);
-    expect(ignored("otel.env.example")).toBe(false);
-  });
+      expect(variables.length).toBeGreaterThan(0);
+      for (const line of variables) {
+        // A name, and no value: the template suggests no backend.
+        expect(line).toMatch(/^OTEL_[A-Z_]+=$/);
+        const name = line.slice(0, -1);
+        expect(
+          described.includes(name) ||
+            described.includes(name.replace(/_(TRACES|METRICS|LOGS)_/, "_*_")),
+        ).toBe(true);
+      }
+      // Copied as it is, it configures nothing.
+      const env: Record<string, string | undefined> = Object.fromEntries(
+        variables.map((line) => [line.slice(0, -1), ""]),
+      );
+      expect(settleTelemetryEnvironment(env).exports).toEqual([]);
+    }),
+  );
+
+  live(
+    "every bun run script loads otel.env, which git ignores",
+    promised(() => {
+      const { scripts } = JSON.parse(
+        readFileSync(join(repoRoot, "package.json"), "utf8"),
+      ) as { scripts: Record<string, string> };
+      for (const [name, script] of Object.entries(scripts))
+        expect(`${name}: ${script}`).toStartWith(
+          `${name}: bun --env-file=otel.env tooling/src/cli.ts `,
+        );
+      const ignored = (path: string) =>
+        spawnSync("git", ["check-ignore", "--quiet", path], { cwd: repoRoot })
+          .status === 0;
+      expect(ignored("otel.env")).toBe(true);
+      expect(ignored("otel.env.example")).toBe(false);
+    }),
+  );
 });
 
 describe("process output", () => {
-  test("is the lines a terminal shows", () => {
-    expect(terminalText("\u001b[32mpassed\u001b[0m")).toBe("passed");
-    expect(terminalText("10%\r50%\r100%")).toBe("100%");
-    expect(terminalText("windows line\r")).toBe("windows line");
-    const lines: string[] = [];
-    const splitter = new LineSplitter((line) => lines.push(line));
-    splitter.write("first li");
-    splitter.write("ne\n\n   \nsecond\r\nthi");
-    splitter.write("rd");
-    expect(lines).toEqual(["first line", "second"]);
-    splitter.end();
-    expect(lines).toEqual(["first line", "second", "third"]);
-  });
+  live(
+    "is the lines a terminal shows",
+    promised(() => {
+      expect(terminalText("\u001b[32mpassed\u001b[0m")).toBe("passed");
+      expect(terminalText("10%\r50%\r100%")).toBe("100%");
+      expect(terminalText("windows line\r")).toBe("windows line");
+      const lines: string[] = [];
+      const splitter = new LineSplitter((line) => lines.push(line));
+      splitter.write("first li");
+      splitter.write("ne\n\n   \nsecond\r\nthi");
+      splitter.write("rd");
+      expect(lines).toEqual(["first line", "second"]);
+      splitter.end();
+      expect(lines).toEqual(["first line", "second", "third"]);
+    }),
+  );
 });
 
 describe("JUnit reports", () => {
-  test("from bun test give each test, within its describe blocks", () => {
-    const results = parseJUnit(`<?xml version="1.0" encoding="UTF-8"?>
+  live(
+    "from bun test give each test, within its describe blocks",
+    promised(() => {
+      const results = parseJUnit(`<?xml version="1.0" encoding="UTF-8"?>
 <testsuites name="bun test" tests="4" failures="1" skipped="1">
   <testsuite name="sample.test.ts" file="sample.test.ts" tests="4">
     <testsuite name="group" file="sample.test.ts" line="2" tests="2">
@@ -185,45 +221,48 @@ describe("JUnit reports", () => {
     <testcase name="top" classname="" time="0.000038" file="sample.test.ts" line="6" />
   </testsuite>
 </testsuites>`);
-    expect(results).toEqual([
-      {
-        suite: "sample.test.ts",
-        name: "later",
-        status: "skipped",
-        seconds: 0,
-        file: "sample.test.ts",
-        line: 5,
-      },
-      {
-        suite: "sample.test.ts",
-        name: "top",
-        status: "pass",
-        seconds: 0.000038,
-        file: "sample.test.ts",
-        line: 6,
-      },
-      {
-        suite: "sample.test.ts",
-        name: "group > passes",
-        status: "pass",
-        seconds: 0.030645,
-        file: "sample.test.ts",
-        line: 2,
-      },
-      {
-        suite: "sample.test.ts",
-        name: "group > fails",
-        status: "fail",
-        seconds: 0.000662,
-        file: "sample.test.ts",
-        line: 3,
-        failure: { type: "AssertionError", message: undefined },
-      },
-    ]);
-  });
+      expect(results).toEqual([
+        {
+          suite: "sample.test.ts",
+          name: "later",
+          status: "skipped",
+          seconds: 0,
+          file: "sample.test.ts",
+          line: 5,
+        },
+        {
+          suite: "sample.test.ts",
+          name: "top",
+          status: "pass",
+          seconds: 0.000038,
+          file: "sample.test.ts",
+          line: 6,
+        },
+        {
+          suite: "sample.test.ts",
+          name: "group > passes",
+          status: "pass",
+          seconds: 0.030645,
+          file: "sample.test.ts",
+          line: 2,
+        },
+        {
+          suite: "sample.test.ts",
+          name: "group > fails",
+          status: "fail",
+          seconds: 0.000662,
+          file: "sample.test.ts",
+          line: 3,
+          failure: { type: "AssertionError", message: undefined },
+        },
+      ]);
+    }),
+  );
 
-  test("from pytest give each test, by its class, with why it failed", () => {
-    const results = parseJUnit(`<?xml version="1.0" encoding="utf-8"?>
+  live(
+    "from pytest give each test, by its class, with why it failed",
+    promised(() => {
+      const results = parseJUnit(`<?xml version="1.0" encoding="utf-8"?>
 <testsuites>
   <testsuite name="pytest" errors="1" failures="1" skipped="1" tests="4">
     <testcase classname="tests.test_things.ThingTest" name="test_works" time="0.001" />
@@ -238,40 +277,41 @@ describe("JUnit reports", () => {
     </testcase>
   </testsuite>
 </testsuites>`);
-    expect(
-      results.map(({ suite, name, status, failure }) => ({
-        suite,
-        name,
-        status,
-        message: failure?.message,
-      })),
-    ).toEqual([
-      {
-        suite: "tests.test_things.ThingTest",
-        name: "test_works",
-        status: "pass",
-        message: undefined,
-      },
-      {
-        suite: "tests.test_things.ThingTest",
-        name: "test_breaks",
-        status: "fail",
-        message: "AssertionError: 1 != 2",
-      },
-      {
-        suite: "tests.test_things",
-        name: "test_setup",
-        status: "fail",
-        message: "failed on setup",
-      },
-      {
-        suite: "tests.test_things",
-        name: "test_later",
-        status: "skipped",
-        message: undefined,
-      },
-    ]);
-  });
+      expect(
+        results.map(({ suite, name, status, failure }) => ({
+          suite,
+          name,
+          status,
+          message: failure?.message,
+        })),
+      ).toEqual([
+        {
+          suite: "tests.test_things.ThingTest",
+          name: "test_works",
+          status: "pass",
+          message: undefined,
+        },
+        {
+          suite: "tests.test_things.ThingTest",
+          name: "test_breaks",
+          status: "fail",
+          message: "AssertionError: 1 != 2",
+        },
+        {
+          suite: "tests.test_things",
+          name: "test_setup",
+          status: "fail",
+          message: "failed on setup",
+        },
+        {
+          suite: "tests.test_things",
+          name: "test_later",
+          status: "skipped",
+          message: undefined,
+        },
+      ]);
+    }),
+  );
 });
 
 /**
@@ -352,9 +392,10 @@ describe("a development command", () => {
     ...env,
   });
 
-  test(
+  slow(
     "exports its processes, their output, its tests, and its metrics",
-    async () => {
+    "programs are run",
+    promised(async () => {
       expect((await runCommand("succeed", exported())).exitCode).toBe(0);
       const { spans, logs, metrics } = sink;
 
@@ -458,13 +499,14 @@ describe("a development command", () => {
           .flatMap((metric) => metric.points)
           .map((point) => point["bayma.dev.artifact"]),
       ).toContain(ARTIFACT);
-    },
-    COMMAND_TIMEOUT_MS,
+    }),
+    { millis: COMMAND_TIMEOUT_MS },
   );
 
-  test(
+  slow(
     "that fails still exports, marked failed",
-    async () => {
+    "programs are run",
+    promised(async () => {
       const before = { spans: sink.spans.length, logs: sink.logs.length };
       expect((await runCommand("fail", exported())).exitCode).toBe(1);
       const spans = sink.spans.slice(before.spans);
@@ -481,13 +523,14 @@ describe("a development command", () => {
         .find((log) => log.severityNumber === 17)!;
       expect(failure.body).toStartWith(`${COMMAND} failed: `);
       expect(failure.spanId).toBe(root.spanId);
-    },
-    COMMAND_TIMEOUT_MS,
+    }),
+    { millis: COMMAND_TIMEOUT_MS },
   );
 
-  test(
+  slow(
     "continues the trace it was started in, as the service it is told it is",
-    async () => {
+    "programs are run",
+    promised(async () => {
       const before = sink.spans.length;
       const traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
       const parentId = "00f067aa0ba902b7";
@@ -513,15 +556,16 @@ describe("a development command", () => {
       expect(
         new Set(runs.map((span) => span.resource["service.instance.id"])).size,
       ).toBe(runs.length);
-    },
-    COMMAND_TIMEOUT_MS,
+    }),
+    { millis: COMMAND_TIMEOUT_MS },
   );
 });
 
 describe("a development command configured for one signal", () => {
-  test(
+  slow(
     "exports that signal alone",
-    async () => {
+    "programs are run",
+    promised(async () => {
       const sink = new OtlpSink();
       try {
         expect(
@@ -537,8 +581,8 @@ describe("a development command configured for one signal", () => {
       } finally {
         sink.stop();
       }
-    },
-    COMMAND_TIMEOUT_MS,
+    }),
+    { millis: COMMAND_TIMEOUT_MS },
   );
 });
 
@@ -549,34 +593,37 @@ describe("a development command whose backend cannot be reached", () => {
     OTEL_EXPORTER_OTLP_TIMEOUT: "1000",
   };
 
-  test(
+  slow(
     "exits as it would have, quietly",
-    async () => {
+    "programs are run",
+    promised(async () => {
       const { exitCode, stderr } = await runCommand("succeed", unreachable);
       expect(exitCode).toBe(0);
       expect(stderr).not.toContain("telemetry");
-    },
-    COMMAND_TIMEOUT_MS,
+    }),
+    { millis: COMMAND_TIMEOUT_MS },
   );
 
-  test(
+  slow(
     "tells what it could not export to the diagnostics OTEL_LOG_LEVEL asks for",
-    async () => {
+    "programs are run",
+    promised(async () => {
       const { exitCode, stderr } = await runCommand("succeed", {
         ...unreachable,
         OTEL_LOG_LEVEL: "warn",
       });
       expect(exitCode).toBe(0);
       expect(stderr).toContain("bayma: telemetry: ");
-    },
-    COMMAND_TIMEOUT_MS,
+    }),
+    { millis: COMMAND_TIMEOUT_MS },
   );
 });
 
 describe("a development command with OTEL_SDK_DISABLED", () => {
-  test(
+  slow(
     "exports nothing, though configured",
-    async () => {
+    "programs are run",
+    promised(async () => {
       const sink = new OtlpSink();
       try {
         expect(
@@ -592,7 +639,7 @@ describe("a development command with OTEL_SDK_DISABLED", () => {
       } finally {
         sink.stop();
       }
-    },
-    COMMAND_TIMEOUT_MS,
+    }),
+    { millis: COMMAND_TIMEOUT_MS },
   );
 });

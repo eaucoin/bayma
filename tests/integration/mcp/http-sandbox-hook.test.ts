@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { join } from "node:path";
@@ -56,9 +56,10 @@ async function ping(url: string, mcpSessionId: string): Promise<number> {
   return response.status;
 }
 
-test(
+slow(
   "a restore reads the token file again: the old token is refused, the new one served",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ bearerToken: TOKEN });
     const status = async (token: string) =>
       (
@@ -81,13 +82,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a resume after a save lets the requests it held in, under the token it read",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ bearerToken: TOKEN });
     try {
       await hook(server.stateDir, "save");
@@ -101,13 +103,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a request a saved server holds longer than a restore's hook takes is to be sent again",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ bearerToken: TOKEN });
     try {
       await hook(server.stateDir, "save");
@@ -122,13 +125,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a restore with no token file to read fails, and lets no request in",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ bearerToken: TOKEN });
     try {
       await hook(server.stateDir, "save");
@@ -144,13 +148,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a client's idle timeout waits out a save, and starts again at the restore",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const idleTimeoutMs = 3_000;
     const server = await launchMcpHttpServer({
       clientIdleTimeoutMs: idleTimeoutMs,
@@ -167,13 +172,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a resume leaves a client's idle timeout running as it was",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const idleTimeoutMs = 6_000;
     const server = await launchMcpHttpServer({
       clientIdleTimeoutMs: idleTimeoutMs,
@@ -195,13 +201,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a client's reconnect grace starts again at the restore",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ clientIdleTimeoutMs: 60_000 });
     try {
       const { sessionId } = await abandonSession(server.url);
@@ -226,13 +233,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a session's exec running at the save, and the next exec of one idle, are told of the restore, and of why its host stopped the sandbox",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer();
     const client = await server.spawnClient();
     try {
@@ -295,13 +303,14 @@ test(
       await client.close();
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "the hook fails, and says why, with no server to answer it",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer();
     try {
       await server.stop();
@@ -318,8 +327,8 @@ test(
     } finally {
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 /** Whether the server's process exits within `ms`. */
@@ -351,9 +360,10 @@ async function sessionOf(client: {
   return created.session.session_id;
 }
 
-test(
+slow(
   "SIGTERM's stop, held for a save, takes no new session or exec, lets what runs carry on, and goes on at sandbox-hook stop",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ stopWaitMs: 60_000 });
     const client = await server.spawnClient();
     try {
@@ -389,13 +399,14 @@ test(
       await client.close().catch(() => undefined);
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a restore from a save that caught the held stop lets it go, as its old pod's, and the server runs on",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ stopWaitMs: 2_000 });
     const client = await server.spawnClient();
     try {
@@ -416,13 +427,14 @@ test(
       await client.close();
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "the held stop goes on once its wait ends with no save, and at once after a save that failed or left the sandbox running",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const waited = await launchMcpHttpServer({ stopWaitMs: 1_000 });
     try {
       process.kill(waited.child.pid!, "SIGTERM");
@@ -441,8 +453,8 @@ test(
     } finally {
       await resumed.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 /**
@@ -481,9 +493,10 @@ async function idleConnection(
   return { ended, isEnded: () => isEnded, destroy: () => socket.destroy() };
 }
 
-test(
+slow(
   "a save that ends the sandbox ends the clients' idle keep-alive connections as it answers, which a restore could not use; one that leaves it running ends none",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({ bearerToken: TOKEN });
     const connection = await idleConnection(server.url, TOKEN);
     try {
@@ -499,6 +512,6 @@ test(
       connection.destroy();
       await server.close();
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

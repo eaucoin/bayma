@@ -26,9 +26,25 @@ const slowTestsRun = Config.Boolean("RUN_SLOW_TESTS").pipe(
 // eslint-disable-next-line no-restricted-properties -- bun's runner is given promises, which this makes of every test
 const run = Effect.runPromise;
 
-const wallMillis = (): number =>
-  // eslint-disable-next-line no-restricted-properties -- a test's own clock is turned by hand, and says nothing of how long it took
-  performance.now();
+// A test's own clock is turned by hand, and says nothing of how long it took.
+const wallMillis = (): number => Bun.nanoseconds() / 1_000_000;
+
+/**
+ * A test's body that is a promise's, or plain code's: of a test of what is no Effect yet. It is not
+ * interrupted, so a slow one's time is its own to keep.
+ */
+export const promised = (
+  body: () => Promise<void> | void,
+): Effect.Effect<void> =>
+  Effect.promise(async () => {
+    await body();
+  });
+
+/** What a test asks of the machine it runs on besides. */
+interface Asking {
+  /** Whether the machine has it: the test is skipped, and listed, where it has not. */
+  readonly where?: boolean;
+}
 
 /** A test of what asks nothing of the machine: its clock is turned by hand, and it is quick. */
 export const test = <E>(
@@ -55,8 +71,9 @@ export const test = <E>(
 export const live = <E>(
   name: string,
   effect: Effect.Effect<void, E, Scope.Scope | BunServices.BunServices>,
+  { where = true }: Asking = {},
 ): void => {
-  declared(name, () =>
+  declared.skipIf(!where)(name, () =>
     run(
       leavingNothing(quick(Effect.scoped(effect), wallMillis)).pipe(
         Effect.provide(BunServices.layer),
@@ -70,11 +87,14 @@ export const slow = <E>(
   name: string,
   why: string,
   effect: Effect.Effect<void, E, Scope.Scope | BunServices.BunServices>,
-  { millis = SLOW_MILLIS }: { readonly millis?: number } = {},
+  {
+    millis = SLOW_MILLIS,
+    where = true,
+  }: Asking & { readonly millis?: number } = {},
 ): void => {
   // eslint-disable-next-line no-restricted-properties -- a test is declared as its file is loaded, which nothing waits for
   const skipped = !Effect.runSync(slowTestsRun);
-  declared.skipIf(skipped)(
+  declared.skipIf(skipped || !where)(
     `${name} (slow: ${why})`,
     () => run(leavingNothing(effect).pipe(Effect.provide(BunServices.layer))),
     millis,

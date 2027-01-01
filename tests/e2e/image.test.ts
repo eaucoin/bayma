@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import {
   mkdirSync,
   mkdtempSync,
@@ -227,9 +227,10 @@ const LIVE_STATE: Record<RuntimeId, { define: string; read: string }> = {
   go: { define: "var marker = 41", read: "marker + 1" },
 };
 
-test.serial(
+slow(
   "the image's doctor passes every runtime",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const { home } = makeHome();
     try {
       const doctor = await run([
@@ -258,13 +259,14 @@ test.serial(
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "the image's doctor finds that REPL sessions can be snapshotted, run as the README says",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const { home } = makeHome();
     try {
       const doctor = await run([
@@ -287,13 +289,14 @@ test.serial(
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "what the image's REPL sessions run writes no core file as it crashes, as on an Ubuntu host, unless it raises its limit, under tini as the container's first process",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const { home, stateDir } = makeHome();
     try {
       // The hard limit the container is given, which the image leaves as is.
@@ -342,13 +345,14 @@ test.serial(
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "the image's server runs without V8's memory reducer, and collects its garbage and its Bun sessions' as a save ends its sandbox, never as one leaves it running",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const { home, stateDir } = makeHome();
     const sink = new OtlpSink();
     try {
@@ -458,13 +462,14 @@ test.serial(
       sink.stop();
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "REPL sessions in every runtime keep their live state across servers in fresh containers, again and again",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const { home, stateDir } = makeHome();
     try {
       const sessions = new Map<RuntimeId, string>();
@@ -544,8 +549,8 @@ test.serial(
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );
 
 // The release before snapshots recorded which runtime they are of.
@@ -553,9 +558,10 @@ const RELEASED = "0.15.19";
 const RELEASED_IMAGE =
   "ghcr.io/eaucoin/bayma@sha256:f44581271abe3c560e6480c3277b0034601333fd6c261e008270aefdcfdacaa1";
 
-test.serial(
+slow(
   "REPL sessions another version of bayma left come back whole where their runtime is the same, and from their checkpoints, saying so, where it is not",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const { home, stateDir } = makeHome();
     try {
       const inspected = await run([
@@ -642,13 +648,14 @@ test.serial(
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "a REPL session restored from its process snapshot finds its connections closed, over loopback too, as it is told",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const { home, stateDir } = makeHome();
     const peer = await startEchoServer();
     try {
@@ -705,16 +712,17 @@ test.serial(
       peer.stop();
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );
 
 // As many processes as a container might start before its server.
 const CONTAINER_START_PIDS = 1_000;
 
-test.serial(
+slow(
   "a REPL session comes back whole to a server whose own threads start where the session's tree would lie, had its server started it low",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const { home, stateDir } = makeHome();
     try {
       let sessionId: string;
@@ -763,8 +771,8 @@ test.serial(
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );
 
 // A tree's highest PID after a container's PIDs have climbed for days, as the
@@ -775,9 +783,10 @@ const FAR_PID = 3_000_000;
 // within the 120 s a server is given to start where it is pooled.
 const FAR_START_MS = 45_000;
 
-test.serial(
+slow(
   "a REPL session snapshotted with PIDs in the millions comes back whole to a server that starts at once, its PID counter left low",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     expect(
       Number(readFileSync("/proc/sys/kernel/pid_max", "utf8")),
     ).toBeGreaterThan(FAR_PID + 1_000);
@@ -857,13 +866,14 @@ test.serial(
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "the image's PID helper refuses a PID its namespace cannot reach, leaving the counter where it was",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const { home } = makeHome();
     try {
       const helper = await run([
@@ -891,13 +901,14 @@ test.serial(
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "a REPL session snapshotted before a reboot comes back from its checkpoint",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const { home, stateDir } = makeHome();
     try {
       let sessionId: string;
@@ -945,13 +956,14 @@ test.serial(
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );
 
-test.serial(
+slow(
   "a REPL session's runtime the kernel kills for its memory, started fresh or restored from its process snapshot, is said to have run out of its container's, and comes back",
-  async () => {
+  "bayma is run as it is built",
+  promised(async () => {
     const { home, stateDir } = makeHome();
     // Its container limited, as a pod is, below what the runtime comes to
     // hold, with no swap to hold it in instead.
@@ -1054,6 +1066,6 @@ test.serial(
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
-  },
-  IMAGE_TIMEOUT_MS,
+  }),
+  { millis: IMAGE_TIMEOUT_MS },
 );

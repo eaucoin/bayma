@@ -115,7 +115,7 @@ const COMMANDS: Record<string, (args: string[]) => Promise<number>> = {
       "bun",
       ["bun", "test", ...args],
       bunJUnitReport,
-      { cwd: repoRoot, echo: true },
+      { cwd: repoRoot, echo: true, env: { RUN_SLOW_TESTS: "true" } },
     );
     return status;
   },

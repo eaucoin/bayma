@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { randomUUID } from "node:crypto";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 
@@ -36,9 +36,10 @@ const INITIALIZE = {
   },
 };
 
-test(
+slow(
   "an initialize that names an MCP session not in use opens it under that name, once",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer();
     try {
       const named = randomUUID();
@@ -76,13 +77,14 @@ test(
     } finally {
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a session not in use is unknown to any request but an initialize, and an initialize names none but by a session id's form",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer();
     try {
       const unknown = await post(server.url, randomUUID(), {
@@ -95,6 +97,6 @@ test(
     } finally {
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -130,9 +130,10 @@ async function script(
   }
 }
 
-test(
+slow(
   "a Python session reads and commits the same checkpoints with --checkpoint-reuse on as off, whatever it does to what it wrote or read",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const execs = [
       // What it wrote, changed in a later exec through its own name, as the
       // checkpoint is not.
@@ -176,8 +177,8 @@ test(
           index === 0 || revision !== off.revisions[index - 1],
       ),
     ).toBe(true);
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
 // A Python module whose objects count how often pickle loads them, in the
@@ -192,9 +193,10 @@ const COUNTED_MODULE = [
   "        self.__dict__.update(state)",
 ].join("\\n");
 
-test(
+slow(
   "a Python session with --checkpoint-reuse on reads its checkpoint in the execs that read it alone",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const loads = "import builtins\ngetattr(builtins, 'bayma_test_loads', 0)";
     const { results } = await script("python", "on", [
       [
@@ -210,13 +212,14 @@ test(
       "bayma_read_checkpoint().value",
     ]);
     expect(results).toEqual(["'seeded'", "0", "41", "1", "1", "41"]);
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a checkpoint left as committed is committed again where the runtime that made it differs from the one that runs now",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     for (const runtime of ["python", "bun"] as const) {
       const root = mkdtempSync(join(tmpdir(), "bayma-checkpoint-reuse-"));
       const stateDir = join(root, "state");
@@ -263,13 +266,14 @@ test(
         rmSync(root, { recursive: true, force: true });
       }
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a Bun session with --checkpoint-reuse on commits a checkpoint an exec changed however deep, and none an exec left unchanged",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const { results, revisions } = await script("bun", "on", [
       '$checkpoint = { a: { b: 1 } }; "seeded"',
       "1 + 1",
@@ -284,13 +288,14 @@ test(
       index === 0 ? true : revision !== revisions[index - 1],
     );
     expect(moved).toEqual([true, false, false, true, false, false]);
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a Python session's checkpoint read between execs, from a thread of its own, is what it is with --checkpoint-reuse off",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const later = "threading.Thread(target=later).start()";
     const seen = "seen[-1]";
     const execs = [
@@ -322,13 +327,14 @@ test(
       `"{'n': 1}"`,
       `"{'n': 2}"`,
     ]);
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a Python session with --checkpoint-reuse on whose checkpoint can no longer be unpickled runs the execs that do not read it, and fails the code that does",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-checkpoint-reuse-"));
     const stateDir = join(root, "state");
     let client: McpStdioClient | undefined;
@@ -380,13 +386,14 @@ test(
       await client?.close().catch(() => undefined);
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a module reloaded before an exec reads its checkpoint gives the read objects its new classes with --checkpoint-reuse on, its old ones off",
-  async () => {
+  "a runtime is started",
+  promised(async () => {
     // Tags of other lengths, so that the reload does not take the module's
     // cached bytecode for the source written within the same second.
     const tagged = (tag: string) =>
@@ -411,6 +418,6 @@ test(
     const off = await script("python", "off", execs, false, false);
     const on = await script("python", "on", execs, false, false);
     expect([off.results[1], on.results[1]]).toEqual(["'first'", "'second'"]);
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

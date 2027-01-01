@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   launchMcpHttpServer,
@@ -132,9 +132,10 @@ async function* pings(response: Response): AsyncGenerator<string | number> {
   }
 }
 
-test(
+slow(
   "a client that holds its stream open but answers no ping on it has its MCP session closed within two ping intervals, and its controller leases taken over",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({
       clientIdleTimeoutMs: LONG_IDLE_TIMEOUT_MS,
       clientPingMs: PING_MS,
@@ -165,13 +166,14 @@ test(
       await gone.close().catch(() => undefined);
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a ping unanswered while the server is saved is not held against its client: it is waited for until the server runs on",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({
       clientIdleTimeoutMs: LONG_IDLE_TIMEOUT_MS,
       clientPingMs: SAVED_PING_MS,
@@ -206,13 +208,14 @@ test(
       await quiet.close().catch(() => undefined);
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a ping whose stream drops before its answer counts for nothing: the client, its stream reopened and its pings answered on it, keeps its MCP session and its lease",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({
       clientIdleTimeoutMs: LONG_IDLE_TIMEOUT_MS,
       clientPingMs: PING_MS,
@@ -270,13 +273,14 @@ test(
       await other.close();
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a client that answers its pings with an error has answered: it keeps its MCP session and its lease",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({
       clientIdleTimeoutMs: LONG_IDLE_TIMEOUT_MS,
       clientPingMs: PING_MS,
@@ -300,13 +304,14 @@ test(
       await refusing.close();
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "a client that answers its pings keeps its MCP session and its controller lease, however many it is sent",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer({
       clientIdleTimeoutMs: LONG_IDLE_TIMEOUT_MS,
       clientPingMs: PING_MS,
@@ -327,6 +332,6 @@ test(
       await controller.close();
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

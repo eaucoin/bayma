@@ -1,12 +1,13 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { sessionExecMessagesUri, sessionExecUri } from "@bayma/engine";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 
 const TEST_TIMEOUT_MS = 10_000;
 
-test(
+slow(
   "mcp-http preserves session state across a reconnect",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const server = await launchMcpHttpServer();
     const seedClient = await server.spawnClient();
 
@@ -82,6 +83,6 @@ test(
     } finally {
       await server.close();
     }
-  },
-  { timeout: TEST_TIMEOUT_MS },
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );

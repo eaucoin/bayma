@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import {
   SessionCatalogStore,
   CheckpointStore,
@@ -12,9 +12,10 @@ import { withTempDir } from "../../support/temp.ts";
 const poisonedStateHttpStartupBudgetMs = 5_000;
 const poisonedStateHttpTestTimeoutMs = 10_000;
 
-test(
+slow(
   "mcp-http boots with poisoned persisted state without blocking",
-  async () => {
+  "a server is started",
+  promised(async () => {
     await withTempDir(async (dir) => {
       const catalogStore = new SessionCatalogStore(dir);
       const historyStore = new ExecHistoryStore(dir);
@@ -181,6 +182,6 @@ test(
         await server.close();
       }
     });
-  },
-  { timeout: poisonedStateHttpTestTimeoutMs },
+  }),
+  { millis: poisonedStateHttpTestTimeoutMs },
 );

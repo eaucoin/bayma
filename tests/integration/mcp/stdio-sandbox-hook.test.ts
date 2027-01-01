@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, promised, slow } from "@bayma/testing";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,9 +8,10 @@ import { runSandboxHookCommand } from "../../support/runtimes.ts";
 
 const TEST_TIMEOUT_MS = 30_000;
 
-test(
+slow(
   "mcp-stdio hears the sandbox hook, and tells a session's next exec of the restore",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-stdio-hook-"));
     const stateDir = join(root, "state");
     const client = await McpStdioClient.connect({ stateDir });
@@ -39,13 +40,14 @@ test(
       await client.close();
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
 
-test(
+slow(
   "mcp-stdio refuses the restore of a save its state directory has moved on from",
-  async () => {
+  "a server is started",
+  promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-stdio-hook-"));
     const stateDir = join(root, "state");
     const client = await McpStdioClient.connect({ stateDir });
@@ -75,6 +77,6 @@ test(
       await client.close();
       rmSync(root, { recursive: true, force: true });
     }
-  },
-  TEST_TIMEOUT_MS,
+  }),
+  { millis: TEST_TIMEOUT_MS },
 );
