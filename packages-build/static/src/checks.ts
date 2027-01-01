@@ -188,6 +188,10 @@ export const checksOf = (
     ),
     after: true,
   },
+  program("packages-generated", root, [
+    "packages-build/generate/src/main.ts",
+    "--check",
+  ]),
   reading("layout", Effect.map(packagesIn(root), layoutProblems)),
   reading(
     "folders moved out of",

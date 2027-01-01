@@ -1,0 +1,10 @@
+{
+  "name": "@bayma/docker-generated",
+  "private": true,
+  "version": "0.15.24",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "effect": "catalog:"
+  }
+}

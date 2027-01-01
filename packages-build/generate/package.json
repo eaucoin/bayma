@@ -1,0 +1,16 @@
+{
+  "name": "@bayma/generate",
+  "private": true,
+  "version": "0.15.24",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "@effect/openapi-generator": "4.2.3",
+    "@effect/platform-bun": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

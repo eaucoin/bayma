@@ -18,6 +18,8 @@ ignorePatterns = [
   "/tooling/",
   "/skills/",
   "/toolbelt/",
+  # Written by a generator, which is held to them in its place.
+  "/packages-generated/",
   "/dist/",
   "/.work/",
 ]

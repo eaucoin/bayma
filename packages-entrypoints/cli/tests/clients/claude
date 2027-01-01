@@ -1,0 +1,12 @@
+#!/bin/sh
+# As much of Claude Code as registering a server takes: what it is told, a line a run, and what it
+# keeps of it, as it keeps it.
+echo "claude $*" >> "$HOME/clients.log"
+kept="${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
+[ "$2" = add ] || { echo '{}' > "$kept"; echo "no such server"; exit "${FAKE_STATUS:-0}"; }
+while [ "$1" != -- ]; do shift; done
+command="$2"; shift 2
+args=""
+for each; do args="$args${args:+,}\"$each\""; done
+echo "{\"mcpServers\":{\"bayma\":{\"type\":\"stdio\",\"command\":\"$command\",\"args\":[$args],\"env\":{}}}}" > "$kept"
+exit "${FAKE_STATUS:-0}"

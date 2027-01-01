@@ -1,0 +1,19 @@
+{
+  "name": "@bayma/docker",
+  "private": true,
+  "version": "0.15.24",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "@bayma/docker-generated": "workspace:*",
+    "@effect/platform-node": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

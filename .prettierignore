@@ -16,3 +16,7 @@ toolbelt/pyproject.toml
 
 # As bayma answered: written by bun run recording --write.
 packages-build/recording/recordings/
+
+# Written by bun run generate.
+packages-generated/*/description.json
+packages-generated/*/src/

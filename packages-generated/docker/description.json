@@ -1,0 +1,1000 @@
+{
+  "swagger": "2.0",
+  "definitions": {
+    "ContainerSummary": {
+      "type": "object",
+      "properties": {
+        "State": {
+          "description": "The state of this container (e.g. `Exited`)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "State"
+      ]
+    },
+    "ErrorResponse": {
+      "type": "object",
+      "properties": {
+        "message": {
+          "description": "The error message.",
+          "type": "string",
+          "x-nullable": false
+        }
+      },
+      "required": [
+        "message"
+      ]
+    },
+    "ContainerConfig": {
+      "type": "object",
+      "properties": {
+        "AttachStderr": {
+          "description": "Whether to attach to `stderr`.",
+          "type": "boolean",
+          "default": true
+        },
+        "AttachStdin": {
+          "description": "Whether to attach to `stdin`.",
+          "type": "boolean",
+          "default": false
+        },
+        "AttachStdout": {
+          "description": "Whether to attach to `stdout`.",
+          "type": "boolean",
+          "default": true
+        },
+        "Cmd": {
+          "description": "Command to run specified as a string or an array of strings.\n",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "Env": {
+          "description": "A list of environment variables to set inside the container in the\nform `[\"VAR=value\", ...]`. A variable without `=` is removed from the\nenvironment, rather than to have an empty value.\n",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "Image": {
+          "description": "The name (or reference) of the image to use when creating the container,\nor which was used when the container was created.\n",
+          "type": "string"
+        },
+        "OpenStdin": {
+          "description": "Open `stdin`",
+          "type": "boolean",
+          "default": false
+        },
+        "StdinOnce": {
+          "description": "Close `stdin` after one attached client disconnects",
+          "type": "boolean",
+          "default": false
+        },
+        "Tty": {
+          "description": "Attach standard streams to a TTY, including `stdin` if it is not closed.\n",
+          "type": "boolean",
+          "default": false
+        },
+        "User": {
+          "description": "The user that commands are run as inside the container.",
+          "type": "string"
+        },
+        "WorkingDir": {
+          "description": "The working directory for commands to run in.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "AttachStderr",
+        "AttachStdin",
+        "AttachStdout",
+        "Cmd",
+        "Env",
+        "Image",
+        "OpenStdin",
+        "StdinOnce",
+        "Tty",
+        "User",
+        "WorkingDir"
+      ]
+    },
+    "HostConfig": {
+      "description": "Container configuration that depends on the host we are running on",
+      "allOf": [
+        {
+          "$ref": "#/definitions/Resources"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "AutoRemove": {
+              "type": "boolean",
+              "description": "Automatically remove the container when the container's process\nexits. This has no effect if `RestartPolicy` is set.\n"
+            },
+            "Binds": {
+              "type": "array",
+              "description": "A list of volume bindings for this container. Each volume binding\nis a string in one of these forms:\n\n- `host-src:container-dest[:options]` to bind-mount a host path\n  into the container. Both `host-src`, and `container-dest` must\n  be an _absolute_ path.\n- `volume-name:container-dest[:options]` to bind-mount a volume\n  managed by a volume driver into the container. `container-dest`\n  must be an _absolute_ path.\n\n`options` is an optional, comma-delimited list of:\n\n- `nocopy` disables automatic copying of data from the container\n  path to the volume. The `nocopy` flag only applies to named volumes.\n- `[ro|rw]` mounts a volume read-only or read-write, respectively.\n  If omitted or set to `rw`, volumes are mounted read-write.\n- `[z|Z]` applies SELinux labels to allow or deny multiple containers\n  to read and write to the same volume.\n    - `z`: a _shared_ content label is applied to the content. This\n      label indicates that multiple containers can share the volume\n      content, for both reading and writing.\n    - `Z`: a _private unshared_ label is applied to the content.\n      This label indicates that only the current container can use\n      a private volume. Labeling systems such as SELinux require\n      proper labels to be placed on volume content that is mounted\n      into a container. Without a label, the security system can\n      prevent a container's processes from using the content. By\n      default, the labels set by the host operating system are not\n      modified.\n- `[[r]shared|[r]slave|[r]private]` specifies mount\n  [propagation behavior](https://www.kernel.org/doc/Documentation/filesystems/sharedsubtree.txt).\n  This only applies to bind-mounted volumes, not internal volumes\n  or named volumes. Mount propagation requires the source mount\n  point (the location where the source directory is mounted in the\n  host operating system) to have the correct propagation properties.\n  For shared volumes, the source mount point must be set to `shared`.\n  For slave volumes, the mount must be set to either `shared` or\n  `slave`.\n",
+              "items": {
+                "type": "string"
+              }
+            },
+            "CapAdd": {
+              "type": "array",
+              "description": "A list of kernel capabilities to add to the container. Conflicts\nwith option 'Capabilities'.\n",
+              "items": {
+                "type": "string"
+              }
+            },
+            "NetworkMode": {
+              "type": "string",
+              "description": "Network mode to use for this container. Supported standard values\nare: `bridge`, `host`, `none`, and `container:<name|id>`. Any\nother value is taken as a custom network's name to which this\ncontainer should connect to.\n"
+            },
+            "SecurityOpt": {
+              "type": "array",
+              "description": "A list of string values to customize labels for MLS systems, such\nas SELinux.\n",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "AutoRemove",
+            "Binds",
+            "CapAdd",
+            "NetworkMode",
+            "SecurityOpt"
+          ]
+        }
+      ]
+    },
+    "Resources": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    },
+    "ContainerCreateResponse": {
+      "type": "object",
+      "properties": {
+        "Id": {
+          "description": "The ID of the created container",
+          "type": "string",
+          "x-nullable": false
+        }
+      },
+      "required": [
+        "Id"
+      ]
+    },
+    "ContainerWaitResponse": {
+      "type": "object",
+      "properties": {
+        "Error": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/ContainerWaitExitError"
+            }
+          ],
+          "x-nullable": true
+        },
+        "StatusCode": {
+          "description": "Exit code of the container",
+          "type": "integer",
+          "format": "int64",
+          "x-nullable": false
+        }
+      },
+      "required": [
+        "StatusCode"
+      ]
+    },
+    "ContainerWaitExitError": {
+      "type": "object",
+      "properties": {
+        "Message": {
+          "description": "Details of an error",
+          "type": "string",
+          "x-nullable": true
+        }
+      },
+      "required": []
+    },
+    "ImageSummary": {
+      "type": "object",
+      "properties": {
+        "RepoDigests": {
+          "description": "List of content-addressable digests of locally available image manifests\nthat the image is referenced from. Multiple manifests can refer to the\nsame image.\n\nThese digests are usually only available if the image was either pulled\nfrom a registry, or if the image was pushed to a registry, which is when\nthe manifest is generated and its digest calculated.\n",
+          "type": "array",
+          "x-nullable": true,
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "RepoDigests"
+      ]
+    },
+    "ImageInspect": {
+      "type": "object",
+      "properties": {
+        "Id": {
+          "description": "ID is the content-addressable ID of an image.\n\nThis identifier is a content-addressable digest calculated from the\nimage's configuration (which includes the digests of layers used by\nthe image).\n\nNote that this digest differs from the `RepoDigests` below, which\nholds digests of image manifests that reference the image.\n",
+          "type": "string",
+          "x-nullable": false
+        }
+      },
+      "required": [
+        "Id"
+      ]
+    },
+    "ImageDeleteResponseItem": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    },
+    "SystemVersion": {
+      "type": "object",
+      "properties": {
+        "Version": {
+          "description": "The version of the daemon",
+          "type": "string"
+        }
+      },
+      "required": [
+        "Version"
+      ]
+    }
+  },
+  "paths": {
+    "/containers/json": {
+      "get": {
+        "summary": "List containers",
+        "description": "Returns a list of containers. For details on the format, see the\n[inspect endpoint](#operation/ContainerInspect).\n\nNote that it uses a different, smaller representation of a container\nthan inspecting a single container. For example, the list of linked\ncontainers is not propagated .\n",
+        "operationId": "ContainerList",
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "all",
+            "in": "query",
+            "description": "Return all containers. By default, only running containers are shown.\n",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Return this number of most recently created containers, including\nnon-running ones.\n",
+            "type": "integer"
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Return the size of container as fields `SizeRw` and `SizeRootFs`.\n",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "filters",
+            "in": "query",
+            "description": "Filters to process on the container list, encoded as JSON (a\n`map[string][]string`). For example, `{\"status\": [\"paused\"]}` will\nonly return paused containers.\n\nAvailable filters:\n\n- `ancestor`=(`<image-name>[:<tag>]`, `<image id>`, or `<image@digest>`)\n- `before`=(`<container id>` or `<container name>`)\n- `expose`=(`<port>[/<proto>]`|`<startport-endport>/[<proto>]`)\n- `exited=<int>` containers with exit code of `<int>`\n- `health`=(`starting`|`healthy`|`unhealthy`|`none`)\n- `id=<ID>` a container's ID\n- `isolation=`(`default`|`process`|`hyperv`) (Windows daemon only)\n- `is-task=`(`true`|`false`)\n- `label=key` or `label=\"key=value\"` of a container label\n- `name=<name>` a container's name\n- `network`=(`<network id>` or `<network name>`)\n- `publish`=(`<port>[/<proto>]`|`<startport-endport>/[<proto>]`)\n- `since`=(`<container id>` or `<container name>`)\n- `status=`(`created`|`restarting`|`running`|`removing`|`paused`|`exited`|`dead`)\n- `volume`=(`<volume name>` or `<mount point destination>`)\n",
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "no error",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ContainerSummary"
+              }
+            }
+          },
+          "400": {
+            "description": "bad parameter",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "500": {
+            "description": "server error",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "tags": [
+          "Container"
+        ]
+      }
+    },
+    "/containers/create": {
+      "post": {
+        "summary": "Create a container",
+        "operationId": "ContainerCreate",
+        "consumes": [
+          "application/json",
+          "application/octet-stream"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "description": "Assign the specified name to the container. Must match\n`/?[a-zA-Z0-9][a-zA-Z0-9_.-]+`.\n",
+            "type": "string",
+            "pattern": "^/?[a-zA-Z0-9][a-zA-Z0-9_.-]+$"
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "description": "Platform in the format `os[/arch[/variant]]` used for image lookup.\n\nWhen specified, the daemon checks if the requested image is present\nin the local image cache with the given OS and Architecture, and\notherwise returns a `404` status.\n\nIf the option is not set, the host's native OS and Architecture are\nused to look up the image in the image cache. However, if no platform\nis passed and the given image does exist in the local image cache,\nbut its OS or architecture does not match, the container is created\nwith the available image, and a warning is added to the `Warnings`\nfield in the response, for example;\n\n    WARNING: The requested image's platform (linux/arm64/v8) does not\n             match the detected host platform (linux/amd64) and no\n             specific platform was requested\n",
+            "type": "string",
+            "default": ""
+          },
+          {
+            "name": "body",
+            "in": "body",
+            "description": "Container to create",
+            "schema": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/ContainerConfig"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "HostConfig": {
+                      "$ref": "#/definitions/HostConfig"
+                    }
+                  },
+                  "required": [
+                    "HostConfig"
+                  ]
+                }
+              ]
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Container created successfully",
+            "schema": {
+              "$ref": "#/definitions/ContainerCreateResponse"
+            }
+          },
+          "400": {
+            "description": "bad parameter",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "404": {
+            "description": "no such image",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "409": {
+            "description": "conflict",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "500": {
+            "description": "server error",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "tags": [
+          "Container"
+        ]
+      }
+    },
+    "/containers/{id}/start": {
+      "post": {
+        "summary": "Start a container",
+        "operationId": "ContainerStart",
+        "responses": {
+          "204": {
+            "description": "no error"
+          },
+          "304": {
+            "description": "container already started"
+          },
+          "404": {
+            "description": "no such container",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "500": {
+            "description": "server error",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID or name of the container",
+            "type": "string"
+          },
+          {
+            "name": "detachKeys",
+            "in": "query",
+            "description": "Override the key sequence for detaching a container. Format is a\nsingle character `[a-Z]` or `ctrl-<value>` where `<value>` is one\nof: `a-z`, `@`, `^`, `[`, `,` or `_`.\n",
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Container"
+        ]
+      }
+    },
+    "/containers/{id}/kill": {
+      "post": {
+        "summary": "Kill a container",
+        "description": "Send a POSIX signal to a container, defaulting to killing to the\ncontainer.\n",
+        "operationId": "ContainerKill",
+        "responses": {
+          "204": {
+            "description": "no error"
+          },
+          "404": {
+            "description": "no such container",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "409": {
+            "description": "container is not running",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "500": {
+            "description": "server error",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID or name of the container",
+            "type": "string"
+          },
+          {
+            "name": "signal",
+            "in": "query",
+            "description": "Signal to send to the container as an integer or string (e.g. `SIGINT`).\n",
+            "type": "string",
+            "default": "SIGKILL"
+          }
+        ],
+        "tags": [
+          "Container"
+        ]
+      }
+    },
+    "/containers/{id}/wait": {
+      "post": {
+        "summary": "Wait for a container",
+        "description": "Block until a container stops, then returns the exit code.",
+        "operationId": "ContainerWait",
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "The container has exit.",
+            "schema": {
+              "$ref": "#/definitions/ContainerWaitResponse"
+            }
+          },
+          "400": {
+            "description": "bad parameter",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "404": {
+            "description": "no such container",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "500": {
+            "description": "server error",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID or name of the container",
+            "type": "string"
+          },
+          {
+            "name": "condition",
+            "in": "query",
+            "description": "Wait until a container state reaches the given condition.\n\nDefaults to `not-running` if omitted or empty.\n",
+            "type": "string",
+            "enum": [
+              "not-running",
+              "next-exit",
+              "removed"
+            ],
+            "default": "not-running"
+          }
+        ],
+        "tags": [
+          "Container"
+        ]
+      }
+    },
+    "/containers/{id}": {
+      "delete": {
+        "summary": "Remove a container",
+        "operationId": "ContainerDelete",
+        "responses": {
+          "204": {
+            "description": "no error"
+          },
+          "400": {
+            "description": "bad parameter",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "404": {
+            "description": "no such container",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "409": {
+            "description": "conflict",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "500": {
+            "description": "server error",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID or name of the container",
+            "type": "string"
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "description": "Remove anonymous volumes associated with the container.",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "description": "If the container is running, kill it before removing it.",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "link",
+            "in": "query",
+            "description": "Remove the specified link associated with the container.",
+            "type": "boolean",
+            "default": false
+          }
+        ],
+        "tags": [
+          "Container"
+        ]
+      }
+    },
+    "/images/json": {
+      "get": {
+        "summary": "List Images",
+        "description": "Returns a list of images on the server. Note that it uses a different, smaller representation of an image than inspecting a single image.",
+        "operationId": "ImageList",
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "Summary image data for the images matching the query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ImageSummary"
+              }
+            }
+          },
+          "500": {
+            "description": "server error",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "all",
+            "in": "query",
+            "description": "Show all images. Only images from a final layer (no children) are shown by default.",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "filters",
+            "in": "query",
+            "description": "A JSON encoded value of the filters (a `map[string][]string`) to\nprocess on the images list.\n\nAvailable filters:\n\n- `before`=(`<image-name>[:<tag>]`,  `<image id>` or `<image@digest>`)\n- `dangling=true`\n- `label=key` or `label=\"key=value\"` of an image label\n- `reference`=(`<image-name>[:<tag>]`)\n- `since`=(`<image-name>[:<tag>]`,  `<image id>` or `<image@digest>`)\n- `until=<timestamp>`\n",
+            "type": "string"
+          },
+          {
+            "name": "shared-size",
+            "in": "query",
+            "description": "Compute and show shared size as a `SharedSize` field on each image.",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "digests",
+            "in": "query",
+            "description": "Show digest information as a `RepoDigests` field on each image.",
+            "type": "boolean",
+            "default": false
+          }
+        ],
+        "tags": [
+          "Image"
+        ]
+      }
+    },
+    "/images/create": {
+      "post": {
+        "summary": "Create an image",
+        "description": "Pull or import an image.",
+        "operationId": "ImageCreate",
+        "consumes": [
+          "text/plain",
+          "application/octet-stream"
+        ],
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "no error"
+          },
+          "404": {
+            "description": "repository does not exist or no read access",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "500": {
+            "description": "server error",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "fromImage",
+            "in": "query",
+            "description": "Name of the image to pull. The name may include a tag or digest. This parameter may only be used when pulling an image. The pull is cancelled if the HTTP connection is closed.",
+            "type": "string"
+          },
+          {
+            "name": "fromSrc",
+            "in": "query",
+            "description": "Source to import. The value may be a URL from which the image can be retrieved or `-` to read the image from the request body. This parameter may only be used when importing an image.",
+            "type": "string"
+          },
+          {
+            "name": "repo",
+            "in": "query",
+            "description": "Repository name given to an image when it is imported. The repo may include a tag. This parameter may only be used when importing an image.",
+            "type": "string"
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "description": "Tag or digest. If empty when pulling an image, this causes all tags for the given image to be pulled.",
+            "type": "string"
+          },
+          {
+            "name": "message",
+            "in": "query",
+            "description": "Set commit message for imported image.",
+            "type": "string"
+          },
+          {
+            "name": "inputImage",
+            "in": "body",
+            "description": "Image content if the value `-` has been specified in fromSrc query parameter",
+            "schema": {
+              "type": "string"
+            },
+            "required": false
+          },
+          {
+            "name": "X-Registry-Auth",
+            "in": "header",
+            "description": "A base64url-encoded auth configuration.\n\nRefer to the [authentication section](#section/Authentication) for\ndetails.\n",
+            "type": "string"
+          },
+          {
+            "name": "changes",
+            "in": "query",
+            "description": "Apply `Dockerfile` instructions to the image that is created,\nfor example: `changes=ENV DEBUG=true`.\nNote that `ENV DEBUG=true` should be URI component encoded.\n\nSupported `Dockerfile` instructions:\n`CMD`|`ENTRYPOINT`|`ENV`|`EXPOSE`|`ONBUILD`|`USER`|`VOLUME`|`WORKDIR`\n",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "description": "Platform in the format os[/arch[/variant]].\n\nWhen used in combination with the `fromImage` option, the daemon checks\nif the given image is present in the local image cache with the given\nOS and Architecture, and otherwise attempts to pull the image. If the\noption is not set, the host's native OS and Architecture are used.\nIf the given image does not exist in the local image cache, the daemon\nattempts to pull the image with the host's native OS and Architecture.\nIf the given image does exists in the local image cache, but its OS or\narchitecture does not match, a warning is produced.\n\nWhen used with the `fromSrc` option to import an image from an archive,\nthis option sets the platform information for the imported image. If\nthe option is not set, the host's native OS and Architecture are used\nfor the imported image.\n",
+            "type": "string",
+            "default": ""
+          }
+        ],
+        "tags": [
+          "Image"
+        ]
+      }
+    },
+    "/images/{name}/json": {
+      "get": {
+        "summary": "Inspect an image",
+        "description": "Return low-level information about an image.",
+        "operationId": "ImageInspect",
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "No error",
+            "schema": {
+              "$ref": "#/definitions/ImageInspect"
+            }
+          },
+          "404": {
+            "description": "No such image",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Image name or id",
+            "type": "string",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Image"
+        ]
+      }
+    },
+    "/images/{name}": {
+      "delete": {
+        "summary": "Remove an image",
+        "description": "Remove an image, along with any untagged parent images that were\nreferenced by that image.\n\nImages can't be removed if they have descendant images, are being\nused by a running container or are being used by a build.\n",
+        "operationId": "ImageDelete",
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "The image was deleted successfully",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/ImageDeleteResponseItem"
+              }
+            }
+          },
+          "404": {
+            "description": "No such image",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "description": "Image name or ID",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "description": "Remove the image even if it is being used by stopped containers or has other tags",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "noprune",
+            "in": "query",
+            "description": "Do not delete untagged parent images",
+            "type": "boolean",
+            "default": false
+          }
+        ],
+        "tags": [
+          "Image"
+        ]
+      }
+    },
+    "/version": {
+      "get": {
+        "summary": "Get version",
+        "description": "Returns the version of Docker that is running and various information about the system that Docker is running on.",
+        "operationId": "SystemVersion",
+        "produces": [
+          "application/json"
+        ],
+        "responses": {
+          "200": {
+            "description": "no error",
+            "schema": {
+              "$ref": "#/definitions/SystemVersion"
+            }
+          },
+          "500": {
+            "description": "server error",
+            "schema": {
+              "$ref": "#/definitions/ErrorResponse"
+            }
+          }
+        },
+        "tags": [
+          "System"
+        ]
+      }
+    }
+  },
+  "schemes": [
+    "http",
+    "https"
+  ],
+  "produces": [
+    "application/json",
+    "text/plain"
+  ],
+  "consumes": [
+    "application/json",
+    "text/plain"
+  ],
+  "basePath": "/v1.44",
+  "info": {
+    "title": "Docker Engine API",
+    "version": "1.44",
+    "x-logo": {
+      "url": "https://docs.docker.com/assets/images/logo-docker-main.png"
+    },
+    "description": "The Engine API is an HTTP API served by Docker Engine. It is the API the\nDocker client uses to communicate with the Engine, so everything the Docker\nclient can do can be done with the API.\n\nMost of the client's commands map directly to API endpoints (e.g. `docker ps`\nis `GET /containers/json`). The notable exception is running containers,\nwhich consists of several API calls.\n\n# Errors\n\nThe API uses standard HTTP status codes to indicate the success or failure\nof the API call. The body of the response will be JSON in the following\nformat:\n\n```\n{\n  \"message\": \"page not found\"\n}\n```\n\n# Versioning\n\nThe API is usually changed in each release, so API calls are versioned to\nensure that clients don't break. To lock to a specific version of the API,\nyou prefix the URL with its version, for example, call `/v1.30/info` to use\nthe v1.30 version of the `/info` endpoint. If the API version specified in\nthe URL is not supported by the daemon, a HTTP `400 Bad Request` error message\nis returned.\n\nIf you omit the version-prefix, the current version of the API (v1.44) is used.\nFor example, calling `/info` is the same as calling `/v1.44/info`. Using the\nAPI without a version-prefix is deprecated and will be removed in a future release.\n\nEngine releases in the near future should support this version of the API,\nso your client will continue to work even if it is talking to a newer Engine.\n\nThe API uses an open schema model, which means server may add extra properties\nto responses. Likewise, the server will ignore any extra query parameters and\nrequest body properties. When you write clients, you need to ignore additional\nproperties in responses to ensure they do not break when talking to newer\ndaemons.\n\n\n# Authentication\n\nAuthentication for registries is handled client side. The client has to send\nauthentication details to various endpoints that need to communicate with\nregistries, such as `POST /images/(name)/push`. These are sent as\n`X-Registry-Auth` header as a [base64url encoded](https://tools.ietf.org/html/rfc4648#section-5)\n(JSON) string with the following structure:\n\n```\n{\n  \"username\": \"string\",\n  \"password\": \"string\",\n  \"email\": \"string\",\n  \"serveraddress\": \"string\"\n}\n```\n\nThe `serveraddress` is a domain/IP without a protocol. Throughout this\nstructure, double quotes are required.\n\nIf you have already got an identity token from the [`/auth` endpoint](#operation/SystemAuth),\nyou can just pass this instead of credentials:\n\n```\n{\n  \"identitytoken\": \"9cbaf023786cd7...\"\n}\n```\n"
+  },
+  "tags": [
+    {
+      "name": "Container",
+      "x-displayName": "Containers",
+      "description": "Create and manage containers.\n"
+    },
+    {
+      "name": "Image",
+      "x-displayName": "Images"
+    },
+    {
+      "name": "Network",
+      "x-displayName": "Networks",
+      "description": "Networks are user-defined networks that containers can be attached to.\nSee the [networking documentation](https://docs.docker.com/network/)\nfor more information.\n"
+    },
+    {
+      "name": "Volume",
+      "x-displayName": "Volumes",
+      "description": "Create and manage persistent storage that can be attached to containers.\n"
+    },
+    {
+      "name": "Exec",
+      "x-displayName": "Exec",
+      "description": "Run new commands inside running containers. Refer to the\n[command-line reference](https://docs.docker.com/engine/reference/commandline/exec/)\nfor more information.\n\nTo exec a command in a container, you first need to create an exec instance,\nthen start it. These two API endpoints are wrapped up in a single command-line\ncommand, `docker exec`.\n"
+    },
+    {
+      "name": "Swarm",
+      "x-displayName": "Swarm",
+      "description": "Engines can be clustered together in a swarm. Refer to the\n[swarm mode documentation](https://docs.docker.com/engine/swarm/)\nfor more information.\n"
+    },
+    {
+      "name": "Node",
+      "x-displayName": "Nodes",
+      "description": "Nodes are instances of the Engine participating in a swarm. Swarm mode\nmust be enabled for these endpoints to work.\n"
+    },
+    {
+      "name": "Service",
+      "x-displayName": "Services",
+      "description": "Services are the definitions of tasks to run on a swarm. Swarm mode must\nbe enabled for these endpoints to work.\n"
+    },
+    {
+      "name": "Task",
+      "x-displayName": "Tasks",
+      "description": "A task is a container running on a swarm. It is the atomic scheduling unit\nof swarm. Swarm mode must be enabled for these endpoints to work.\n"
+    },
+    {
+      "name": "Secret",
+      "x-displayName": "Secrets",
+      "description": "Secrets are sensitive data that can be used by services. Swarm mode must\nbe enabled for these endpoints to work.\n"
+    },
+    {
+      "name": "Config",
+      "x-displayName": "Configs",
+      "description": "Configs are application configurations that can be used by services. Swarm\nmode must be enabled for these endpoints to work.\n"
+    },
+    {
+      "name": "Plugin",
+      "x-displayName": "Plugins"
+    },
+    {
+      "name": "System",
+      "x-displayName": "System"
+    }
+  ]
+}

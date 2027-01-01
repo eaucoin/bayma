@@ -11,12 +11,14 @@
     ],
     "catalog": {
       "@effect/platform-bun": "4.2.3",
+      "@effect/platform-node": "4.2.3",
       "effect": "4.2.3"
     }
   },
   "scripts": {
     "static": "bun --env-file=otel.env tooling/src/cli.ts static",
     "static:quick": "bun --env-file=otel.env tooling/src/cli.ts static --quick",
+    "generate": "bun --env-file=otel.env packages-build/generate/src/main.ts",
     "recording": "bun --env-file=otel.env tooling/src/cli.ts recording",
     "build": "bun --env-file=otel.env tooling/src/cli.ts build",
     "pin": "bun --env-file=otel.env tooling/src/cli.ts pin",
