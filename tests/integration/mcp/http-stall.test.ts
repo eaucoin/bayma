@@ -12,7 +12,7 @@ import { withTempDir } from "../../support/temp.ts";
 
 // A restored server runs on before its pages are all in, and stops running
 // mid-turn of its event loop while it waits for one, however long the store
-// takes. The clock runs on meanwhile, and once the server runs again Node
+// takes. The clock runs on meanwhile, and once the server runs again Bun
 // runs the timers that came due before it reads what came: here, a server
 // that SIGUSR2 tells to run no more, for as long, in a turn of its loop.
 
@@ -20,9 +20,13 @@ const TEST_TIMEOUT_MS = 60_000;
 // How long these servers keep a connection alive for a next request.
 const KEEP_ALIVE_MS = 2_000;
 // Longer than a connection is kept alive for a next request, KEEP_ALIVE_MS
-// and Node's one second to spare.
+// and a second to spare.
 const STALL_MS = 7_500;
 const SHORT_IDLE_TIMEOUT_MS = 2_000;
+const STALLING_SERVER = join(
+  import.meta.dirname,
+  "../../support/stalling-server.ts",
+);
 
 /** Runs `fn` with a server that stalls for `STALL_MS` at each SIGUSR2. */
 async function withStallingServer<T>(
@@ -30,22 +34,16 @@ async function withStallingServer<T>(
   fn: (server: McpHttpServer, stall: () => void) => Promise<T>,
 ): Promise<T> {
   return await withTempDir(async (dir) => {
-    const preload = join(dir, "stall.mjs");
+    const binary = join(dir, "bayma");
     writeFileSync(
-      preload,
-      `process.on("SIGUSR2", () =>
-        setImmediate(() =>
-          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${STALL_MS}),
-        ),
-      );\n`,
+      binary,
+      `#!/bin/sh\nexec "${process.execPath}" "${STALLING_SERVER}" ${STALL_MS} "$@"\n`,
+      { mode: 0o755 },
     );
     const server = await launchMcpHttpServer({
       ...options,
       keepAliveMs: KEEP_ALIVE_MS,
-      env: {
-        ...process.env,
-        NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import=${preload}`,
-      },
+      binary,
     });
     try {
       return await fn(server, () => {

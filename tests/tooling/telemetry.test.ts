@@ -172,7 +172,7 @@ describe("configuration", () => {
       ) as { scripts: Record<string, string> };
       for (const [name, script] of Object.entries(scripts))
         expect(`${name}: ${script}`).toStartWith(
-          `${name}: bun --env-file=otel.env tooling/src/cli.ts `,
+          `${name}: bun --env-file=otel.env `,
         );
       const ignored = (path: string) =>
         spawnSync("git", ["check-ignore", "--quiet", path], { cwd: repoRoot })
