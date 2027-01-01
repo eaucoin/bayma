@@ -1,7 +1,7 @@
 {
   "name": "@bayma/lint-rules",
   "private": true,
-  "version": "0.15.24",
+  "version": "0.15.25",
   "type": "module",
   "exports": "./src/index.ts",
   "devDependencies": {
