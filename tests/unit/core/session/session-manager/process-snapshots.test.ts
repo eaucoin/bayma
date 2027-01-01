@@ -25,7 +25,6 @@ let reports: string[] = [];
 let restoreStderr: () => void;
 
 beforeEach(() => {
-  reports = [];
   const stderr = spyOn(process.stderr, "write").mockImplementation((chunk) => {
     reports.push(String(chunk));
     return true;
@@ -34,6 +33,13 @@ beforeEach(() => {
 });
 
 afterEach(() => restoreStderr());
+
+/** A test's body, run with nothing reported yet, as often as it is run. */
+const reporting = (body: () => Promise<void> | void) =>
+  promised(() => {
+    reports = [];
+    return body();
+  });
 
 interface Stores {
   catalogStore: SessionCatalogStore;
@@ -117,7 +123,7 @@ const scratchDir = (dir: string, sessionId: string) =>
 
 live(
   "shutdown snapshots an idle checkpointed session, which is suspended with its snapshot",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const transport = new SnapshottingTransport();
@@ -152,7 +158,7 @@ live(
 
 live(
   "shutdown stops rather than snapshots a busy session or an ephemeral one",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const transport = new SnapshottingTransport(false);
@@ -182,7 +188,7 @@ live(
 
 live(
   "a session whose runtime fails to dump comes back from its checkpoint",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const transport = new SnapshottingTransport();
@@ -206,7 +212,7 @@ live(
 
 live(
   "where no snapshot can be taken, shutdown dumps no session, and says why once",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const transport = new SnapshottingTransport();
@@ -235,7 +241,7 @@ live(
 
 live(
   "a session comes back from its process snapshot, not its checkpoint",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const sessionId = await snapshottedSession(dir);
@@ -295,7 +301,7 @@ for (const { failure, fail, reason, generations } of [
 ]) {
   live(
     `a session whose snapshot ${failure} comes back from its checkpoint`,
-    promised(async () => {
+    reporting(async () => {
       await withTempDir(async (dir) => {
         const { catalogStore } = stores(dir);
         const sessionId = await snapshottedSession(dir);
@@ -329,7 +335,7 @@ for (const { failure, fail, reason, generations } of [
 
 live(
   "an unrestorable snapshot is dropped as the catalog loads",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const sessionId = await snapshottedSession(dir);
@@ -365,7 +371,7 @@ live(
 
 live(
   "a snapshot only the bayma that took it can restore is kept for it until its session runs, which is told why it lost its live state, or a week",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const used = await snapshottedSession(dir);
@@ -425,7 +431,7 @@ live(
 
 live(
   "a session that comes back from neither its snapshot nor its checkpoint is quarantined with both reasons",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore, checkpointStore } = stores(dir);
       const sessionId = await snapshottedSession(dir);
@@ -464,7 +470,7 @@ live(
 
 live(
   "loading moves the PID counter past every stored snapshot's highest PID it is near",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const original = managerFor(stores(dir), new SnapshottingTransport());
@@ -490,7 +496,7 @@ live(
 
 live(
   "loading moves the PID counter past no snapshot whose PIDs lie millions ahead of it, only past those it is near, and says so, so the start does not wait the climb",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const original = managerFor(stores(dir), new SnapshottingTransport());
@@ -530,7 +536,7 @@ live(
 
 live(
   "loading with the PID counter near pid_max moves it round its wrap past the snapshots at low PIDs it is about to hand out",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const sessionId = await snapshottedSession(dir);
@@ -553,7 +559,7 @@ live(
 
 live(
   "a session whose snapshot lost a PID its tree needs to a process started since comes back from its checkpoint, saying so",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const sessionId = await snapshottedSession(dir);
       const transport = new SnapshottingTransport();
@@ -579,7 +585,7 @@ live(
 slow(
   "loading ends only once the PID counter has moved past the stored snapshots' PIDs",
   "its stores are on a disk",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       await snapshottedSession(dir);
       const snapshotter = new PidReservingSnapshotter();
@@ -605,7 +611,7 @@ slow(
 
 live(
   "loading removes the scratch and snapshot directories no session owns",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const original = managerFor(
@@ -636,7 +642,7 @@ live(
 
 live(
   "closing a session removes its scratch and snapshot directories",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const sessionId = await snapshottedSession(dir);
       const manager = managerFor(stores(dir), new SnapshottingTransport());
@@ -655,7 +661,7 @@ live(
 
 live(
   "sessions are checkpointed unless a create policy says otherwise",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { catalogStore } = stores(dir);
       const manager = managerFor(stores(dir), new SnapshottingTransport());

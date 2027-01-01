@@ -34,7 +34,6 @@ let reports: string[] = [];
 let restoreStderr: () => void;
 
 beforeEach(() => {
-  reports = [];
   const stderr = spyOn(process.stderr, "write").mockImplementation((chunk) => {
     reports.push(String(chunk));
     return true;
@@ -43,6 +42,13 @@ beforeEach(() => {
 });
 
 afterEach(() => restoreStderr());
+
+/** A test's body, run with nothing reported yet, as often as it is run. */
+const reporting = (body: () => Promise<void> | void) =>
+  promised(() => {
+    reports = [];
+    return body();
+  });
 
 function managerIn(dir: string): SessionManager {
   return new SessionManager(
@@ -70,7 +76,7 @@ async function created(manager: SessionManager, dir: string): Promise<string> {
 
 live(
   "a fresh start removes a read-only Go module cache a host left in a session's scratch",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const before = managerIn(dir);
       await before.loadCatalog();
@@ -88,7 +94,7 @@ live(
 
 live(
   "a fresh start whose session's scratch holds a tree another user owns, which it can neither change nor remove, says its path and starts",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const before = managerIn(dir);
       await before.loadCatalog();
@@ -116,7 +122,7 @@ live(
 
 live(
   "closing a session removes a read-only Go module cache in its scratch",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const manager = managerIn(dir);
       await manager.loadCatalog();
@@ -134,7 +140,7 @@ live(
 
 live(
   "closing a session whose scratch holds a tree another user owns closes it all the same, saying what it left",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const manager = managerIn(dir);
       await manager.loadCatalog();
@@ -157,7 +163,7 @@ live(
 
 live(
   "a fresh start that cannot empty a session's scratch directory, which a host made read-only, says what it left there, and starts",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const before = managerIn(dir);
       await before.loadCatalog();
@@ -187,7 +193,7 @@ live(
 
 live(
   "closing a session whose scratch directory cannot be removed closes it all the same, saying what it left",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const manager = managerIn(dir);
       await manager.loadCatalog();
