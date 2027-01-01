@@ -1,12 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BUNDLE, packageManifest } from "./build.ts";
+import { PROGRAM, packageManifest } from "./build.ts";
 import { PAYLOAD_MANIFEST, type PayloadManifest } from "./payload.ts";
 import { readJson } from "./shared/files.ts";
 import { runOrThrow } from "./shared/process.ts";
 import { recordArtifact, telemetryEnabled } from "./telemetry/index.ts";
 
-// bayma's image: the server bundle and the payload, built from the
+// bayma's image: the server's program and the payload, built from the
 // repository's Dockerfile with the repository as its context. Publishing it
 // is the release workflow's; this builds and tags it.
 
@@ -63,7 +63,7 @@ export function payloadLayers(dockerfile: string): string[] {
 }
 
 /**
- * Build the image from dist's bundle and payload, which must be this
+ * Build the image from dist's program and payload, which must be this
  * version's; returns its tags.
  */
 export async function buildImage(
@@ -71,18 +71,18 @@ export async function buildImage(
   distDir: string,
 ): Promise<string[]> {
   const { version } = packageManifest(repoRoot);
-  const bundle = join(distDir, BUNDLE);
+  const program = join(distDir, PROGRAM);
   const payload = join(distDir, "payload", PAYLOAD_MANIFEST);
-  if (!existsSync(bundle))
-    throw new Error(`${bundle} is missing; run \`bun run build\` first`);
+  if (!existsSync(program))
+    throw new Error(`${program} is missing; run \`bun run build\` first`);
   if (!existsSync(payload))
     throw new Error(`${payload} is missing; run \`bun run payload\` first`);
   // An image is tagged with one version, and everything in it must be that
   // version's.
-  const bundled = (await runOrThrow(["node", bundle, "version"])).stdout.trim();
-  if (bundled !== version)
+  const built = (await runOrThrow([program, "version"])).stdout.trim();
+  if (built !== version)
     throw new Error(
-      `${BUNDLE} is ${bundled}, not ${version}; run \`bun run build\``,
+      `${PROGRAM} is ${built}, not ${version}; run \`bun run build\``,
     );
   const { version: assembled, runtimes } = readJson<PayloadManifest>(payload);
   if (assembled !== version)

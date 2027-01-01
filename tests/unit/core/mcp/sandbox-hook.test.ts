@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, jest, spyOn } from "bun:test";
+import { afterEach, jest, spyOn } from "bun:test";
 import { expect, live, promised, slow } from "@bayma/testing";
 import { existsSync, mkdirSync } from "node:fs";
 import net from "node:net";
@@ -17,7 +17,6 @@ import {
   serveSandboxHook,
   type SandboxHookHandlers,
 } from "@bayma/engine";
-import { nodeExecutable } from "../../../support/runtimes.ts";
 import { SOCKET_TEMP_ROOT, withTempDir } from "../../../support/temp.ts";
 
 /** The hook's module, as Node runs it from source. */
@@ -34,16 +33,9 @@ const SANDBOX_HOOK_MODULE = join(
   "sandbox-hook.ts",
 );
 
-// The server runs under Node with its garbage collection exposed, as the
-// image's entrypoint runs it, unless a test says otherwise.
-beforeEach(() => {
-  globalThis.gc = (() => undefined) as NodeJS.GCFunction;
-});
-
 afterEach(() => {
   markSandboxResumed();
   jest.useRealTimers();
-  globalThis.gc = undefined;
 });
 
 /** A temporary state directory short enough for the hook's socket, wherever TMPDIR is. */
@@ -72,6 +64,7 @@ function recording(): { calls: string[]; handlers: SandboxHookHandlers } {
         return CAUGHT;
       },
       collect: async () => 0,
+      collectOwn: () => undefined,
       restore: async (savedAtMs, stopReason) => {
         calls.push(
           `restore from ${typeof savedAtMs}${stopReason === undefined ? "" : `, stopped as ${stopReason}`}, ${saved()}`,
@@ -242,10 +235,7 @@ slow(
         );
         return 2;
       };
-      globalThis.gc = ((options: NodeJS.GCOptions) =>
-        void calls.push(
-          `collected ${JSON.stringify(options)}`,
-        )) as NodeJS.GCFunction;
+      handlers.collectOwn = () => void calls.push("collected its own");
       const stop = await serveSandboxHook(dir, handlers);
       try {
         await runSandboxHook(dir, "save", { leavesRunning: true });
@@ -257,7 +247,7 @@ slow(
           "save, saved",
           "save, saved",
           "runtimes collected, saved",
-          'collected {"type":"major","execution":"sync","flavor":"last-resort"}',
+          "collected its own",
         ]);
         expect(await ask(dir, "save at once\n")).toBe(
           "a save is told nothing past its mode but leave-running, syncs, or both, in that order\n",
@@ -365,42 +355,11 @@ live(
 );
 
 live(
-  "a save that ends the sandbox of a server Node runs without its garbage collection exposed collects none, said once",
-  promised(async () => {
-    await withHookDir(async (dir) => {
-      globalThis.gc = undefined;
-      const reports: string[] = [];
-      const stderr = spyOn(process.stderr, "write").mockImplementation(
-        (chunk) => {
-          reports.push(String(chunk));
-          return true;
-        },
-      );
-      const stop = await serveSandboxHook(dir, recording().handlers);
-      try {
-        for (const _ of [1, 2]) {
-          expect(JSON.parse((await runSandboxHook(dir, "save"))!)).toEqual(
-            CAUGHT,
-          );
-          await runSandboxHook(dir, "resume");
-        }
-      } finally {
-        stderr.mockRestore();
-        await stop();
-      }
-      expect(reports).toEqual([
-        "bayma: a save that ends the sandbox collects none of the server's garbage: Node runs the server without --expose-gc\n",
-      ]);
-    });
-  }),
-);
-
-live(
   "the hook's command tells a save it leaves the sandbox running where given --leave-running, which a restore or resume run with the save's arguments takes nothing of",
   promised(async () => {
     await withHookDir(async (dir) => {
       const { calls, handlers } = recording();
-      globalThis.gc = (() => void calls.push("collected")) as NodeJS.GCFunction;
+      handlers.collectOwn = () => void calls.push("collected");
       const stop = await serveSandboxHook(dir, handlers);
       const printed = spyOn(console, "log").mockImplementation(() => undefined);
       const mode = process.env.GVISOR_SAVE_RESTORE_AUTO_EXEC_MODE;
@@ -656,14 +615,12 @@ slow(
   "it waits on the machine's clock",
   promised(async () => {
     await withHookDir(async (dir) => {
-      // The server, under Node, as bayma runs: told to, it runs no more for
-      // longer than a request may take to come, in a turn of its event loop
-      // after which Node runs its timers before it reads what came meanwhile.
+      // The server: told to, it runs no more for longer than a request may
+      // take to come, in a turn of its event loop after which its timers
+      // would run before it reads what came meanwhile.
       const server = Bun.spawn(
         [
-          nodeExecutable(),
-          "--disable-warning=ExperimentalWarning",
-          "--input-type=module",
+          process.execPath,
           "-e",
           `const { serveSandboxHook } = await import(${JSON.stringify(SANDBOX_HOOK_MODULE)});
         await serveSandboxHook(${JSON.stringify(dir)}, { save: async () => ({ generation: 0, running: [] }), collect: async () => 0, restore: async () => {} });

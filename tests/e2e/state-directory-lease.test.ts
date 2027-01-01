@@ -3,21 +3,16 @@ import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { McpStdioClient } from "../support/mcp-stdio-client.ts";
-import { bundlePath, nodeExecutable } from "../support/runtimes.ts";
+import { launchSpec } from "../support/runtimes.ts";
 
-// The state-directory lease under Node's SQLite binding: the unit test covers
-// the binding the test runner has, this covers the one users run.
+// The state-directory lease between two servers as they ship.
 
 slow(
-  "two bundled servers cannot share one state directory",
+  "two servers cannot share one state directory",
   "bayma is run as it is built",
   promised(async () => {
     const root = mkdtempSync(join(tmpdir(), "bayma-lease-e2e-"));
-    const spec = {
-      command: nodeExecutable(),
-      args: [bundlePath()],
-      binaryLabel: "bayma",
-    };
+    const spec = launchSpec();
     const stateDir = join(root, "state");
     const first = await McpStdioClient.launch(spec, { stateDir });
     try {

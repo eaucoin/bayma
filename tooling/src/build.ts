@@ -1,36 +1,25 @@
-import {
-  chmodSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-} from "node:fs";
-import { basename, join } from "node:path";
-import { writeBundleOneByte } from "./one-byte-source.ts";
+import { existsSync, mkdirSync, rmSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
 import { readJson } from "./shared/files.ts";
 import { runOrThrow } from "./shared/process.ts";
-import { assertBundleShipsOwnTelemetry } from "./telemetry/boundary.ts";
+import { assertShipsOwnTelemetry } from "./telemetry/boundary.ts";
 import { recordArtifact } from "./telemetry/index.ts";
 
 // The server is packages/server; its manifest is the one source of the
 // product version, which the image is tagged with.
 export const PACKAGE_DIR = "packages/server";
 const ENTRYPOINT = join(PACKAGE_DIR, "src", "main.ts");
-/**
- * The server, bundled for Node into a directory of its own, the image's
- * /opt/bayma: its entry, bayma.js, and its chunks beside it, which every
- * command imports but the sandbox hook, which runs on the path of a sandbox's
- * every save and restore, the entry and the few KB it shares alone loaded.
- */
-export const BUNDLE_DIR = "bayma";
-export const BUNDLE = join(BUNDLE_DIR, "bayma.js");
+/** The server, a program by itself, in a directory of its own, the image's /opt/bayma. */
+export const PROGRAM_DIR = "bayma";
+export const PROGRAM = join(PROGRAM_DIR, "bayma");
 
-// Node prints an ExperimentalWarning for node:sqlite on every start; the
-// state-directory lease is the one thing bayma uses it for, and the warning
-// would otherwise land in every MCP client's log.
-const SHEBANG = "#!/usr/bin/env -S node --disable-warning=ExperimentalWarning";
+/**
+ * The Bun a program carries: the one that asks no more of a processor than
+ * x86-64 does, as bayma runs wherever its image does.
+ */
+const TARGET = "bun-linux-x64-baseline";
+const RUNTIME = "@oven/bun-linux-x64-baseline/bin/bun";
 
 export interface PackageManifest {
   name: string;
@@ -58,72 +47,59 @@ export function packageManifest(repoRoot: string): PackageManifest {
 
 export interface BuildResult {
   version: string;
-  bundle: string;
+  program: string;
 }
 
 /**
- * The server bundled for Node by bun build into `bundleDir`, as it writes it:
- * its entry, bayma.js, and its chunks.
+ * Compiles `entrypoint` ahead of time to a program that runs by itself, at
+ * `program`, and returns the modules it holds. What it is compiled with is
+ * pinned by the lock file, the Bun it carries among it.
  */
-export async function bundleServer(
+export async function compile(
   repoRoot: string,
-  bundleDir: string,
-): Promise<void> {
-  // A build's chunks are named by their content: those of one before go.
-  rmSync(bundleDir, { recursive: true, force: true });
-  mkdirSync(bundleDir, { recursive: true });
+  entrypoint: string,
+  program: string,
+): Promise<string[]> {
+  const metafile = `${program}.meta.json`;
   await runOrThrow(
     [
       "bun",
-      "build",
-      join(repoRoot, ENTRYPOINT),
+      "compile",
+      "--no-script",
+      join(repoRoot, entrypoint),
       "--target",
-      "node",
-      "--format",
-      "esm",
-      "--splitting",
-      "--external",
-      "bun:sqlite",
-      "--banner",
-      SHEBANG,
-      "--entry-naming",
-      basename(BUNDLE),
-      "--outdir",
-      bundleDir,
+      TARGET,
+      "--compile-executable-path",
+      createRequire(import.meta.url).resolve(RUNTIME),
+      "--outfile",
+      program,
+      `--metafile=${metafile}`,
     ],
     { cwd: repoRoot },
   );
+  const { inputs } = readJson<{ inputs: Record<string, unknown> }>(metafile);
+  rmSync(metafile);
+  return Object.keys(inputs);
 }
 
-/**
- * Bundle the server for Node, its source one byte a character in V8's heap;
- * the bundle must report the version.
- */
+/** Compile the server; the program must report the version. */
 export async function build(
   repoRoot: string,
   outDir: string,
 ): Promise<BuildResult> {
   const { version } = packageManifest(repoRoot);
-  const bundleDir = join(outDir, BUNDLE_DIR);
-  const bundle = join(outDir, BUNDLE);
-  await bundleServer(repoRoot, bundleDir);
-  writeBundleOneByte(bundleDir);
-  if (!existsSync(bundle) || !readFileSync(bundle, "utf8").startsWith(SHEBANG))
-    throw new Error(`bun build produced no bundle at ${bundle}`);
-  const files = readdirSync(bundleDir).map((file) => join(bundleDir, file));
-  for (const file of files) assertBundleShipsOwnTelemetry(file);
-  chmodSync(bundle, 0o755);
-  recordArtifact(
-    BUNDLE_DIR,
-    files.reduce((bytes, file) => bytes + statSync(file).size, 0),
-  );
-  const reported = (
-    await runOrThrow(["node", bundle, "version"])
-  ).stdout.trim();
+  const program = join(outDir, PROGRAM);
+  rmSync(join(outDir, PROGRAM_DIR), { recursive: true, force: true });
+  mkdirSync(join(outDir, PROGRAM_DIR), { recursive: true });
+  assertShipsOwnTelemetry(await compile(repoRoot, ENTRYPOINT, program));
+  if (!existsSync(program))
+    throw new Error(`bun compile produced no program at ${program}`);
+  recordArtifact(PROGRAM_DIR, statSync(program).size);
+  const reported = (await runOrThrow([program, "version"])).stdout.trim();
   if (reported !== version) {
     throw new Error(
-      `${BUNDLE} reports version ${reported}, expected ${version}`,
+      `${PROGRAM} reports version ${reported}, expected ${version}`,
     );
   }
-  return { version, bundle };
+  return { version, program };
 }

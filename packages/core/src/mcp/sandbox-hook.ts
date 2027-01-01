@@ -1,7 +1,6 @@
 import { Buffer } from "node:buffer";
 import { rmSync } from "node:fs";
 import net from "node:net";
-import { getHeapStatistics } from "node:v8";
 import { failureMessage } from "@bayma/core/failure";
 import { removeTree } from "../remove-tree.ts";
 import {
@@ -50,6 +49,8 @@ export interface SandboxHookHandlers {
    * and say how many did.
    */
   collect: () => Promise<number>;
+  /** Then collect the server's own garbage, all of it: Bun's collection, unless told otherwise. */
+  collectOwn?: () => void;
   /**
    * Once a save that ends the sandbox has exported its telemetry, as the
    * server is about to answer it: end the connections the server keeps open
@@ -222,44 +223,26 @@ export async function serveSandboxHook(
       );
     }
   };
-  // Whether the server has said that it collects none of its garbage, as it
-  // says once.
-  let collectsNoneSaid = false;
+  const collectOwn = handlers.collectOwn ?? (() => Bun.gc(true));
   // Has the sessions' runtimes collect their garbage, then collects the
-  // server's whole, as V8 does before it would run out of memory, in the
-  // span bayma.sandbox.collect, which says how many runtimes did, and what
-  // the server's heap committed before and after: as a save that ends the
-  // sandbox is about to take their memory, which then holds none of the
-  // pages the collections empty, ~15 MiB of a small session's image for the
-  // server's, a quarter of a Bun session's. Never as a save leaves the
-  // sandbox running: a collection rewrites the pages it moves, which the
-  // next such save writes again, three or four times what it would. Node
-  // exposes the collection to a server it runs with --expose-gc, as the
-  // image's entrypoint does; without it, the server collects nothing of its
-  // own, said once.
+  // server's whole, in the span bayma.sandbox.collect, which says how many
+  // runtimes did, and what the server's heap held before and after: as a save
+  // that ends the sandbox is about to take their memory, which then holds none
+  // of the pages the collections empty. Never as a save leaves the sandbox
+  // running: a collection rewrites pages, which the next such save writes
+  // again, so the image tells Bun to make none as the server idles either
+  // (BUN_IDLE_GC_SECONDS, in the Dockerfile).
   const collectGarbage = () =>
     inSpan("bayma.sandbox.collect", {}, async (span) => {
       span.setAttribute(
         "bayma.sandbox.collect.runtimes",
         await handlers.collect(),
       );
-      if (globalThis.gc === undefined) {
-        if (!collectsNoneSaid)
-          report(
-            "bayma: a save that ends the sandbox collects none of the server's garbage: Node runs the server without --expose-gc",
-          );
-        collectsNoneSaid = true;
-        return;
-      }
-      const before = getHeapStatistics().total_heap_size;
-      globalThis.gc({
-        type: "major",
-        execution: "sync",
-        flavor: "last-resort",
-      });
+      const before = process.memoryUsage().heapTotal;
+      collectOwn();
       span.setAttributes({
         "bayma.server.heap.before": before,
-        "bayma.server.heap.after": getHeapStatistics().total_heap_size,
+        "bayma.server.heap.after": process.memoryUsage().heapTotal,
       });
     });
   // What each mode answers, past its "ok": a save, what it caught.

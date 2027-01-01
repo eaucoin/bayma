@@ -15,7 +15,6 @@ import {
   fakeMcpClientRuns,
   writeFakeMcpClients,
 } from "../support/fake-mcp-clients.ts";
-import { nodeExecutable } from "../support/runtimes.ts";
 
 // The bayma package as its users run it: packed by npm from what `bun run
 // build` left in packages/cli/dist, installed as npx installs it, and run in
@@ -154,7 +153,7 @@ slow(
       // the launcher's stdin, and so the server's, which ends it.
       const client = await McpStdioClient.launch(
         {
-          command: nodeExecutable(),
+          command: "node",
           args: [cli],
           binaryLabel: "bayma launcher",
         },
@@ -186,7 +185,7 @@ slow(
       await expectNoContainers(home);
 
       // A launcher whose stdin ends exits as its server does, with its status.
-      const launcher = Bun.spawn([nodeExecutable(), cli, "mcp-stdio"], {
+      const launcher = Bun.spawn(["node", cli, "mcp-stdio"], {
         cwd: home,
         env,
         stdin: "pipe",

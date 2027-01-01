@@ -3,7 +3,6 @@ import { spawnSync } from "node:child_process";
 import net from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
-import { nodeExecutable } from "../../support/runtimes.ts";
 
 const TEST_TIMEOUT_MS = 30_000;
 // Longer than Node keeps a connection alive for a next request unless told,
@@ -197,18 +196,17 @@ slow(
   { millis: TEST_TIMEOUT_MS },
 );
 
-// The server leaves its headers timeout as Node has it, under its keep-alive
-// timeout, as Node counts a request's headers timeout from the request's first
-// byte, never the time its connection was idle before it: a Node that did
+// The server leaves its headers timeout as Bun has it, under its keep-alive
+// timeout, as Bun counts a request's headers timeout from the request's first
+// byte, never the time its connection was idle before it: a Bun that did
 // would answer a connection kept alive past it 408.
 slow(
-  "Node counts none of a connection's idle time before a request against the request's headers timeout",
+  "Bun counts none of a connection's idle time before a request against the request's headers timeout",
   "a server is started",
   promised(() => {
     const served = spawnSync(
-      nodeExecutable(),
+      process.execPath,
       [
-        "--input-type=module",
         "--eval",
         `
         import http from "node:http";

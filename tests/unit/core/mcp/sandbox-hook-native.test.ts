@@ -15,7 +15,7 @@ import { sandboxHookSocket } from "@bayma/engine";
 import { launchSpec } from "../../../support/runtimes.ts";
 import { SOCKET_TEMP_ROOT, withTempDir } from "../../../support/temp.ts";
 
-// The image's sandbox hook without Node (packages/core/native/sandbox-hook.c),
+// The image's sandbox hook by itself (packages/core/native/sandbox-hook.c),
 // built as the image builds it, run beside `bayma sandbox-hook`, each a
 // process of its own given the same arguments, variables and working
 // directory: what each tells the server, prints, says on stderr and exits
@@ -116,7 +116,7 @@ async function run(
   return { status, stdout, stderr };
 }
 
-const nodeHook = (): string[] => {
+const serverHook = (): string[] => {
   const launch = launchSpec();
   return [launch.command, ...launch.args, "sandbox-hook"];
 };
@@ -146,11 +146,11 @@ async function agree(
     const given = args.map((arg) => (arg === "STATE" ? stateDir : arg));
     const server = answer === null ? null : await fakeServer(dir, answer);
     try {
-      const node = await run(nodeHook(), given, env, cwd);
-      const heardByNode = server?.heard.splice(0) ?? [];
+      const own = await run(serverHook(), given, env, cwd);
+      const heardByServer = server?.heard.splice(0) ?? [];
       const native = await run([built], given, env, cwd);
-      expect(server?.heard ?? []).toEqual(heardByNode);
-      expect(native).toEqual(node);
+      expect(server?.heard ?? []).toEqual(heardByServer);
+      expect(native).toEqual(own);
       return { ...native, heard: server?.heard ?? [] };
     } finally {
       await server?.close();
@@ -160,7 +160,7 @@ async function agree(
 }
 
 slow(
-  "each mode, named first or in gVisor's variable, is told to the server as the Node hook tells it",
+  "each mode, named first or in gVisor's variable, is told to the server as `bayma sandbox-hook` tells it",
   "a process is started",
   promised(async () => {
     for (const mode of ["save", "restore", "resume", "stop"]) {
@@ -225,7 +225,7 @@ slow(
 );
 
 slow(
-  "what the server answers is printed, and what it could not do failed with, as the Node hook does",
+  "what the server answers is printed, and what it could not do failed with, as `bayma sandbox-hook` does",
   "a process is started",
   promised(async () => {
     const caught = JSON.stringify({
@@ -251,7 +251,7 @@ slow(
 );
 
 slow(
-  "arguments and variables the Node hook refuses, the native one refuses with the same words, telling the server nothing",
+  "arguments and variables `bayma sandbox-hook` refuses, the native one refuses with the same words, telling the server nothing",
   "a process is started",
   promised(async () => {
     for (const [args, env] of [
@@ -281,7 +281,7 @@ slow(
 );
 
 slow(
-  "a state directory named relative, empty, through a link, or as its server's root, is the one the Node hook resolves",
+  "a state directory named relative, empty, through a link, or as its server's root, is the one `bayma sandbox-hook` resolves",
   "a process is started",
   promised(async () => {
     const save = ["save", "--state-dir", "STATE"];
@@ -337,6 +337,15 @@ slow(
         mkdirSync(join(dir, "plain"));
         writeFileSync(join(dir, "plain", "sandbox-hook.sock"), "");
         return { stateDir: join(dir, "plain") };
+      },
+      // A link to nowhere, and one to itself.
+      (dir) => {
+        symlinkSync("nowhere", join(dir, "dangling"));
+        return { stateDir: join(dir, "dangling") };
+      },
+      (dir) => {
+        symlinkSync("loop", join(dir, "loop"));
+        return { stateDir: join(dir, "loop", "deeper") };
       },
       // A directory the hook may not look into.
       (dir) => {

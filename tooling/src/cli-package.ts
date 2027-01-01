@@ -1,10 +1,6 @@
 import { chmodSync, existsSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
-import {
-  type BuildResult,
-  type PackageManifest,
-  packageManifest,
-} from "./build.ts";
+import { type PackageManifest, packageManifest } from "./build.ts";
 import { readJson } from "./shared/files.ts";
 import { runOrThrow } from "./shared/process.ts";
 import { recordArtifact } from "./telemetry/index.ts";
@@ -31,6 +27,11 @@ export function cliManifest(repoRoot: string): PackageManifest {
   return manifest;
 }
 
+export interface CliBuildResult {
+  version: string;
+  bundle: string;
+}
+
 /** The modules a bundle imports; a self-contained one imports Node's alone. */
 export function bundleImports(source: string): string[] {
   return [
@@ -44,7 +45,7 @@ export function bundleImports(source: string): string[] {
  * Bundle the bayma command for Node; the bundle must import nothing but
  * Node's own modules, and report the version.
  */
-export async function buildCli(repoRoot: string): Promise<BuildResult> {
+export async function buildCli(repoRoot: string): Promise<CliBuildResult> {
   const { version } = cliManifest(repoRoot);
   const bundle = join(repoRoot, CLI_BUNDLE);
   await runOrThrow(

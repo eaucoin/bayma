@@ -194,11 +194,10 @@ Commands:
       runs resume, and a save neither follows within ten minutes is given
       up on. A gVisor sandbox's file locks hold within it alone, so such a
       host runs one server per state directory. bayma's image carries the
-      hook without Node as bayma-sandbox-hook, which takes the same
-      arguments and variables, says the same, and fails with the same
-      words, for such a host to run in its place: it starts in
-      milliseconds, where Node takes hundreds of them in a sandbox just
-      restored. A host may instead ask the server with no process at all,
+      hook by itself as bayma-sandbox-hook, which takes the same arguments
+      and variables, says the same, and fails with the same words, for such
+      a host to run in its place: a few KB, it starts sooner in a sandbox
+      just restored. A host may instead ask the server with no process at all,
       over the hook's socket, sandbox-hook.sock in the state directory
       (runsc checkpoint --save-restore-exec-socket); one whose save syncs
       the sandbox's filesystems itself once the server has answered it
@@ -334,7 +333,7 @@ async function serveInstallingToolbelt(
   const toolbelt = startToolbeltInstall(
     {
       file: process.execPath,
-      args: [...process.execArgv, process.argv[1]!, "install-toolbelt"],
+      args: ["install-toolbelt"],
     },
     { ...process.env },
     reportInstall,

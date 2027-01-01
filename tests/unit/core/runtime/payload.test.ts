@@ -101,7 +101,7 @@ live(
 );
 
 live(
-  "the resolved environment leaves bayma's telemetry settings out",
+  "the resolved environment leaves out bayma's telemetry settings, and what tunes its server alone",
   promised(async () => {
     await withTempDir(async (dir) => {
       const env = resolvePayloadEnvironment(realpathSync(writePayload(dir)), {
@@ -110,10 +110,11 @@ live(
         OTEL_EXPORTER_OTLP_HEADERS: "authorization=Bearer%20secret",
         TRACEPARENT: "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
         TRACESTATE: "vendor=value",
+        BUN_IDLE_GC_SECONDS: "0",
       });
       expect(
         Object.keys(env).filter((name) =>
-          /^(OTEL_|TRACEPARENT$|TRACESTATE$)/.test(name),
+          /^(OTEL_|TRACEPARENT$|TRACESTATE$|BUN_)/.test(name),
         ),
       ).toEqual([]);
     });

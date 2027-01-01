@@ -389,7 +389,7 @@ slow(
             "    except OSError:",
             "        return []",
             'running = map(argv, filter(str.isdigit, os.listdir("/proc")))',
-            'print(json.dumps([found for found in running if found[:1] == ["node"] and "mcp-stdio" in found]))',
+            'print(json.dumps([found for found in running if found[:1] == ["/opt/bayma/bayma"] and "mcp-stdio" in found]))',
           ].join("\n"),
         );
         expect(servers.status).toBe("ok");
@@ -397,17 +397,7 @@ slow(
           servers.stdout_text!,
         ) as string[][];
         expect(others).toEqual([]);
-        const program = argv!.slice(
-          0,
-          argv!.indexOf("/opt/bayma/bayma.js") + 1,
-        );
-        expect(program).toEqual([
-          "node",
-          "--no-memory-reducer",
-          "--expose-gc",
-          "--disable-warning=ExperimentalWarning",
-          "/opt/bayma/bayma.js",
-        ]);
+        const program = argv!.slice(0, 1);
 
         // The hook as a host runs it in the server's container: the server's
         // program, told the state directory, and of a save that leaves the

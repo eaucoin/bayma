@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { BUNDLE } from "../../tooling/src/build.ts";
+import { PROGRAM } from "../../tooling/src/build.ts";
 
 export { RUNTIME_IDS, type RuntimeId } from "@bayma/engine";
 
@@ -18,34 +18,15 @@ export interface LaunchSpec {
 }
 
 const repoRoot = resolve(import.meta.dir, "..", "..");
-const ENTRYPOINT = resolve(repoRoot, "packages", "server", "src", "main.ts");
 
-/** bayma runs under Node; tests never run the server under the test runner. */
-export function nodeExecutable(): string {
-  const node = process.env.BAYMA_TEST_NODE ?? Bun.which("node");
-  if (!node) throw new Error("node is required on PATH to run bayma");
-  return node;
-}
-
-/**
- * `BAYMA_BUNDLE` names a built dist/bayma/bayma.js; otherwise Node runs the source
- * entrypoint, stripping types itself. Node runs it with the V8 flags the
- * image's entrypoint gives it.
- */
+/** The server as it ships: `BAYMA_PROGRAM`, else the build's, which `bun run test` makes. */
 export function launchSpec(): LaunchSpec {
-  const bundle = process.env.BAYMA_BUNDLE;
-  const script = bundle ? resolve(bundle) : ENTRYPOINT;
-  return {
-    command: nodeExecutable(),
-    args: [
-      "--no-memory-reducer",
-      "--expose-gc",
-      "--disable-warning=ExperimentalWarning",
-      ...(bundle ? [] : ["--experimental-strip-types"]),
-      script,
-    ],
-    binaryLabel: script,
-  };
+  const program = resolve(
+    process.env.BAYMA_PROGRAM ?? resolve(repoRoot, "dist", PROGRAM),
+  );
+  if (!existsSync(program))
+    throw new Error(`${program} is missing; run bun run build`);
+  return { command: program, args: [], binaryLabel: program };
 }
 
 /**
@@ -83,14 +64,4 @@ export async function runSandboxHookCommand(
     new Response(child.stderr).text(),
   ]);
   return { status, stderr };
-}
-
-/** The bundle e2e tests exercise: `BAYMA_BUNDLE`, else the build's (dist/bayma/bayma.js). */
-export function bundlePath(): string {
-  const path = resolve(
-    process.env.BAYMA_BUNDLE ?? resolve(repoRoot, "dist", BUNDLE),
-  );
-  if (!existsSync(path))
-    throw new Error(`bundle ${path} is missing; run bun run build`);
-  return path;
 }

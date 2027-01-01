@@ -1,4 +1,4 @@
-// bayma's sandbox hook, without a Node process of its own.
+// bayma's sandbox hook, a program of its own.
 //
 //   bayma-sandbox-hook [save|restore|resume|stop] --state-dir PATH
 //                      [--leave-running]
@@ -7,11 +7,11 @@
 // taking the same arguments and variables and saying the same to the server
 // over the same socket, for a host to run in the sandbox in its place: a host
 // that saves the sandbox whole runs the hook on the path of every save and
-// restore, where a Node process's start, reading its binary and modules into
-// a restored sandbox, takes a few hundred milliseconds, and this one's a few.
+// restore, where this one, a few KB to read into a restored sandbox, starts
+// soonest.
 // What the server answers it prints, a save's what it caught, as JSON; what
-// it could not do it says, in the Node hook's words, system errors as Node
-// names them, and exits with 1.
+// it could not do it says, in the same words, system errors as node:fs and
+// node:net name them, and exits with 1.
 #define _GNU_SOURCE
 #include <ctype.h>
 #include <errno.h>
@@ -35,7 +35,7 @@
 
 static const char *const MODES[] = {"save", "restore", "resume", "stop"};
 
-// Says what the hook could not do, and exits as the Node hook does.
+// Says what the hook could not do, and exits as `bayma sandbox-hook` does.
 static void fail(const char *format, ...)
     __attribute__((format(printf, 1, 2), noreturn));
 static void fail(const char *format, ...) {
@@ -54,13 +54,13 @@ static int is_mode(const char *value) {
   return 0;
 }
 
-// The name Node gives `error`, as ENOENT.
+// The name of `error`, as ENOENT.
 static const char *code_of(int error) {
   const char *name = strerrorname_np(error);
   return name ? name : "UNKNOWN";
 }
 
-// What Node says of `error` in a file system call's message, as libuv says it.
+// What `error` is said as in a file system call's message, in libuv's words.
 static const char *description_of(int error) {
   switch (error) {
     case ENOENT:
@@ -89,15 +89,7 @@ static const char *description_of(int error) {
   }
 }
 
-// Fails as Node's fs.realpathSync does where `syscall` on `path` fails.
-static void fs_failed(int error, const char *syscall, const char *path)
-    __attribute__((noreturn));
-static void fs_failed(int error, const char *syscall, const char *path) {
-  fail("%s: %s, %s '%s'", code_of(error), description_of(error), syscall,
-       path);
-}
-
-// Says that no server answers on the socket at `path`, as Node's net says
+// Says that no server answers on the socket at `path`, as node:net says
 // `syscall` failed with `error`: a connect naming the path, a read or a
 // write naming none.
 static void unanswered(const char *path, const char *syscall, int error)
@@ -109,7 +101,7 @@ static void unanswered(const char *path, const char *syscall, int error) {
   fail("no bayma server answers on %s: %s %s", path, syscall, code_of(error));
 }
 
-// `path`, absolute and normalized, as Node's path.resolve makes it from the
+// `path`, absolute and normalized, as node:path's resolve makes it from the
 // working directory: without `.` or `..`, repeated or trailing slashes.
 static char *resolve(const char *path) {
   char cwd[PATH_MAX];
@@ -136,46 +128,15 @@ static char *resolve(const char *path) {
   return out;
 }
 
-// `path` with every symbolic link in it resolved, as Node's fs.realpathSync
-// resolves it: each prefix of the path looked at in turn (lstat), and a link
-// followed (stat, which fails on a link to nowhere or a loop of links) and
-// read (readlink), and resolved against its directory, the rest of the path
-// after it; what fails says the prefix it failed on.
-static char *realpath_as_node(const char *path) {
-  char *p = resolve(path);
-  size_t pos = 1;
-  while (pos < strlen(p)) {
-    size_t end = pos;
-    while (p[end] != '\0' && p[end] != '/') end++;
-    char *base = strndup(p, end);
-    struct stat st;
-    if (lstat(base, &st) < 0) fs_failed(errno, "lstat", base);
-    if (S_ISLNK(st.st_mode)) {
-      if (stat(base, &st) < 0) fs_failed(errno, "stat", base);
-      char target[PATH_MAX];
-      ssize_t n = readlink(base, target, sizeof target - 1);
-      if (n < 0) fs_failed(errno, "readlink", base);
-      target[n] = '\0';
-      // The link's target, against the link's directory, then what follows.
-      size_t dir_length = strrchr(base, '/') - base;
-      size_t length = dir_length + n + strlen(p + end) + 3;
-      char *next = malloc(length);
-      if (!next) fail("%s", strerror(ENOMEM));
-      if (target[0] == '/')
-        snprintf(next, length, "%s%s", target, p + end);
-      else
-        snprintf(next, length, "%.*s/%s%s", (int)dir_length, base, target,
-                 p + end);
-      free(p);
-      p = resolve(next);
-      free(next);
-      pos = 1;
-    } else {
-      pos = p[end] == '/' ? end + 1 : end;
-    }
-    free(base);
-  }
-  return p;
+// `path` with every symbolic link in it resolved, failing as realpathSync does
+// of `path`, whichever part of it fails.
+static char *real_path(const char *path) {
+  char *resolved = resolve(path);
+  char *real = realpath(resolved, NULL);
+  if (!real)
+    fail("%s: %s, lstat '%s'", code_of(errno), description_of(errno), resolved);
+  free(resolved);
+  return real;
 }
 
 // Writes the whole of `data` to the socket `fd` at `path`.
@@ -248,17 +209,15 @@ int main(int argc, char **argv) {
            : snprintf(request, sizeof request, "%s\n", mode);
 
   // The server's state directory is where its lease resolved it to.
-  char *resolved = realpath_as_node(state_dir);
+  char *resolved = real_path(state_dir);
   char path[PATH_MAX + 32];
   snprintf(path, sizeof path, "%s%ssandbox-hook.sock", resolved,
            strcmp(resolved, "/") == 0 ? "" : "/");
   free(resolved);
   struct sockaddr_un address = {.sun_family = AF_UNIX};
-  // A path too long for a Unix socket, as Node's net names it then.
+  // No server listens on a path too long for a Unix socket.
   if (strlen(path) >= sizeof address.sun_path)
-    fail("no bayma server answers on %s: connect EINVAL %s - Local "
-         "(undefined:undefined)",
-         path, path);
+    unanswered(path, "connect", ENOENT);
   strcpy(address.sun_path, path);
 
   // A server that closes the connection early is said as one that answered
@@ -295,7 +254,7 @@ int main(int argc, char **argv) {
     fputs(answer + 3, stdout);
     return fflush(stdout) == 0 ? 0 : 1;
   }
-  // What it said, its trailing whitespace trimmed, as the Node hook says it.
+  // What it said, its trailing whitespace trimmed, as `bayma sandbox-hook` says it.
   while (length > 0 && isspace((unsigned char)answer[length - 1]))
     answer[--length] = '\0';
   fail("the bayma server of %s could not %s: %s", state_dir, mode,

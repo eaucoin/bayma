@@ -9,9 +9,9 @@ import {
   expect,
   leavingNothing,
   listeningIn,
-  live,
   promised,
   quick,
+  slow,
   test,
 } from "../src/index.ts";
 
@@ -115,8 +115,9 @@ const leftBy = <E, R>(start: Effect.Effect<void, E, R | Scope.Scope>) =>
     return ended.replaceAll(/\d{2,}/gu, "<number>");
   });
 
-live(
+slow(
   "a process that outlives its test is one left running",
+  "the machine is looked at twice",
   Effect.gen(function* () {
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const sleeping = spawner.spawn(ChildProcess.make("sleep", ["60"]));
@@ -129,8 +130,9 @@ live(
   }),
 );
 
-live(
+slow(
   "and so is a server",
+  "the machine is looked at twice",
   Effect.gen(function* () {
     const serving = HttpServer.serveEffect(
       Effect.succeed(HttpServerResponse.empty()),

@@ -129,14 +129,14 @@ const CLIENT_PING_MS = 30_000;
 // A client's connection is kept open idle this long for its next request, as
 // a host's proxy keeps its connections to the server open across the gaps
 // between an agent's turns: a new connection into a sandbox costs a request
-// more than one kept, and Node's five seconds would close it between most
-// turns. Node counts its headers timeout only from a request's first byte,
-// never the idle time before it, so that stays as Node has it. A save that
+// more than one kept, and node:http's five seconds would close it between most
+// turns. node:http counts its headers timeout only from a request's first byte,
+// never the idle time before it, so that stays as it has it. A save that
 // ends the sandbox ends the idle connections whatever this is (the sandbox
 // hook's `ending`), and keepAliveRunning closes one past this only once what
 // came on it is read.
 const KEEP_ALIVE_MS = 600_000;
-// Node times a connection kept alive for a second more than its keep-alive
+// node:http times a connection kept alive for a second more than its keep-alive
 // timeout, on a timer that holds no longer than MAX_TIMER_DELAY_MS.
 const MAX_KEEP_ALIVE_MS = MAX_TIMER_DELAY_MS - 1_000;
 const HTTP_ACTOR_ID_PREFIX = "actor_mcp_http_";
@@ -781,7 +781,7 @@ export async function serveMcpHttp(
       // A stopping server keeps no connection for a next request: close
       // ends those idle now, and those each client's stream leaves idle as
       // its session closes are ended once the sessions have closed. One
-      // whose response ends later still is closed as Node's keep-alive
+      // whose response ends later still is closed as node:http's keep-alive
       // allowance runs out, a second on, not KEEP_ALIVE_MS on.
       server.keepAliveTimeout = 1;
       const serverClosed = new Promise<void>((resolveClose, rejectClose) => {

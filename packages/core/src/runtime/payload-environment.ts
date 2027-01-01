@@ -117,6 +117,9 @@ function isTelemetrySetting(name: string): boolean {
   );
 }
 
+/** What tunes the process the server is alone (Dockerfile), no runtime of a session's. */
+const SERVER_TUNING = new Set(["BUN_IDLE_GC_SECONDS"]);
+
 function isHostRuntimeRedirect(name: string): boolean {
   return (
     HOST_RUNTIME_REDIRECTS.has(name) ||
@@ -344,7 +347,8 @@ function environmentOf(
       (entry): entry is [string, string] =>
         entry[1] !== undefined &&
         !isHostRuntimeRedirect(entry[0]) &&
-        !isTelemetrySetting(entry[0]),
+        !isTelemetrySetting(entry[0]) &&
+        !SERVER_TUNING.has(entry[0]),
     ),
   );
   const prepends = new Map<string, string[]>();

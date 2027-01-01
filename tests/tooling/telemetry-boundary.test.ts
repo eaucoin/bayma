@@ -1,9 +1,8 @@
 import { expect, live, promised } from "@bayma/testing";
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { assertBundleShipsOwnTelemetry } from "../../tooling/src/telemetry/boundary.ts";
-import { withTempDir } from "../support/temp.ts";
+import { assertShipsOwnTelemetry } from "../../tooling/src/telemetry/boundary.ts";
 
 // bayma ships its own telemetry and nothing of its development's, and loads
 // the SDK only where telemetry is configured.
@@ -85,23 +84,16 @@ live(
 );
 
 live(
-  "a bundle with development tooling, the Node SDK, or gRPC in it is refused",
+  "a program with development tooling, the Node SDK, or gRPC in it is refused",
   promised(() => {
-    withTempDir((dir) => {
-      const bundle = join(dir, "bundle.js");
-      writeFileSync(
-        bundle,
-        "// node_modules/@opentelemetry/exporter-trace-otlp-proto/build/src/index.js\nexport {};\n",
-      );
-      expect(() => assertBundleShipsOwnTelemetry(bundle)).not.toThrow();
-      for (const [module, what] of [
-        ["tooling/src/telemetry/index.ts", "development tooling"],
-        ["node_modules/@opentelemetry/sdk-node/build/src/sdk.js", "Node SDK"],
-        ["node_modules/@grpc/grpc-js/build/src/index.js", "gRPC"],
-      ]) {
-        writeFileSync(bundle, `// ${module}\n`);
-        expect(() => assertBundleShipsOwnTelemetry(bundle)).toThrow(what);
-      }
-    });
+    const shipped =
+      "node_modules/@opentelemetry/exporter-trace-otlp-proto/build/src/index.js";
+    expect(() => assertShipsOwnTelemetry([shipped])).not.toThrow();
+    for (const [module, what] of [
+      ["tooling/src/telemetry/index.ts", "development tooling"],
+      ["node_modules/@opentelemetry/sdk-node/build/src/sdk.js", "Node SDK"],
+      ["node_modules/@grpc/grpc-js/build/src/index.js", "gRPC"],
+    ] as const)
+      expect(() => assertShipsOwnTelemetry([shipped, module])).toThrow(what);
   }),
 );

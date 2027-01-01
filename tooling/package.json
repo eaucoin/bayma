@@ -9,5 +9,8 @@
     "@opentelemetry/api-logs": "0.222.0",
     "fast-xml-parser": "5.11.1",
     "typescript": "5.9.3"
+  },
+  "devDependencies": {
+    "@oven/bun-linux-x64-baseline": "1.5.0"
   }
 }

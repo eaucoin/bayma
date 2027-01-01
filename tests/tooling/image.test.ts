@@ -3,8 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { TOOLBELT_DIR } from "@bayma/engine";
 import {
-  BUNDLE,
-  BUNDLE_DIR,
+  PROGRAM,
+  PROGRAM_DIR,
   packageManifest,
 } from "../../tooling/src/build.ts";
 import {
@@ -72,24 +72,21 @@ live(
 );
 
 live(
-  "the image runs the server without V8's memory reducer, its garbage collection exposed to it",
+  "the image runs the server as the program it is, collecting nothing as it idles",
   promised(() => {
     const dockerfile = readFileSync(join(repoRoot, "Dockerfile"), "utf8");
     const entrypoint = JSON.parse(
       /^ENTRYPOINT (.+)$/m.exec(dockerfile)![1]!,
     ) as string[];
     expect(entrypoint.slice(entrypoint.lastIndexOf("--") + 1)).toEqual([
-      "node",
-      "--no-memory-reducer",
-      "--expose-gc",
-      "--disable-warning=ExperimentalWarning",
-      "/opt/bayma/bayma.js",
+      "/opt/bayma/bayma",
     ]);
+    expect(dockerfile).toContain("\nENV BUN_IDLE_GC_SECONDS=0\n");
   }),
 );
 
 live(
-  "the image builds the sandbox hook without Node, from the source its context admits",
+  "the image builds the sandbox hook by itself, from the source its context admits",
   promised(() => {
     const dockerfile = readFileSync(join(repoRoot, "Dockerfile"), "utf8");
     expect(dockerfile).toContain(
@@ -107,11 +104,10 @@ slow(
   promised(async () => {
     const { version } = packageManifest(repoRoot);
     await withTempDir(async (dist) => {
-      mkdirSync(join(dist, BUNDLE_DIR));
-      writeFileSync(
-        join(dist, BUNDLE),
-        `console.log(${JSON.stringify(version)});\n`,
-      );
+      mkdirSync(join(dist, PROGRAM_DIR));
+      writeFileSync(join(dist, PROGRAM), `#!/bin/sh\necho ${version}\n`, {
+        mode: 0o755,
+      });
       const payload = join(dist, "payload");
       mkdirSync(join(payload, "bun"), { recursive: true });
       mkdirSync(join(payload, "zig"));
@@ -124,7 +120,7 @@ slow(
 );
 
 live(
-  "an image is not built without the bundle it carries",
+  "an image is not built without the program it carries",
   promised(async () => {
     await withTempDir(async (dist) => {
       await expect(buildImage(repoRoot, dist)).rejects.toThrow(

@@ -65,7 +65,8 @@ export class McpStdioClient {
   readonly client: Client;
   private readonly tempRoot: string;
   private readonly serverStderr: string[];
-  private readonly serverPid: number | null;
+  /** The process of the server it started. */
+  readonly serverPid: number | null;
 
   private constructor(
     client: Client,

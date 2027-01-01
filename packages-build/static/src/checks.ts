@@ -1,5 +1,5 @@
 /**
- * The checks `bun run static` runs, and the run of them: all at once, each to its end, whatever
+ * The checks `bun run static` runs, and the run of them: side by side, each to its end, whatever
  * the others come to, so that one run says everything there is to fix.
  */
 import {
@@ -28,6 +28,8 @@ export interface Checked {
 export interface Check<R> {
   readonly name: string;
   readonly problems: Effect.Effect<ReadonlyArray<string>, never, R>;
+  /** Whether it is made once the others are, as what it times would be slow beside them. */
+  readonly after?: true;
 }
 
 /** A check could not be made at all. */
@@ -169,12 +171,6 @@ export const checksOf = (
   { quick }: { readonly quick: boolean },
 ): ReadonlyArray<Check<Machine>> => [
   program("types", root, ["check", "--no-script", "-p", "tsconfig.json"]),
-  program("types of Bun's", root, [
-    "check",
-    "--no-script",
-    "-p",
-    "tsconfig.bun.json",
-  ]),
   program("types of packages-*", root, [
     "check",
     "--no-script",
@@ -183,12 +179,15 @@ export const checksOf = (
   ]),
   program("lint", root, ["lint", "--no-script", "."]),
   program("format", root, ["fmt", "--no-script", "--check"]),
-  program(
-    "tests of packages-*",
-    root,
-    ["test", "--config=bunfig.packages.toml", ...HELD],
-    quick ? {} : { RUN_SLOW_TESTS: "true" },
-  ),
+  {
+    ...program(
+      "tests of packages-*",
+      root,
+      ["test", "--config=bunfig.packages.toml", ...HELD],
+      quick ? {} : { RUN_SLOW_TESTS: "true" },
+    ),
+    after: true,
+  },
   reading("layout", Effect.map(packagesIn(root), layoutProblems)),
   reading(
     "folders moved out of",
@@ -219,8 +218,7 @@ export const checksOf = (
   ),
 ];
 
-/** Runs `checks` side by side, each to its end: what each came to, in their order. */
-export const runChecks = <R>(
+const sideBySide = <R>(
   checks: ReadonlyArray<Check<R>>,
 ): Effect.Effect<ReadonlyArray<Checked>, never, R> =>
   Effect.forEach(
@@ -235,6 +233,24 @@ export const runChecks = <R>(
       };
     }),
     { concurrency: "unbounded" },
+  );
+
+/**
+ * Runs `checks` side by side, those to be made after the others then, each to its end: what each
+ * came to, the later last.
+ */
+export const runChecks = <R>(
+  checks: ReadonlyArray<Check<R>>,
+): Effect.Effect<ReadonlyArray<Checked>, never, R> =>
+  Effect.map(
+    Effect.forEach(
+      [
+        checks.filter(({ after }) => after === undefined),
+        checks.filter(({ after }) => after === true),
+      ],
+      sideBySide,
+    ),
+    (checked) => checked.flat(),
   );
 
 /** What `checked` reads as: a line for each check, then all that is wrong. */

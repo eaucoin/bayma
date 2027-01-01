@@ -118,20 +118,20 @@ async function logged(name: string, text: string): Promise<void> {
 /**
  * The argv runsc runs bayma's hook with in the sandbox, told of a save that
  * leaves the sandbox running where it does, as runsc is: gVisor splits it at
- * spaces and runs its first word as a path. The image's hook without Node,
- * unless `node`: `bayma sandbox-hook`, from what the image runs, as hosts
+ * spaces and runs its first word as a path. The image's hook by itself,
+ * unless `program`: `bayma sandbox-hook`, from what the image runs, as hosts
  * outside the image run it, and snapshots taken with it hold it.
  */
 async function hookArgv(
   stateDir: string,
-  { leavesRunning = false, node = false } = {},
+  { leavesRunning = false, program = false } = {},
 ): Promise<string> {
   const told = [
     "--state-dir",
     stateDir,
     ...(leavesRunning ? ["--leave-running"] : []),
   ];
-  if (!node) return ["/usr/local/bin/bayma-sandbox-hook", ...told].join(" ");
+  if (!program) return ["/usr/local/bin/bayma-sandbox-hook", ...told].join(" ");
   const entrypoint = JSON.parse(
     await run([
       "docker",
@@ -683,7 +683,7 @@ async function savedLiveThenKilled({
       "--image-path",
       image,
       "--leave-running",
-      `--save-restore-exec-argv=${await hookArgv(stateDir, { leavesRunning: true, node: true })}`,
+      `--save-restore-exec-argv=${await hookArgv(stateDir, { leavesRunning: true, program: true })}`,
       id,
     ]);
     console.log(`saved live in ${Date.now() - savingAtMs} ms`);

@@ -182,7 +182,7 @@ const NOT_EXECUTABLE = 126;
  * CRIU, at `file`, ending as the shell that has the kernel kill it first
  * (./memory-kills.ts) says it ended, `output`: where the kernel refused to
  * execute it, as it does for a process whose bounding set lacks any of the
- * capabilities CRIU's binary holds, as Node's spawn of it says that, EPERM;
+ * capabilities CRIU's binary holds, as spawn of it says that, EPERM;
  * undefined where it ended otherwise.
  */
 function criuRefused(
@@ -640,7 +640,7 @@ export class ProcessTransport implements RuntimeTransport {
     };
     // `close` follows process exit and the closing of all stdio streams. Exit
     // diagnostics must not decode an incomplete final UTF-8 scalar merely
-    // because the OS reported process termination before Node drained pipes.
+    // because the OS reported process termination before its pipes were drained.
     child.on("close", ended);
     // A process the runtime started holds its stdio for as long as it lives,
     // `close` waiting on it, and writes to the runtime's stdin go on into the

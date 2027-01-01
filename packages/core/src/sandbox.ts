@@ -104,7 +104,7 @@ export interface RunningTimeout {
  * And only once the server has read what came by then, which may have been
  * what would have cleared it. A timer's time is the clock's, which runs on
  * while the server does not, as a restored server waits for its pages, and
- * Node runs the timers that came due meanwhile before it reads what came: so
+ * Bun runs the timers that came due meanwhile before it reads what came: so
  * the callback waits for the poll that follows, which reads it, and is not
  * called where that cleared the timeout. Checking what the socket holds would
  * not do: what came is still the kernel's then, not the stream's. A
@@ -149,7 +149,7 @@ export function runningTimeout(
 /**
  * Has `server` close a connection it keeps alive for a next request that
  * did not come in its keep-alive timeout only once it has read what came by
- * then, as `runningTimeout` calls its callback: Node itself closes it as the
+ * then, as `runningTimeout` calls its callback: node:http itself closes it as the
  * timeout fires, before it reads a request that came while it did not run.
  * What came is the connection's bytes read on, a request or part of one.
  * This only delays a close the keep-alive timeout makes, and so keeps no

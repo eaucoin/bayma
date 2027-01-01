@@ -8,9 +8,9 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
-    "types": ["node"],
+    "types": ["bun-types"],
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["packages"]
+  "include": ["packages", "tests", "tooling"]
 }

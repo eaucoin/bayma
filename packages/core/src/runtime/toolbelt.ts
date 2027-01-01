@@ -181,7 +181,7 @@ async function lockInstalls(
   while (true) {
     signal?.throwIfAborted();
     try {
-      return await lockSqliteExclusively(path);
+      return lockSqliteExclusively(path);
     } catch (error) {
       if (!(error instanceof SqliteLockContention)) throw error;
     }

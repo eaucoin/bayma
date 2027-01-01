@@ -18,7 +18,7 @@ const workDir = join(repoRoot, ".work");
 function usage(): never {
   console.error(`usage: bun tooling/src/cli.ts <command>
 
-  build                  bundle the server for Node into dist, and the bayma
+  build                  compile the server into dist, and bundle the bayma
                          command into packages/cli/dist
   pin DIGEST             pin the bayma command to the image of DIGEST, as a
                          release does once it has pushed the image
@@ -31,7 +31,7 @@ function usage(): never {
                          each one's older versions; GITHUB_TOKEN writes them
   payload                assemble dist/payload
   image                  build and tag the image from dist and the Dockerfile
-  test [ARGS...]         bun test with ARGS
+  test [ARGS...]         compile the server, and bun test with ARGS
   test-shard NAME        bun test with one shard of what bun run test runs:
                          unit, checkpoint, or integration
   static [--quick]       run every check that needs nothing running: types,
@@ -66,7 +66,7 @@ async function runEach(commands: string[][]): Promise<number> {
 const COMMANDS: Record<string, (args: string[]) => Promise<number>> = {
   async build() {
     const result = await build(repoRoot, distDir);
-    console.log(`built ${result.bundle}`);
+    console.log(`built ${result.program}`);
     const cli = await buildCli(repoRoot);
     console.log(`built ${cli.bundle}`);
     return 0;
@@ -111,6 +111,8 @@ const COMMANDS: Record<string, (args: string[]) => Promise<number>> = {
     return 0;
   },
   async test(args) {
+    // The servers the tests start are the program bayma ships.
+    await build(repoRoot, distDir);
     const { status } = await runTests(
       "bun",
       ["bun", "test", ...args],

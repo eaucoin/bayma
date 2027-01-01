@@ -28,7 +28,7 @@ export async function acquireStateDirectoryLease(
   // sandboxes runs one per state directory.
   let lock;
   try {
-    lock = await lockSqliteExclusively(lockPath);
+    lock = lockSqliteExclusively(lockPath);
   } catch (error) {
     if (error instanceof SqliteLockContention) {
       throw new Error(`Bayma state directory is already in use: ${stateDir}`, {

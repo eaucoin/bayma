@@ -1,4 +1,4 @@
-# bayma's image: the server bundle, the payload of runtimes it hosts, and what
+# bayma's image: the server's program, the payload of runtimes it hosts, and what
 # process snapshots take, on Ubuntu 24.04. Built by `bun run image` from what
 # `bun run build` and `bun run payload` leave in dist/.
 #
@@ -47,9 +47,11 @@ RUN apt-get update \
  && setcap cap_checkpoint_restore,cap_sys_ptrace,cap_setpcap+eip /usr/local/bin/criu \
  && rm -rf /var/lib/apt/lists/*
 
+# Node, for what sessions run with it, as the toolbelt's vitest; the server
+# does not.
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 
-# bayma's helpers: the PID counter's, and the sandbox hook without Node, for
+# bayma's helpers: the PID counter's, and the sandbox hook by itself, for
 # a host that saves the sandbox whole to run on the path of every save and
 # restore in place of `bayma sandbox-hook` (`bayma help`).
 COPY packages/core/native /tmp/native
@@ -80,12 +82,12 @@ ENV BAYMA_PAYLOAD_DIR=/opt/bayma/payload
 # runtime's whole memory, of GBs, at each crash. prlimit execs tini, which
 # stays the container's first process.
 #
-# The server runs with V8's memory reducer off. A host that saves the sandbox
-# the server runs in whole, and saves it again as it runs on, writes again
-# each page the server changed since: the reducer, which waits to collect at
-# nearly every save, compacts the heap a couple of minutes into an idle
-# server, and as a restored one resumes, rewriting tens of MiB of it. It
-# collects its garbage itself, through the gc Node exposes to it, only as a
-# save ends the sandbox (`bayma help`, sandbox-hook).
-ENTRYPOINT ["prlimit", "--core=0:", "--", "tini", "--", "node", "--no-memory-reducer", "--expose-gc", "--disable-warning=ExperimentalWarning", "/opt/bayma/bayma.js"]
+# The server collects no garbage as it idles, as Bun would after 10 s, 2
+# minutes and 10 minutes. A host that saves the sandbox the server runs in
+# whole, and saves it again as it runs on, writes again each page the server
+# changed since, which a collection of its whole heap is most of. It collects
+# its garbage itself, only as a save ends the sandbox (`bayma help`,
+# sandbox-hook). Sessions' runtimes are not told of this.
+ENV BUN_IDLE_GC_SECONDS=0
+ENTRYPOINT ["prlimit", "--core=0:", "--", "tini", "--", "/opt/bayma/bayma"]
 CMD ["mcp-stdio"]

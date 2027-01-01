@@ -136,20 +136,22 @@ const check = (
 });
 
 test(
-  "every check runs at once, to its end whatever the others find, and all that is wrong is said",
+  "checks run side by side, one that is to be after them then, each to its end whatever the others find, and all that is wrong is said",
   Effect.gen(function* () {
     const running = yield* Effect.forkChild(
       runChecks([
+        { ...check("tests", 1), after: true },
         check("types", 2, "a.ts: no"),
         check("lint", 1.5),
         check("layout", 1, "one", "two"),
       ]),
     );
-    yield* TestClock.adjust("2 seconds");
+    yield* TestClock.adjust("3 seconds");
     const checked = yield* Fiber.join(running);
     expect(describe(checked)).toBe(`FAIL  types   2.0 s
 ok    lint    1.5 s
 FAIL  layout  1.0 s
+ok    tests   1.0 s
 
 types:
 a.ts: no
