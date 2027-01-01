@@ -591,10 +591,13 @@ export class ProcessTransport implements RuntimeTransport {
         }
       }
     };
-    child.on("error", (error) => {
+    child.on("error", (error: NodeJS.ErrnoException) => {
+      const reason = error.code
+        ? `spawn ${run.file} ${error.code}`
+        : error.message;
       notifyExit(
         new Error(
-          `transport session ${input.sessionId} failed to start: ${error.message}`,
+          `transport session ${input.sessionId} failed to start: ${reason}`,
         ),
       );
     });
