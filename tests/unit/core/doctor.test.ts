@@ -4,10 +4,10 @@ import { chmodSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   assertDoctorProcessResult,
-  CriuSnapshotter,
   DOCTOR_RESULT_SCHEMA_VERSION,
   doctorSuccessOutput,
   runDoctor,
+  snapshotterOf,
   SessionCatalogStore,
   CheckpointStore,
   ExecHistoryStore,
@@ -123,7 +123,10 @@ slow(
         await runDoctor([bunAdapter], {
           cwd: dir,
           outputFormat: "json",
-          processSnapshotter: new CriuSnapshotter(criu, "/opt/advance-pids"),
+          processSnapshotter: snapshotterOf({
+            criu,
+            advancePids: "/opt/advance-pids",
+          }),
         });
       } finally {
         log.mockRestore();

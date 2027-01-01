@@ -13,6 +13,7 @@ import type {
   TransportSnapshots,
   Unrestorable,
 } from "@bayma/engine";
+import { Effect, Option } from "effect";
 
 interface FakeTransportSession {
   handle: TransportSessionHandle;
@@ -334,49 +335,42 @@ export class SnapshottingTransport extends FakeTransport {
   }
 }
 
+const notAsked = Effect.die(new Error("the snapshotter is not asked this"));
+
+/** A snapshotter asked nothing. */
+export const UNASKED_SNAPSHOTTER: ProcessSnapshotter = {
+  dump: () => notAsked,
+  restoring: () => notAsked,
+  restoredPid: () => notAsked,
+  restoreFailure: () => notAsked,
+  counter: notAsked,
+  advancePast: () => notAsked,
+  bootId: notAsked,
+  unavailable: notAsked,
+};
+
 /**
  * A snapshotter that only records the PIDs it is asked to reserve: the
- * session manager's one direct use of the environment's snapshotter.
+ * session manager's one direct use of the environment's snapshotter, as it
+ * dumps and restores through its transports.
  */
-export class PidReservingSnapshotter implements ProcessSnapshotter {
+export class PidReservingSnapshotter {
   readonly advancedPast: number[] = [];
   /** Of each advance, whether it went round the counter's wrap. */
   readonly wrapped: boolean[] = [];
   /** Set to have each advance end only once this does. */
   advanced?: Promise<void>;
   /** The PID counter it reads, a fresh container's unless set: none where it reads none. */
-  counter: PidCounter | undefined = { last: 1_000, max: 4_194_304 };
+  counted: PidCounter | undefined = { last: 1_000, max: 4_194_304 };
 
-  async advancePidsPast(
-    pid: number,
-    { wrapping = false }: { wrapping?: boolean } = {},
-  ): Promise<void> {
-    this.advancedPast.push(pid);
-    this.wrapped.push(wrapping);
-    await this.advanced;
-  }
-
-  pidCounter(): PidCounter | undefined {
-    return this.counter;
-  }
-
-  pidsPast(): boolean | undefined {
-    throw new Error("the session manager only advances PIDs");
-  }
-
-  dump(): ProcessSnapshot {
-    throw new Error("the session manager dumps through its transports");
-  }
-
-  restoreCommand(): { file: string; args: string[] } {
-    throw new Error("the session manager restores through its transports");
-  }
-
-  restoredPid(): number | undefined {
-    throw new Error("the session manager restores through its transports");
-  }
-
-  unrestorable(): Unrestorable | undefined {
-    throw new Error("the session manager asks its transports");
-  }
+  readonly snapshotter: ProcessSnapshotter = {
+    ...UNASKED_SNAPSHOTTER,
+    counter: Effect.sync(() => Option.fromUndefinedOr(this.counted)),
+    advancePast: (pid, { wrapping = false } = {}) =>
+      Effect.promise(async () => {
+        this.advancedPast.push(pid);
+        this.wrapped.push(wrapping);
+        await this.advanced;
+      }),
+  };
 }

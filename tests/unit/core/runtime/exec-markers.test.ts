@@ -6,9 +6,10 @@ import {
   parseExecWindow,
   ProcessTransport,
   boundRuntimeText,
-  type ProcessSnapshotter,
   RUNTIME_OUTPUT_CAPTURE_POLICY,
 } from "@bayma/engine";
+import { Effect } from "effect";
+import { UNASKED_SNAPSHOTTER } from "../../../support/fake-transport.ts";
 
 live(
   "the marker parser reports finish only after the prompt follows done",
@@ -261,16 +262,9 @@ const MISSING_COMMAND = `bayma-command-that-does-not-exist-${process.pid}`;
  * transport records the stdio each runtime starts with through /bin/sh. It
  * snapshots nothing here.
  */
-const SNAPSHOTTER: ProcessSnapshotter = {
-  dump: () => {
-    throw new Error("this transport only starts sessions");
-  },
-  restoreCommand: () => ({ file: "/bin/false", args: [] }),
-  restoredPid: () => undefined,
-  unrestorable: () => undefined,
-  pidsPast: () => true,
-  pidCounter: () => undefined,
-  advancePidsPast: async () => undefined,
+const SNAPSHOTTER = {
+  ...UNASKED_SNAPSHOTTER,
+  unavailable: Effect.succeedSome("it only starts sessions"),
 };
 
 /** Whether a session of `transport` whose runtime is not installed fails, saying `said`. */

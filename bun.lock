@@ -142,6 +142,30 @@
         "effect": "catalog:",
       },
     },
+    "packages-engine/runtime-host": {
+      "name": "@bayma/runtime-host",
+      "version": "0.15.25",
+      "dependencies": {
+        "@bayma/core": "workspace:*",
+        "@bayma/criu": "workspace:*",
+        "@bayma/process": "workspace:*",
+        "@bayma/sandbox": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
+    "packages-engine/sandbox": {
+      "name": "@bayma/sandbox",
+      "version": "0.15.25",
+      "dependencies": {
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
     "packages-entrypoints/cli": {
       "name": "@bayma/cli",
       "version": "0.15.25",
@@ -167,6 +191,12 @@
       "version": "0.15.25",
       "dependencies": {
         "@bayma/core": "workspace:*",
+        "@bayma/criu": "workspace:*",
+        "@bayma/process": "workspace:*",
+        "@bayma/runtime-host": "workspace:*",
+        "@bayma/sandbox": "workspace:*",
+        "@effect/platform-bun": "catalog:",
+        "effect": "catalog:",
       },
     },
     "packages/runtime-bun": {
@@ -283,11 +313,15 @@
 
     "@bayma/runtime-go": ["@bayma/runtime-go@workspace:packages/runtime-go"],
 
+    "@bayma/runtime-host": ["@bayma/runtime-host@workspace:packages-engine/runtime-host"],
+
     "@bayma/runtime-lean": ["@bayma/runtime-lean@workspace:packages/runtime-lean"],
 
     "@bayma/runtime-python": ["@bayma/runtime-python@workspace:packages/runtime-python"],
 
     "@bayma/runtime-rust": ["@bayma/runtime-rust@workspace:packages/runtime-rust"],
+
+    "@bayma/sandbox": ["@bayma/sandbox@workspace:packages-engine/sandbox"],
 
     "@bayma/server": ["@bayma/server@workspace:packages/server"],
 

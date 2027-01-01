@@ -9,7 +9,7 @@ import {
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
-  KILLED_FIRST_FOR_MEMORY,
+  KILLED_FIRST,
   startToolbeltInstall,
   TOOLBELT_DIR,
   TOOLBELT_VERSION_FILE,
@@ -204,7 +204,7 @@ for (const runsOn of ["resume", "restore"] as const)
           const [installer] = installers(env);
           expect(
             readFileSync(`/proc/${installer}/oom_score_adj`, "utf8").trim(),
-          ).toBe(String(KILLED_FIRST_FOR_MEMORY));
+          ).toBe(String(KILLED_FIRST));
 
           expect(
             await runSandboxHookCommand(stateDir, "save", "arguments"),

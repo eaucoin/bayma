@@ -7,7 +7,7 @@ import type { RuntimeAdapter } from "./runtime/adapter.ts";
 import type { RuntimeId } from "./runtime/id.ts";
 import {
   processSnapshotter,
-  snapshotsUnavailableReason,
+  snapshotsUnavailable as snapshotsUnavailableFor,
   type ProcessSnapshotter,
 } from "./runtime/process-snapshots.ts";
 import { createEngine, type Engine } from "./engine.ts";
@@ -120,7 +120,7 @@ function checkSnapshots(
   snapshotter: ProcessSnapshotter | null,
 ): Promise<string | undefined> {
   return inSpan("bayma.doctor.snapshots", {}, () =>
-    snapshotsUnavailableReason(snapshotter),
+    snapshotsUnavailableFor(snapshotter),
   );
 }
 

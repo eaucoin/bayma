@@ -4,5 +4,6 @@
  * runs, uses of it, it imports by itself, as a program is run on Bun.
  */
 export * from "./failure.ts";
+export * from "./operator.ts";
 export * from "./program.ts";
 export * from "./version.ts";

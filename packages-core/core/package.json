@@ -7,6 +7,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./failure": "./src/failure.ts",
+    "./operator": "./src/operator.ts",
     "./version": "./src/version.ts"
   },
   "dependencies": {

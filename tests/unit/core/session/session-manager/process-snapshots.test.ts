@@ -70,7 +70,7 @@ function managerFor(
       warnUsagePercent: 75,
       defaultCols: 80,
       defaultRows: 24,
-      processSnapshotter,
+      processSnapshotter: processSnapshotter.snapshotter,
     },
     () => undefined,
   );
@@ -515,7 +515,7 @@ live(
       });
       const nearMax = catalogStore.read(near)!.processSnapshot!.maxPid;
       const snapshotter = new PidReservingSnapshotter();
-      snapshotter.counter = { last: 1_000, max: 4_194_304 };
+      snapshotter.counted = { last: 1_000, max: 4_194_304 };
 
       await managerFor(
         stores(dir),
@@ -542,7 +542,7 @@ live(
       const sessionId = await snapshottedSession(dir);
       const maxPid = catalogStore.read(sessionId)!.processSnapshot!.maxPid;
       const snapshotter = new PidReservingSnapshotter();
-      snapshotter.counter = { last: 4_194_000, max: 4_194_304 };
+      snapshotter.counted = { last: 4_194_000, max: 4_194_304 };
 
       await managerFor(
         stores(dir),

@@ -9,6 +9,12 @@
     "./telemetry": "./src/telemetry/index.ts"
   },
   "dependencies": {
-    "@bayma/core": "workspace:*"
+    "@bayma/core": "workspace:*",
+    "@bayma/criu": "workspace:*",
+    "@bayma/process": "workspace:*",
+    "@bayma/runtime-host": "workspace:*",
+    "@bayma/sandbox": "workspace:*",
+    "@effect/platform-bun": "catalog:",
+    "effect": "catalog:"
   }
 }

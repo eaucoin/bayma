@@ -46,7 +46,7 @@ function managerFor(
       warnUsagePercent: 75,
       defaultCols: 80,
       defaultRows: 24,
-      processSnapshotter: new PidReservingSnapshotter(),
+      processSnapshotter: new PidReservingSnapshotter().snapshotter,
     },
     () => undefined,
   );

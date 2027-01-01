@@ -1,0 +1,15 @@
+{
+  "name": "@bayma/sandbox",
+  "private": true,
+  "version": "0.15.25",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

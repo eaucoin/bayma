@@ -1,6 +1,8 @@
 /** The processes that map files of a directory, as /proc says it, and the end of one. */
 import { Effect, FileSystem, Option } from "effect";
 
+import { sendSignal } from "./signal.ts";
+
 /**
  * A process: its pid, its start time (its stat's 22nd field, in clock ticks after boot), which
  * tells it from a process given its pid later, and its command line, its arguments joined by
@@ -98,14 +100,9 @@ export const killIfStill = Effect.fn("killIfStill")(function* (
   found: MappingProcess,
 ) {
   const startTime = yield* startTimeAt(found.pid);
-  if (Option.getOrUndefined(startTime) !== found.startTime) {
-    return false;
-  }
-  return yield* Effect.try({
-    // eslint-disable-next-line no-restricted-globals -- a process that is no child of this one is signalled by its pid alone
-    try: () => process.kill(found.pid, "SIGKILL"),
-    catch: () => "gone",
-  }).pipe(Effect.orElseSucceed(() => false));
+  return Option.contains(startTime, found.startTime)
+    ? yield* sendSignal(found.pid, "SIGKILL")
+    : false;
 });
 
 /**

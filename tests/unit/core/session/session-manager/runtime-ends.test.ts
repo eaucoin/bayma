@@ -16,6 +16,7 @@ import {
   type StartSessionInput,
   type TransportSessionHandle,
 } from "@bayma/engine";
+import { Option } from "effect";
 import { bunAdapter } from "@bayma/runtime-bun";
 import { FakeTransport } from "../../../../support/fake-transport.ts";
 import { withTempDir } from "../../../../support/temp.ts";
@@ -119,7 +120,7 @@ async function liveAgain(manager: SessionManager, sessionId: string) {
 function killed(sessionId: string): RuntimeMemoryKilled {
   return new RuntimeMemoryKilled(
     `transport session ${sessionId} ran out of its memory (768Mi) and was killed by the kernel (code=null, signal=SIGKILL)`,
-    { limit: "768Mi" },
+    { limit: Option.some("768Mi") },
   );
 }
 

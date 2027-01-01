@@ -15,6 +15,8 @@ import {
   failureDetail,
   failureMessage,
 } from "@bayma/core/failure";
+import { Option } from "effect";
+import { run } from "../effect.ts";
 import { removeTree } from "../remove-tree.ts";
 import {
   runningTimeout,
@@ -858,24 +860,23 @@ export class SessionManager {
     );
     const snapshotter = this.snapshotter();
     if (snapshots.length === 0 || !snapshotter) return;
-    const counter = snapshotter.pidCounter();
-    if (!counter) {
+    const counter = await run(snapshotter.counter);
+    if (Option.isNone(counter)) {
       report(
         "process snapshots may not restore: this PID namespace's PID counter cannot be read, so it is moved past none of their PIDs",
       );
       return;
     }
-    const { advance, beyond } = pidReservation(counter, snapshots);
-    if (beyond) {
+    const { advance, beyond } = pidReservation(counter.value, snapshots);
+    if (Option.isSome(beyond)) {
       report(
-        `${beyond.count} process snapshot(s) lie further ahead of the PID counter than a start moves it, ${PID_ADVANCE_BUDGET} PIDs, the nearest ${beyond.nearest} PIDs ahead: each restores while its PIDs stay free, and else from its checkpoint`,
+        `${beyond.value.count} process snapshot(s) lie further ahead of the PID counter than a start moves it, ${PID_ADVANCE_BUDGET} PIDs, the nearest ${beyond.value.nearest} PIDs ahead: each restores while its PIDs stay free, and else from its checkpoint`,
       );
     }
-    if (!advance) return;
+    if (Option.isNone(advance)) return;
+    const { past, wrapping } = advance.value;
     try {
-      await snapshotter.advancePidsPast(advance.past, {
-        wrapping: advance.wrapping,
-      });
+      await run(snapshotter.advancePast(past, { wrapping }));
     } catch (error) {
       // A restore that then finds a PID taken fails, and its session comes
       // back from its checkpoint instead.
@@ -3162,7 +3163,7 @@ export class SessionManager {
       kill
         ? {
             returnedFrom: "memory_kill",
-            memoryKill: { limit: kill.limit, ...restart },
+            memoryKill: { limit: Option.getOrNull(kill.limit), ...restart },
           }
         : { returnedFrom: "runtime_exit", restart },
     );

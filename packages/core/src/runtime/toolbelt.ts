@@ -33,7 +33,7 @@ import {
 } from "../sandbox.ts";
 import { inSpan } from "../telemetry/record.ts";
 import {
-  killedFirstForMemory,
+  killedFirst,
   ranOutOf,
   watchMemoryKills,
   type MemoryKill,
@@ -414,7 +414,7 @@ export function startToolbeltInstall(
     cgroupDir,
   }: {
     retryMs?: number;
-    /** Where the server's cgroup is (./memory-kills.ts): CGROUP_DIR unless given. */
+    /** Where the server's cgroup is (./memory-kills.ts): its own unless given. */
     cgroupDir?: string;
   } = {},
 ): ToolbeltInstall {
@@ -431,12 +431,12 @@ export function startToolbeltInstall(
         inSpan("bayma.toolbelt.install", {}, async () => {
           if (stopped) return undefined;
           if (again !== undefined) report(again);
-          const killedForMemory = watchMemoryKills(cgroupDir);
-          const killedFirst = killedFirstForMemory(
-            installer.file,
-            installer.args,
-          );
-          const child = spawn(killedFirst.file, killedFirst.args, {
+          const killedForMemory = await watchMemoryKills(cgroupDir);
+          // It may have been stopped, or the server saved, meanwhile.
+          if (stopped) return undefined;
+          if (saved) return { code: null, signal: null, kill: null, saved };
+          const { file, args } = killedFirst(installer);
+          const child = spawn(file, args, {
             // Its telemetry is the server's: this span.
             env: { ...env, OTEL_SDK_DISABLED: "true" },
             // It reports on the server's stderr, and writes nothing on its
@@ -444,12 +444,16 @@ export function startToolbeltInstall(
             stdio: ["ignore", 2, 2],
           });
           running = child;
-          return new Promise<InstallEnd>((resolve) => {
+          const end = await new Promise<
+            | { failure: Error }
+            | { code: number | null; signal: NodeJS.Signals | null }
+          >((resolve) => {
             child.once("error", (failure) => resolve({ failure }));
-            child.once("exit", (code, signal) =>
-              resolve({ code, signal, kill: killedForMemory(), saved }),
-            );
+            child.once("exit", (code, signal) => resolve({ code, signal }));
           }).finally(() => (running = undefined));
+          return "failure" in end
+            ? end
+            : { ...end, kill: await killedForMemory(), saved };
         }),
       () => {
         saved = true;
