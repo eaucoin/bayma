@@ -43,7 +43,7 @@
     },
     "packages-build/lint-rules": {
       "name": "@bayma/lint-rules",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "devDependencies": {
         "@bayma/testing": "workspace:*",
         "@effect/platform-bun": "catalog:",
@@ -52,7 +52,7 @@
     },
     "packages-build/recording": {
       "name": "@bayma/recording",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@effect/platform-bun": "catalog:",
@@ -64,7 +64,7 @@
     },
     "packages-build/static": {
       "name": "@bayma/static",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@effect/platform-bun": "catalog:",
@@ -76,7 +76,7 @@
     },
     "packages-core/core": {
       "name": "@bayma/core",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
@@ -87,7 +87,7 @@
     },
     "packages-core/testing": {
       "name": "@bayma/testing",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
@@ -95,70 +95,70 @@
     },
     "packages/cli": {
       "name": "bayma-repl",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "bin": {
         "bayma": "dist/bayma.js",
       },
     },
     "packages/core": {
       "name": "@bayma/engine",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@bayma/core": "workspace:*",
       },
     },
     "packages/runtime-bun": {
       "name": "@bayma/runtime-bun",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@bayma/engine": "workspace:*",
       },
     },
     "packages/runtime-cpp": {
       "name": "@bayma/runtime-cpp",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@bayma/engine": "workspace:*",
       },
     },
     "packages/runtime-dotnet-script": {
       "name": "@bayma/runtime-dotnet-script",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@bayma/engine": "workspace:*",
       },
     },
     "packages/runtime-go": {
       "name": "@bayma/runtime-go",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@bayma/engine": "workspace:*",
       },
     },
     "packages/runtime-lean": {
       "name": "@bayma/runtime-lean",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@bayma/engine": "workspace:*",
       },
     },
     "packages/runtime-python": {
       "name": "@bayma/runtime-python",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@bayma/engine": "workspace:*",
       },
     },
     "packages/runtime-rust": {
       "name": "@bayma/runtime-rust",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@bayma/engine": "workspace:*",
       },
     },
     "packages/server": {
       "name": "@bayma/server",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "devDependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/engine": "workspace:*",
@@ -173,7 +173,7 @@
     },
     "tooling": {
       "name": "@bayma/tooling",
-      "version": "0.15.22",
+      "version": "0.15.23",
       "dependencies": {
         "@bayma/engine": "workspace:*",
         "@opentelemetry/api": "1.9.1",
