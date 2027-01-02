@@ -1,7 +1,7 @@
 {
   "name": "@bayma/tooling",
   "private": true,
-  "version": "0.15.29",
+  "version": "0.15.30",
   "type": "module",
   "dependencies": {
     "@bayma/model": "workspace:*",

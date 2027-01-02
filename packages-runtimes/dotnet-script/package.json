@@ -1,7 +1,7 @@
 {
   "name": "@bayma/runtime-dotnet-script",
   "private": true,
-  "version": "0.15.29",
+  "version": "0.15.30",
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
