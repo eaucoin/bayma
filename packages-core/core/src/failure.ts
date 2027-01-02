@@ -2,6 +2,7 @@
  * What a failure reads as, in a sentence, a diagnostic or a reason kept with a session. What is
  * caught may be anything, so each takes anything.
  */
+import type * as PlatformError from "effect/PlatformError";
 import * as Predicate from "effect/Predicate";
 
 const isAggregate = (
@@ -72,3 +73,7 @@ export const failureDetail = (failure: unknown): string => {
 /** A failure's message alone, for a sentence that names it. */
 export const failureMessage = (failure: unknown): string =>
   Predicate.isError(failure) ? failure.message : String(failure);
+
+/** What the system said of a failure of its own, without what was asked of it beside that. */
+export const systemMessage = (error: PlatformError.PlatformError): string =>
+  failureMessage(error.reason.cause ?? error);

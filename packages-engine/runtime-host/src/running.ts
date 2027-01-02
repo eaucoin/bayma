@@ -2,7 +2,7 @@
  * A runtime's process, from its start to its end: what it prints, when it prompts, and how it is
  * written to, interrupted and terminated.
  */
-import { failureMessage } from "@bayma/core/failure";
+import { systemMessage } from "@bayma/core/failure";
 import {
   Cgroup,
   KILL_FIRST,
@@ -95,9 +95,6 @@ const systemCode = (error: PlatformError.PlatformError): string => {
     ? cause.code
     : "";
 };
-
-const streamReason = (error: PlatformError.PlatformError): string =>
-  failureMessage(error.reason.cause ?? error);
 
 /** What was printed last, up to a bound. */
 const makeRecent = () => {
@@ -213,7 +210,9 @@ export const launch = Effect.fnUntraced(function* <E>(
         }),
       ),
       Effect.catch((error) =>
-        end(new StreamFailed({ session, stream, reason: streamReason(error) })),
+        end(
+          new StreamFailed({ session, stream, reason: systemMessage(error) }),
+        ),
       ),
       Effect.forkScoped,
     );
@@ -288,7 +287,7 @@ export const launch = Effect.fnUntraced(function* <E>(
             new StreamFailed({
               session,
               stream: "stdin",
-              reason: streamReason(error),
+              reason: systemMessage(error),
             }),
           ),
           ended,

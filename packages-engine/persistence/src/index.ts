@@ -40,6 +40,7 @@ export {
   LAST_SAVE_FILE,
 } from "./generation.ts";
 export { Histories, HistoryFile } from "./histories.ts";
+export { FileLocked, FileNotLocked, lockFile } from "./lock.ts";
 export { removeTree } from "./tree.ts";
 
 /** What is kept in the state directory there is, on the disk there is. */
