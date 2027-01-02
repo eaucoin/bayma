@@ -27,6 +27,9 @@ const INSTANT = /\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z/gu;
 const CHANCE: ReadonlyArray<readonly [RegExp, string]> = [
   [/\/bayma-execs\/[0-9a-f]{24}\/[0-9a-f]{24}/gu, "/bayma-execs/<exec>"],
   [/(?<=\/assets\/[a-z-]+\/)[0-9a-f]{24}/gu, "<digest>"],
+  // Where a language's own harness was as a cell failed, which is no cell's concern.
+  [/(?<=-harness\.py\\*", line )\d+|(?<=-harness\.csx:line )\d+/gu, "<line>"],
+  [/(?<=\(\[repl\]:)\d+:\d+(?=\))/gu, "<line>"],
   [/(?<=thread '[^']*' )\(\d+\)/gu, "(<thread>)"],
 ];
 const KINDS: Readonly<Record<string, string>> = {

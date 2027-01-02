@@ -253,7 +253,7 @@
           "text": {
             "lines": [
               "Traceback (most recent call last):",
-              "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line 269, in run_submission",
+              "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line <line>, in run_submission",
               "    value = eval(code, SESSION_GLOBALS)",
               "            ^^^^^^^^^^^^^^^^^^^^^^^^^^^",
               "  File \"/tmp/bayma-execs/<exec>/submission.py\", line 1, in <module>",
@@ -280,7 +280,7 @@
         "error_text": {
           "lines": [
             "Traceback (most recent call last):",
-            "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line 269, in run_submission",
+            "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line <line>, in run_submission",
             "    value = eval(code, SESSION_GLOBALS)",
             "            ^^^^^^^^^^^^^^^^^^^^^^^^^^^",
             "  File \"/tmp/bayma-execs/<exec>/submission.py\", line 1, in <module>",
@@ -312,10 +312,10 @@
           "text": {
             "lines": [
               "Traceback (most recent call last):",
-              "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line 267, in run_submission",
+              "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line <line>, in run_submission",
               "    code, has_result, result_name = compile_submission(spec[\"code\"], spec[\"source_path\"])",
               "                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
-              "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line 215, in compile_submission",
+              "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line <line>, in compile_submission",
               "    tree = ast.parse(source, filename=filename, mode=\"exec\")",
               "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
               "  File \"/opt/bayma/payload/python/lib/python3.12/ast.py\", line 52, in parse",
@@ -346,10 +346,10 @@
         "error_text": {
           "lines": [
             "Traceback (most recent call last):",
-            "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line 267, in run_submission",
+            "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line <line>, in run_submission",
             "    code, has_result, result_name = compile_submission(spec[\"code\"], spec[\"source_path\"])",
             "                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
-            "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line 215, in compile_submission",
+            "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line <line>, in compile_submission",
             "    tree = ast.parse(source, filename=filename, mode=\"exec\")",
             "           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
             "  File \"/opt/bayma/payload/python/lib/python3.12/ast.py\", line 52, in parse",
@@ -624,7 +624,7 @@
             "lines": [
               "going",
               "Traceback (most recent call last):",
-              "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line 269, in run_submission",
+              "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line <line>, in run_submission",
               "    value = eval(code, SESSION_GLOBALS)",
               "            ^^^^^^^^^^^^^^^^^^^^^^^^^^^",
               "  File \"/tmp/bayma-execs/<exec>/submission.py\", line 3, in <module>",
@@ -657,7 +657,7 @@
         "error_text": {
           "lines": [
             "Traceback (most recent call last):",
-            "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line 269, in run_submission",
+            "  File \"<home>/.cache/bayma/assets/python/<digest>-python-harness.py\", line <line>, in run_submission",
             "    value = eval(code, SESSION_GLOBALS)",
             "            ^^^^^^^^^^^^^^^^^^^^^^^^^^^",
             "  File \"/tmp/bayma-execs/<exec>/submission.py\", line 3, in <module>",

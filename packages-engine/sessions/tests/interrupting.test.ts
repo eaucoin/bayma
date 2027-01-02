@@ -1,12 +1,13 @@
 /** How an exec is interrupted, and what becomes of its session. */
 import { expect, live } from "@bayma/testing";
-import { Effect, Option } from "effect";
+import { Effect, Latch, Option } from "effect";
 
 import {
   ACTOR,
   begun,
   commits,
   kinds,
+  makeLanguage,
   makeWorld,
   opened,
   over,
@@ -61,6 +62,35 @@ live(
     world.told.length = 0;
     yield* server.interrupt(sessionId, ACTOR);
     expect(world.told).toEqual([]);
+  }),
+);
+
+live(
+  "an exec interrupted as it is made ready never starts, and the next does",
+  Effect.gen(function* () {
+    const ready = yield* Latch.make();
+    const world = yield* makeWorld(
+      yield* makeLanguage("bun", {
+        prepare: ({ code }) =>
+          Effect.as(ready.await, {
+            input: code,
+            hear: () => ({ done: false, envelopes: [] }),
+          }),
+      }),
+    );
+    const server = yield* serve(world);
+    const sessionId = yield* opened(server);
+    const { execId } = yield* server.submit(sessionId, ACTOR, "for (;;);");
+    yield* settled;
+    yield* server.interrupt(sessionId, ACTOR);
+    expect(yield* server.exec(sessionId, execId)).toMatchObject({
+      status: "interrupted",
+      interruptionReason: "controller_request",
+    });
+    yield* server.submit(sessionId, ACTOR, "next");
+    yield* ready.open;
+    yield* world.language.written(sessionId);
+    expect(world.language.last(sessionId).written).toEqual(["next"]);
   }),
 );
 

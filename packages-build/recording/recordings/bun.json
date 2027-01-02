@@ -251,7 +251,7 @@
               "    at <anonymous> (unknown:2:22)",
               "    at <anonymous> (unknown:3:3)",
               "    at eval (unknown)",
-              "    at <anonymous> ([repl]:287:49)"
+              "    at <anonymous> ([repl]:<line>)"
             ]
           }
         }
@@ -276,7 +276,7 @@
             "    at <anonymous> (unknown:2:22)",
             "    at <anonymous> (unknown:3:3)",
             "    at eval (unknown)",
-            "    at <anonymous> ([repl]:287:49)"
+            "    at <anonymous> ([repl]:<line>)"
           ]
         },
         "images": []
@@ -623,7 +623,7 @@
               "    at <anonymous> (unknown:4:18)",
               "    at <anonymous> (unknown:6:3)",
               "    at eval (unknown)",
-              "    at <anonymous> ([repl]:287:49)"
+              "    at <anonymous> ([repl]:<line>)"
             ]
           }
         }
@@ -648,7 +648,7 @@
             "    at <anonymous> (unknown:4:18)",
             "    at <anonymous> (unknown:6:3)",
             "    at eval (unknown)",
-            "    at <anonymous> ([repl]:287:49)"
+            "    at <anonymous> ([repl]:<line>)"
           ]
         },
         "images": [],
@@ -937,7 +937,7 @@
               "    at <anonymous> (unknown:4:18)",
               "    at <anonymous> (unknown:6:3)",
               "    at eval (unknown)",
-              "    at <anonymous> ([repl]:287:49)"
+              "    at <anonymous> ([repl]:<line>)"
             ]
           }
         }
@@ -962,7 +962,7 @@
             "    at <anonymous> (unknown:4:18)",
             "    at <anonymous> (unknown:6:3)",
             "    at eval (unknown)",
-            "    at <anonymous> ([repl]:287:49)"
+            "    at <anonymous> ([repl]:<line>)"
           ]
         },
         "images": []

@@ -75,6 +75,16 @@ class NoRoom extends Data.TaggedError("NoRoom")<{ readonly needed: number }> {
   }
 }
 
+test(
+  "a failure whose stack does not say its message is told with both",
+  Effect.sync(() => {
+    const failure = new NoRoom({ needed: 7 });
+    const [first, ...frames] = failureDetail(failure).split("\n");
+    expect(first).toEndWith("no room for 7");
+    expect(frames).not.toBeEmpty();
+  }),
+);
+
 /** What is said on stderr of `program` as it ends. */
 const saidOf = <E>(program: Effect.Effect<void, E>) =>
   Effect.gen(function* () {

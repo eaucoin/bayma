@@ -51,14 +51,22 @@ export const aggregateFailure = (
   );
 };
 
-/** A failure for a reason kept or a diagnostic: its stack, where it has one. */
+/**
+ * A failure for a reason kept or a diagnostic: its stack, where it has one. One whose message is made
+ * of its fields has it only once its stack was taken, which then does not say it.
+ */
 export const failureDetail = (failure: unknown): string => {
   if (!Predicate.isError(failure)) {
     return String(failure);
   }
-  return failure.stack === undefined || failure.stack === ""
-    ? failure.message
-    : failure.stack;
+  const { message, stack } = failure;
+  if (stack === undefined || stack === "") {
+    return message;
+  }
+  const [first = "", ...frames] = stack.split("\n");
+  return stack.includes(message)
+    ? stack
+    : [`${first}: ${message}`, ...frames].join("\n");
 };
 
 /** A failure's message alone, for a sentence that names it. */

@@ -31,6 +31,7 @@ import {
   idle,
   joined,
   left,
+  nextOf,
   submitted,
   summaryOf,
   telling,
@@ -248,12 +249,35 @@ export const makeRequests = Effect.fnUntraced(function* (
       ),
     );
 
+  /** Ends the exec that `live` is about to run, which then never starts: whether there was one. */
+  const forestalled = (session: Session, live: Live) =>
+    ledger.exclusively(
+      Effect.suspend(() =>
+        Option.match(
+          Option.filter(nextOf(session.state), () => !live.spent),
+          {
+            onNone: () => Effect.succeed(false),
+            onSome: (exec) =>
+              Effect.as(
+                ledger.within.commit(session, (state, atMs) =>
+                  finished(state, exec, { how: "controller_request" }, atMs),
+                ),
+                true,
+              ),
+          },
+        ),
+      ),
+    );
+
   /** Interrupts the exec that `live` runs: the runtime is started again where nothing less stops it. */
   const interrupting = Effect.fnUntraced(function* (
     session: Session,
     live: Live,
   ) {
     const runtime = yield* runtimeOf(session);
+    if (Option.isNone(live.running) && (yield* forestalled(session, live))) {
+      return;
+    }
     const running = live.running;
     if (Option.isNone(running)) {
       return;

@@ -252,8 +252,8 @@
               "--- End of stack trace from previous location ---",
               "   at Microsoft.CodeAnalysis.Scripting.ScriptExecutionState.RunSubmissionsAsync[TResult](ImmutableArray`1 precedingExecutors, Func`2 currentExecutor, StrongBox`1 exceptionHolderOpt, Func`2 catchExceptionOpt, CancellationToken cancellationToken)",
               "   at Microsoft.CodeAnalysis.Scripting.Script`1.RunSubmissionsAsync(ScriptExecutionState executionState, ImmutableArray`1 precedingExecutors, Func`2 currentExecutor, Func`2 catchExceptionOpt, CancellationToken cancellationToken)",
-              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 733",
-              "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 877"
+              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+              "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>"
             ]
           }
         }
@@ -279,8 +279,8 @@
             "--- End of stack trace from previous location ---",
             "   at Microsoft.CodeAnalysis.Scripting.ScriptExecutionState.RunSubmissionsAsync[TResult](ImmutableArray`1 precedingExecutors, Func`2 currentExecutor, StrongBox`1 exceptionHolderOpt, Func`2 catchExceptionOpt, CancellationToken cancellationToken)",
             "   at Microsoft.CodeAnalysis.Scripting.Script`1.RunSubmissionsAsync(ScriptExecutionState executionState, ImmutableArray`1 precedingExecutors, Func`2 currentExecutor, Func`2 catchExceptionOpt, CancellationToken cancellationToken)",
-            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 733",
-            "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 877"
+            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+            "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>"
           ]
         },
         "images": []
@@ -312,9 +312,9 @@
               "   at Microsoft.CodeAnalysis.Scripting.Script`1.GetExecutor(CancellationToken cancellationToken)",
               "   at Microsoft.CodeAnalysis.Scripting.Script`1.RunFromAsync(ScriptState previousState, Func`2 catchException, CancellationToken cancellationToken)",
               "   at Microsoft.CodeAnalysis.Scripting.ScriptState.ContinueWithAsync(String code, ScriptOptions options, Func`2 catchException, CancellationToken cancellationToken)",
-              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 733",
-              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 741",
-              "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 877"
+              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+              "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>"
             ]
           }
         }
@@ -341,9 +341,9 @@
             "   at Microsoft.CodeAnalysis.Scripting.Script`1.GetExecutor(CancellationToken cancellationToken)",
             "   at Microsoft.CodeAnalysis.Scripting.Script`1.RunFromAsync(ScriptState previousState, Func`2 catchException, CancellationToken cancellationToken)",
             "   at Microsoft.CodeAnalysis.Scripting.ScriptState.ContinueWithAsync(String code, ScriptOptions options, Func`2 catchException, CancellationToken cancellationToken)",
-            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 733",
-            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 741",
-            "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 877"
+            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+            "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>"
           ]
         },
         "images": []
@@ -658,9 +658,9 @@
               "   at Microsoft.CodeAnalysis.Scripting.Script`1.GetExecutor(CancellationToken cancellationToken)",
               "   at Microsoft.CodeAnalysis.Scripting.Script`1.RunFromAsync(ScriptState previousState, Func`2 catchException, CancellationToken cancellationToken)",
               "   at Microsoft.CodeAnalysis.Scripting.ScriptState.ContinueWithAsync(String code, ScriptOptions options, Func`2 catchException, CancellationToken cancellationToken)",
-              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 733",
-              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 741",
-              "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 877"
+              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+              "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>"
             ]
           }
         }
@@ -687,9 +687,9 @@
             "   at Microsoft.CodeAnalysis.Scripting.Script`1.GetExecutor(CancellationToken cancellationToken)",
             "   at Microsoft.CodeAnalysis.Scripting.Script`1.RunFromAsync(ScriptState previousState, Func`2 catchException, CancellationToken cancellationToken)",
             "   at Microsoft.CodeAnalysis.Scripting.ScriptState.ContinueWithAsync(String code, ScriptOptions options, Func`2 catchException, CancellationToken cancellationToken)",
-            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 733",
-            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 741",
-            "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 877"
+            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+            "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>"
           ]
         },
         "images": [],
@@ -985,9 +985,9 @@
               "   at Microsoft.CodeAnalysis.Scripting.Script`1.GetExecutor(CancellationToken cancellationToken)",
               "   at Microsoft.CodeAnalysis.Scripting.Script`1.RunFromAsync(ScriptState previousState, Func`2 catchException, CancellationToken cancellationToken)",
               "   at Microsoft.CodeAnalysis.Scripting.ScriptState.ContinueWithAsync(String code, ScriptOptions options, Func`2 catchException, CancellationToken cancellationToken)",
-              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 733",
-              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 741",
-              "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 877"
+              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+              "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+              "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>"
             ]
           }
         }
@@ -1014,9 +1014,9 @@
             "   at Microsoft.CodeAnalysis.Scripting.Script`1.GetExecutor(CancellationToken cancellationToken)",
             "   at Microsoft.CodeAnalysis.Scripting.Script`1.RunFromAsync(ScriptState previousState, Func`2 catchException, CancellationToken cancellationToken)",
             "   at Microsoft.CodeAnalysis.Scripting.ScriptState.ContinueWithAsync(String code, ScriptOptions options, Func`2 catchException, CancellationToken cancellationToken)",
-            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 733",
-            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 741",
-            "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line 877"
+            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+            "   at Submission#0.BaymaHost.ExecuteSubmission(String code, String sourcePath, String checkpointJson, String eventPrefix) in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>",
+            "   at Submission#0.<RunSubmission>d__4.MoveNext() in <home>/.cache/bayma/assets/dotnet-script/<digest>-bayma-dotnet-harness.csx:line <line>"
           ]
         },
         "images": []

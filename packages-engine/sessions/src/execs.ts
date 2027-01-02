@@ -7,6 +7,7 @@ import {
   incompatible,
   type RuntimeId,
   started,
+  isPending,
 } from "@bayma/model";
 import {
   Checkpoints,
@@ -71,6 +72,9 @@ const PROBE_TIMEOUT = Duration.seconds(30);
 
 /** What the clients of a session that is saved are told only once it runs on. */
 type Done = "done" | "saved";
+
+/** What came of giving a runtime an exec: it may have been interrupted before, or be given no more. */
+type Given = "begun" | "interrupted" | "refused";
 
 /** `bytes`, as they are told. */
 const pieces = (bytes: Uint8Array): ReadonlyArray<Uint8Array> =>
@@ -386,25 +390,31 @@ export const makeExecs = Effect.fnUntraced(function* (
         ),
       );
 
-  /** Has `live` run `exec`, unless it is given no more: whether it was started. */
+  /** Has `live` run `exec`, unless it is given no more, or `exec` has been interrupted. */
   const begin = (
     session: Session,
     live: Live,
     exec: Exec,
     running: Running,
   ): Effect.Effect<
-    boolean,
+    Given,
     Effect.Error<ReturnType<typeof ledger.within.commit>>
   > =>
     ledger
       .exclusively(
         Effect.gen(function* () {
           if (live.spent || session.state.status === "quarantined") {
-            return Option.some(false);
+            return Option.some<Given>("refused");
           }
           // None starts while the server is saved: the save said what ran.
           if (yield* sandbox.isSaved) {
-            return Option.none<boolean>();
+            return Option.none<Given>();
+          }
+          const kept = session.state.history.find(
+            ({ execId }) => execId === exec.execId,
+          );
+          if (kept !== undefined && !isPending(kept)) {
+            return Option.some<Given>("interrupted");
           }
           yield* ledger.within.commit(session, (state, atMs) =>
             began(state, exec, atMs),
@@ -414,7 +424,7 @@ export const makeExecs = Effect.fnUntraced(function* (
           );
           running.output = outputOf(now ?? exec);
           live.running = Option.some(running);
-          return Option.some(true);
+          return Option.some<Given>("begun");
         }),
       )
       .pipe(
@@ -430,7 +440,7 @@ export const makeExecs = Effect.fnUntraced(function* (
         ),
       );
 
-  /** Runs `exec` to its end: whether it was started. */
+  /** Runs `exec` to its end: whether `live` goes on to another. */
   const perform = (
     session: Session,
     runtime: SessionRuntime,
@@ -448,8 +458,9 @@ export const makeExecs = Effect.fnUntraced(function* (
           ),
         );
         const running = yield* runningOf(prepared, exec);
-        if (!(yield* begin(session, live, exec, running))) {
-          return false;
+        const given = yield* begin(session, live, exec, running);
+        if (given !== "begun") {
+          return given === "interrupted";
         }
         yield* live.runtime.write(prepared.input).pipe(
           // What one that is no more could not be written is said of its end.

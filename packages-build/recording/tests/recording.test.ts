@@ -44,6 +44,11 @@ const KEPT: ReadonlyArray<readonly [string, Schema.Json, Schema.Json]> = [
     `/tmp/bayma-execs/${ONE.slice(8)}/${OTHER.slice(8)}/submission.py`,
     "/tmp/bayma-execs/<exec>/submission.py",
   ],
+  [
+    "where a harness's own source was is chance",
+    'File "/a-python-harness.py", line 7, in run',
+    'File "/a-python-harness.py", line <line>, in run',
+  ],
   ["nothing else is touched", [null, true, 7, "x"], [null, true, 7, "x"]],
 ];
 for (const [name, said, kept] of KEPT) {

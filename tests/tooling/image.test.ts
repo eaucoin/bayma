@@ -1,12 +1,9 @@
 import { expect, live, promised, slow } from "@bayma/testing";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { TOOLBELT_DIR } from "@bayma/engine";
-import {
-  PROGRAM,
-  PROGRAM_DIR,
-  packageManifest,
-} from "../../tooling/src/build.ts";
+import { MANIFEST } from "@bayma/payload/testing";
+import { PROGRAM, packageManifest } from "../../tooling/src/build.ts";
 import {
   buildImage,
   imageBuildCommand,
@@ -101,31 +98,32 @@ live(
 slow(
   "an image is not built from a payload the Dockerfile does not copy whole",
   "programs are run",
-  promised(async () => {
-    const { version } = packageManifest(repoRoot);
-    await withTempDir(async (dist) => {
-      mkdirSync(join(dist, PROGRAM_DIR));
+  promised(() =>
+    withTempDir(async (dist) => {
+      const { version } = packageManifest(repoRoot);
+      mkdirSync(dirname(join(dist, PROGRAM)));
       writeFileSync(join(dist, PROGRAM), `#!/bin/sh\necho ${version}\n`, {
         mode: 0o755,
       });
       const payload = join(dist, "payload");
       mkdirSync(join(payload, "bun"), { recursive: true });
       mkdirSync(join(payload, "zig"));
-      writeFileSync(join(payload, "payload.json"), JSON.stringify({ version }));
+      const manifest = JSON.stringify({ ...MANIFEST, version });
+      writeFileSync(join(payload, "payload.json"), manifest);
       await expect(buildImage(repoRoot, dist)).rejects.toThrow(
         "the Dockerfile copies bun, clang, dotnet-script, go, lean, payload.json, python, rust, toolbelt of the payload, which holds bun, payload.json, zig",
       );
-    });
-  }),
+    }),
+  ),
 );
 
 live(
   "an image is not built without the program it carries",
-  promised(async () => {
-    await withTempDir(async (dist) => {
+  promised(() =>
+    withTempDir(async (dist) => {
       await expect(buildImage(repoRoot, dist)).rejects.toThrow(
         "run `bun run build` first",
       );
-    });
-  }),
+    }),
+  ),
 );
