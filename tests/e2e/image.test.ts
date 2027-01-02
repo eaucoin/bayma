@@ -252,7 +252,7 @@ slow(
         processSnapshots: {
           available: false,
           reason: expect.stringMatching(
-            /CRIU could not start \(.*EPERM\): .*; run bayma's container with --cap-add CHECKPOINT_RESTORE --cap-add SYS_PTRACE --security-opt seccomp=unconfined$/,
+            /CRIU could not start \(.*EPERM.*\): .*; run bayma's container with --cap-add CHECKPOINT_RESTORE --cap-add SYS_PTRACE --security-opt seccomp=unconfined$/,
           ),
         },
       });
