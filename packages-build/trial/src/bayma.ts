@@ -58,6 +58,8 @@ export interface Client extends Asked {
 
 /** A server that runs. */
 export interface Bayma extends Client, Server {
+  /** What it has started that runs, and what that did, each by its PID. */
+  readonly started: Effect.Effect<ReadonlyArray<number>>;
   /** Kills the server and all it started at once, as its container's end does. */
   readonly killed: Effect.Effect<void>;
 }
@@ -174,19 +176,25 @@ export const home = Effect.gen(function* () {
         command(["mcp-stdio", "--state-dir", state, ...args], env),
       );
       yield* greet(server);
+      const started = Effect.provideService(
+        startedBy(server.pid),
+        FileSystem.FileSystem,
+        fs,
+      );
       const killed = Effect.gen(function* () {
         // Stopped first, it starts none while they are found.
         yield* server.signal("SIGSTOP");
-        const started = yield* startedBy(server.pid);
+        const pids = yield* started;
         yield* server.signal("SIGKILL");
-        yield* Effect.forEach(started, (pid) => signal(pid, "SIGKILL"), {
+        yield* Effect.forEach(pids, (pid) => signal(pid, "SIGKILL"), {
           discard: true,
         });
         yield* server.ended;
-      }).pipe(Effect.provideService(FileSystem.FileSystem, fs));
+      });
       return {
         ...server,
         ...sessionsOf(server),
+        started,
         killed,
       } satisfies Bayma;
     }),

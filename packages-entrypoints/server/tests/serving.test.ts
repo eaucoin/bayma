@@ -25,6 +25,43 @@ const usedIn = (smaps: string): number => {
   return kib * 1024;
 };
 
+/** A cell that never ends, of each runtime whose host watches for its server's end while it runs one. */
+const ENDLESS = {
+  rust: "loop { std::hint::spin_loop(); }",
+  lean: "#eval IO.sleep 3600000",
+  go: "for {\n}",
+} as const;
+
+slow(
+  "a server that is killed leaves no runtime running whose host watches for that, whatever it runs",
+  "runtimes are started",
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const place = yield* home;
+    const bayma = yield* place.serve();
+    yield* Effect.forEach(Object.entries(ENDLESS), ([runtime, code]) =>
+      Effect.flatMap(bayma.create(runtime), (session) =>
+        session.start(code, 2000),
+      ),
+    );
+    const started = yield* bayma.started;
+    expect(started.length).toBeGreaterThanOrEqual(3);
+    yield* bayma.signal("SIGKILL");
+    yield* bayma.ended;
+    const left = Effect.filter(started, (pid) => fs.exists(`/proc/${pid}`));
+    yield* Effect.repeat(left, {
+      until: (pids) => pids.length === 0,
+      schedule: Schedule.spaced("100 millis"),
+      times: 100,
+    });
+    const names = yield* Effect.forEach(yield* left, (pid) =>
+      fs.readFileString(`/proc/${pid}/cmdline`),
+    );
+    expect(names).toEqual([]);
+  }),
+  TRIED,
+);
+
 slow(
   "one server at a time has a state directory",
   "servers are started",
