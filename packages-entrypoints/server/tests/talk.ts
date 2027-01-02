@@ -31,6 +31,8 @@ export const lasting = (place: Home, text: string): string =>
     .replaceAll(/(?<=thread '<unnamed>' )\(\d+\)/gu, "(<id>)")
     .replaceAll(/(?<=@| at )0x[0-9a-f]+/gu, "<where>")
     .replaceAll(/\b\d+(?= MiB more)/gu, "<many>")
+    // As the machine lets one be dumped.
+    .replaceAll(" (core dumped)", "")
     .replaceAll(/\b\d{4}-\d\d-\d\dT[\d:.]+Z/gu, "<when>");
 
 /** A failure as it is named and explained, without the calls that led to it. */

@@ -45,10 +45,14 @@ slow(
     const without = yield* place.run(asked);
     expect({
       ...without,
-      out: without.out.replace(/start \(.*EPERM.*\): .*;/u, "start: <why>;"),
+      out: without.out
+        .replace(/start \(.*EPERM.*\): .*;/u, "start: <why>;")
+        .replace(/(?<=snapshot of )\d+/u, "<pid>"),
+      // A home new to bayma is given its toolbelt first, which is told as it goes.
+      err: without.err.replaceAll(/^bayma: .*toolbelt.*\n/gmu, ""),
     }).toEqual({
       code: 0,
-      out: '{"schemaVersion":1,"status":"passed","runtimes":["bun","python","dotnet-script","rust","c","cpp","lean","go"],"processSnapshots":{"available":false,"reason":"CRIU could not start: <why>; run bayma\'s container with --cap-add CHECKPOINT_RESTORE --cap-add SYS_PTRACE --security-opt seccomp=unconfined"}}\n',
+      out: '{"schemaVersion":1,"status":"passed","runtimes":["bun","python","dotnet-script","rust","c","cpp","lean","go"],"processSnapshots":{"available":false,"reason":"process snapshot of <pid> failed:\\nCRIU could not start: <why>; run bayma\'s container with --cap-add CHECKPOINT_RESTORE --cap-add SYS_PTRACE --security-opt seccomp=unconfined"}}\n',
       err: "",
     });
     const given = yield* place.run(

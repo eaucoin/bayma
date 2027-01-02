@@ -82,7 +82,10 @@ go func() {
       }),
     );
     const next = yield* session.run('fmt.Println("next")');
-    expect([first, next].map(told)).toEqual(["ok", 'ok; 5, <nil>; stdout "next\\n"']);
+    expect([first, next].map(told)).toEqual([
+      "ok",
+      'ok; 5, <nil>; stdout "next\\n"',
+    ]);
   }),
   TRIED,
 );

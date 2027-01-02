@@ -180,7 +180,8 @@ export const home = Effect.gen(function* () {
           ...(setsPids === undefined ? [] : SETTING_PIDS),
           ...options,
           ...started,
-          "--default-durability=checkpointed",
+          "--default-durability",
+          "checkpointed",
         ]),
       );
       yield* greet(server);
