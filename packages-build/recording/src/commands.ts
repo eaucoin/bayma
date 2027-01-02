@@ -1,9 +1,9 @@
 /** bayma's command line: what each command says, and how it ends. */
-import { Effect, type Schema, Stream } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { ran } from "@bayma/trial";
+import { Effect, type Schema } from "effect";
+import { type ChildProcess } from "effect/process";
 
 import { type Exchange } from "./normal.ts";
-import { ServerFailed } from "@bayma/trial";
 
 /**
  * Each command told or asked wrongly or rightly, whose answer depends on nothing but bayma. None
@@ -50,41 +50,18 @@ const withoutChance = (text: string): string =>
     .replaceAll(/^bayma: stopped installing the toolbelt.*\n/gmu, "");
 
 /** Runs each of `commands`, one after another, on the bayma that `command` makes of its arguments. */
-export const commandLine = Effect.fn("commandLine")(function* (
+export const commandLine = (
   commands: ReadonlyArray<ReadonlyArray<string>>,
   command: (args: ReadonlyArray<string>) => ChildProcess.StandardCommand,
-) {
-  const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-  return yield* Effect.forEach(commands, (args) =>
-    Effect.scoped(
-      Effect.gen(function* () {
-        const { command: program, args: given, options } = command(args);
-        const child = yield* spawner.spawn(
-          ChildProcess.make(program, given, { ...options, stdin: "ignore" }),
-        );
-        const [out, err, code] = yield* Effect.all(
-          [
-            Stream.mkString(Stream.decodeText(child.stdout)),
-            Stream.mkString(Stream.decodeText(child.stderr)),
-            child.exitCode,
-          ],
-          { concurrency: 3 },
-        );
-        return {
+) =>
+  Effect.forEach(commands, (args) =>
+    Effect.map(
+      ran(command(args)),
+      ({ code, out, err }) =>
+        ({
           step: ["bayma", ...args].join(" "),
           asked: [...args] satisfies Schema.Json,
           answered: { code, out, err: withoutChance(err) },
-        } satisfies Exchange;
-      }),
-    ).pipe(
-      Effect.timeout("5 minutes"),
-      Effect.mapError(
-        ({ message }) =>
-          new ServerFailed({
-            doing: `running bayma ${args.join(" ")}`,
-            said: message,
-          }),
-      ),
+        }) satisfies Exchange,
     ),
   );
-});

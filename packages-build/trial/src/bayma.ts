@@ -1,9 +1,18 @@
 /** A server started for one test, in a home of its own. */
 import { Config, Effect, FileSystem, Path, type Scope } from "effect";
+import { type HttpClientError, type HttpMethod } from "effect/http";
 import { ChildProcess, type ChildProcessSpawner } from "effect/process";
 
+import { answers, type Asking, clientOf, type Reply, request } from "./http.ts";
 import { payload, program } from "./program.ts";
-import { serve, type Server, type ServerFailed, signal } from "./server.ts";
+import {
+  type Asked,
+  type Running,
+  serve,
+  type Server,
+  ServerFailed,
+  signal,
+} from "./server.ts";
 import { call, createSession, type Session, sessionOf } from "./session.ts";
 
 /** A home a bayma is tried in: what one server leaves there, the next finds. */
@@ -25,10 +34,19 @@ export interface Home {
     ServerFailed,
     ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
   >;
+  /** Serves MCP over HTTP, on a port of its own, until the scope closes. */
+  readonly listen: (options?: {
+    readonly args?: ReadonlyArray<string>;
+    readonly env?: Readonly<Record<string, string>>;
+  }) => Effect.Effect<
+    Listening,
+    ServerFailed,
+    ChildProcessSpawner.ChildProcessSpawner | Scope.Scope
+  >;
 }
 
-/** A server that runs. */
-export interface Bayma extends Server {
+/** What a client that has greeted its server does there. */
+export interface Client extends Asked {
   /** Creates a session of `runtime`, in the home unless another `cwd` is given. */
   readonly create: (
     runtime: string,
@@ -36,12 +54,31 @@ export interface Bayma extends Server {
   ) => Effect.Effect<Session, ServerFailed>;
   /** Takes control of a session that is there. */
   readonly takeUp: (id: string) => Effect.Effect<Session, ServerFailed>;
+}
+
+/** A server that runs. */
+export interface Bayma extends Client, Server {
   /** Kills the server and all it started at once, as its container's end does. */
   readonly killed: Effect.Effect<void>;
 }
 
+/** A server that runs, for whoever reaches its port. */
+export interface Listening extends Running {
+  readonly port: number;
+  /** A client whose every request carries what `headers` are then, which has greeted the server. */
+  readonly client: (
+    headers?: Effect.Effect<Readonly<Record<string, string>>>,
+  ) => Effect.Effect<Client, ServerFailed, Scope.Scope>;
+  /** Asks `path` of it. */
+  readonly request: (
+    method: HttpMethod.HttpMethod,
+    path: string,
+    asking?: Asking,
+  ) => Effect.Effect<Reply, HttpClientError.HttpClientError>;
+}
+
 /** Greets `server` as a client does. */
-export const greet = Effect.fn("greet")(function* (server: Server) {
+export const greet = Effect.fn("greet")(function* (server: Asked) {
   const answered = yield* server.ask("initialize", {
     protocolVersion: "2025-11-25",
     capabilities: {},
@@ -75,6 +112,13 @@ const startedBy = (
     const theirs = yield* Effect.forEach(own, startedBy);
     return [...own, ...theirs.flat()];
   });
+
+/** A port of this machine that nothing listens on. */
+const freePort = Effect.acquireUseRelease(
+  Effect.sync(() => Bun.serve({ port: 0, fetch: () => new Response() })),
+  ({ port = 0 }) => Effect.succeed(port),
+  (server) => Effect.promise(() => server.stop(true)),
+);
 
 const temporary = Config.String("TMPDIR").pipe(
   Config.withDefault("/tmp"),
@@ -112,6 +156,15 @@ export const home = Effect.gen(function* () {
         ...env,
       },
     });
+  const sessionsOf = (server: Asked): Client => ({
+    ...server,
+    create: (runtime, cwd = directory) => createSession(server, runtime, cwd),
+    takeUp: (id) =>
+      Effect.as(
+        call(server, "session.acquire_controller", { session_id: id }),
+        sessionOf(server, id),
+      ),
+  });
   return {
     directory,
     state,
@@ -133,15 +186,45 @@ export const home = Effect.gen(function* () {
       }).pipe(Effect.provideService(FileSystem.FileSystem, fs));
       return {
         ...server,
+        ...sessionsOf(server),
         killed,
-        create: (runtime, cwd = directory) =>
-          createSession(server, runtime, cwd),
-        takeUp: (id) =>
-          Effect.as(
-            call(server, "session.acquire_controller", { session_id: id }),
-            sessionOf(server, id),
-          ),
       } satisfies Bayma;
+    }),
+    listen: Effect.fn("listen")(function* ({ args = [], env } = {}) {
+      const port = yield* freePort;
+      const {
+        pid,
+        said,
+        signal: send,
+        ended,
+      } = yield* serve(
+        command(
+          ["mcp-http", "--port", String(port), "--state-dir", state, ...args],
+          env,
+        ),
+      );
+      yield* Effect.addFinalizer(() => send("SIGINT"));
+      yield* Effect.raceFirst(
+        answers(port),
+        Effect.flatMap(Effect.andThen(ended, said), (why) =>
+          Effect.fail(new ServerFailed({ doing: "starting", said: why })),
+        ),
+      );
+      return {
+        pid,
+        said,
+        signal: send,
+        ended,
+        port,
+        client: Effect.fnUntraced(function* (headers) {
+          const server = yield* clientOf(port, headers ?? Effect.succeed({}));
+          yield* greet(server);
+          yield* server.stream;
+          return sessionsOf(server);
+        }),
+        request: (method, asked, asking) =>
+          request(port, method, asked, asking),
+      } satisfies Listening;
     }),
   } satisfies Home;
 }).pipe(Effect.orDie);

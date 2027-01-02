@@ -47,16 +47,18 @@ export const signal = (
     }),
   );
 
-/** A connection to a server, over which it is asked one thing after another. */
-export interface Server {
+/** A client's side of a connection to a server, over which it is asked one thing after another. */
+export interface Asked {
   /** What the server answers `method` with: its result, or its error. */
   readonly ask: (
     method: string,
     params: Json,
   ) => Effect.Effect<Json, ServerFailed>;
   readonly tell: (method: string) => Effect.Effect<void>;
-  /** The methods of what the server has said unasked, each once, sorted. */
-  readonly heard: Effect.Effect<ReadonlyArray<string>>;
+}
+
+/** A server's process. */
+export interface Running {
   /** What the server has said to its operator, on its stderr. */
   readonly said: Effect.Effect<string>;
   readonly pid: number;
@@ -64,6 +66,12 @@ export interface Server {
   readonly signal: (signal: ChildProcess.Signal) => Effect.Effect<void>;
   /** Waits for the server's end: what it exited with, or nothing where a signal ended it. */
   readonly ended: Effect.Effect<number | undefined>;
+}
+
+/** A server that one client has its standard streams of. */
+export interface Server extends Asked, Running {
+  /** The methods of what the server has said unasked, each once, sorted. */
+  readonly heard: Effect.Effect<ReadonlyArray<string>>;
 }
 
 /** Starts `command`; its end, which closing the scope waits for, is asked by closing its input. */

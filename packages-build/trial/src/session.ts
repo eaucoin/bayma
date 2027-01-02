@@ -1,7 +1,7 @@
 /** A session of the server tried: what its execs are asked, and what each came to. */
 import { Effect, Schema } from "effect";
 
-import { type Server, ServerFailed } from "./server.ts";
+import { type Asked, ServerFailed } from "./server.ts";
 
 /** The longest the server waits for an exec at once. */
 const LONGEST_MS = 300_000;
@@ -105,7 +105,7 @@ const unexpected = (doing: string) => (error: Schema.SchemaError) =>
 
 /** Calls a tool of `server`, which fails where the tool does. */
 export const call = Effect.fn("call")(function* (
-  server: Server,
+  server: Asked,
   name: string,
   args: { readonly [key: string]: Schema.Json },
 ) {
@@ -120,7 +120,7 @@ export const call = Effect.fn("call")(function* (
 });
 
 /** What `uri` holds: its text, or its bytes in base64. */
-export const read = Effect.fn("read")(function* (server: Server, uri: string) {
+export const read = Effect.fn("read")(function* (server: Asked, uri: string) {
   const answered = yield* server.ask("resources/read", { uri });
   const { contents } = yield* Schema.decodeUnknownEffect(Contents)(
     answered,
@@ -133,7 +133,7 @@ export const read = Effect.fn("read")(function* (server: Server, uri: string) {
 });
 
 /** The session `id` of `server`, which this client controls. */
-export const sessionOf = (server: Server, id: string): Session => {
+export const sessionOf = (server: Asked, id: string): Session => {
   const asked = Effect.fnUntraced(function* (
     name: "exec" | "wait",
     args: { readonly [key: string]: Schema.Json },
@@ -184,7 +184,7 @@ export const sessionOf = (server: Server, id: string): Session => {
 
 /** Creates a session of `runtime` in `cwd`. */
 export const createSession = Effect.fn("createSession")(function* (
-  server: Server,
+  server: Asked,
   runtime: string,
   cwd: string,
 ) {
