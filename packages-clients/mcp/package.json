@@ -1,0 +1,19 @@
+{
+  "name": "@bayma/mcp",
+  "private": true,
+  "version": "0.15.29",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "@bayma/telemetry": "workspace:*",
+    "@modelcontextprotocol/server": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*",
+    "@modelcontextprotocol/client": "catalog:"
+  }
+}

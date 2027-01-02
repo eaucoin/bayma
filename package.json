@@ -12,6 +12,8 @@
     "catalog": {
       "@effect/platform-bun": "4.2.3",
       "@effect/platform-node": "4.2.3",
+      "@modelcontextprotocol/client": "2.0.0",
+      "@modelcontextprotocol/server": "2.0.0",
       "effect": "4.2.3"
     }
   },

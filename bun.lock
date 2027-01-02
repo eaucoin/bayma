@@ -123,6 +123,20 @@
         "@bayma/testing": "workspace:*",
       },
     },
+    "packages-clients/mcp": {
+      "name": "@bayma/mcp",
+      "version": "0.15.29",
+      "dependencies": {
+        "@bayma/core": "workspace:*",
+        "@bayma/telemetry": "workspace:*",
+        "@modelcontextprotocol/server": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+        "@modelcontextprotocol/client": "catalog:",
+      },
+    },
     "packages-clients/process": {
       "name": "@bayma/process",
       "version": "0.15.29",
@@ -429,6 +443,8 @@
   "catalog": {
     "@effect/platform-bun": "4.2.3",
     "@effect/platform-node": "4.2.3",
+    "@modelcontextprotocol/client": "2.0.0",
+    "@modelcontextprotocol/server": "2.0.0",
     "effect": "4.2.3",
   },
   "packages": {
@@ -449,6 +465,8 @@
     "@bayma/languages": ["@bayma/languages@workspace:packages-engine/languages"],
 
     "@bayma/lint-rules": ["@bayma/lint-rules@workspace:packages-build/lint-rules"],
+
+    "@bayma/mcp": ["@bayma/mcp@workspace:packages-clients/mcp"],
 
     "@bayma/model": ["@bayma/model@workspace:packages-core/model"],
 
