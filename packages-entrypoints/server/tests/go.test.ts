@@ -1,7 +1,7 @@
 /** What a Go session does of its own. */
 import { expect, slow } from "@bayma/testing";
-import { TRIED } from "@bayma/trial";
-import { Effect } from "effect";
+import { home, told, TRIED } from "@bayma/trial";
+import { Effect, FileSystem, Schedule } from "effect";
 
 import { talk } from "./talk.ts";
 
@@ -52,24 +52,49 @@ slow(
 );
 
 slow(
-  "what is written while no cell runs is no later cell's, and a field of a later cell's reach stays out of JSON",
+  "what is written while no cell runs is no later cell's",
+  WHY,
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const place = yield* home;
+    const bayma = yield* place.serve();
+    const session = yield* bayma.create("go");
+    const first = yield* session.run(`import (
+	"fmt"
+	"os"
+	"time"
+)
+go func() {
+	for {
+		if _, err := os.Stat("asked"); err == nil {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	fmt.Println("late")
+	os.WriteFile("said", nil, 0o644)
+}()`);
+    yield* fs.writeFileString(`${place.directory}/asked`, "");
+    yield* fs.exists(`${place.directory}/said`).pipe(
+      Effect.repeat({
+        until: (said) => said,
+        schedule: Schedule.spaced("10 millis"),
+      }),
+    );
+    const next = yield* session.run('fmt.Println("next")');
+    expect([first, next].map(told)).toEqual(["ok", 'ok; 5, <nil>; stdout "next\\n"']);
+  }),
+  TRIED,
+);
+
+slow(
+  "a field of a later cell's reach stays out of JSON",
   WHY,
   Effect.gen(function* () {
     expect(
       yield* talk("go", [
         [
-          "import (",
-          '	"encoding/json"',
-          '	"fmt"',
-          '	"time"',
-          ")",
-          "go func() {",
-          "\ttime.Sleep(300 * time.Millisecond)",
-          '	fmt.Println("late")',
-          "}()",
-        ].join("\n"),
-        "time.Sleep(time.Nanosecond)",
-        [
+          'import "encoding/json"',
           "type point struct {",
           "\tName   string",
           "\tsecret int",
@@ -81,8 +106,6 @@ slow(
       ]),
     ).toMatchInlineSnapshot(`
       "
-      ok; stdout "late\\n"
-      ok
       ok
       ok; {"Name":"a"}
       ok; 1
