@@ -1,0 +1,19 @@
+name: payload
+description: The server and the bayma command, compiled, and the payload, of the toolchains' images the ci workflow's toolchains job pushed for this commit
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/bun
+    - uses: ./.github/actions/room
+    - shell: bash
+      run: bun run build
+    # None is built here, and it fails where one is missing. The summary names
+    # each by its digest.
+    - shell: bash
+      run: |
+        set -o pipefail
+        bun run toolchains pull | tee "$RUNNER_TEMP/toolchains.txt"
+        { echo "### Toolchains"; echo; echo '```'; grep "^[a-z-]*: ghcr.io/" "$RUNNER_TEMP/toolchains.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+    - shell: bash
+      run: bun run payload

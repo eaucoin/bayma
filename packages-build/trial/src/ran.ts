@@ -26,7 +26,7 @@ export const ran = Effect.fn("ran")(
       ],
       { concurrency: 3 },
     );
-    return { code, out, err } satisfies Ran;
+    return { code: Number(code), out, err } satisfies Ran;
   },
   Effect.scoped,
   (running, { args }: ChildProcess.StandardCommand) =>

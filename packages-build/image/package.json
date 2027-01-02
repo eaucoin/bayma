@@ -15,6 +15,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@bayma/telemetry": "workspace:*",
     "@bayma/testing": "workspace:*",
     "@bayma/trial": "workspace:*"
   }

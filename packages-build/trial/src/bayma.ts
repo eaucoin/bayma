@@ -90,6 +90,17 @@ export const greet = Effect.fn("greet")(function* (server: Asked) {
   return answered;
 });
 
+/** What a client of `server` does with sessions, which work in `directory` unless told otherwise. */
+export const clientWith = (server: Asked, directory: string): Client => ({
+  ...server,
+  create: (runtime, cwd = directory) => createSession(server, runtime, cwd),
+  takeUp: (id) =>
+    Effect.as(
+      call(server, "session.acquire_controller", { session_id: id }),
+      sessionOf(server, id),
+    ),
+});
+
 /** The processes that `pid` started, and those they did, however far down. */
 const startedBy = (
   pid: number,
@@ -158,15 +169,6 @@ export const home = Effect.gen(function* () {
         ...env,
       },
     });
-  const sessionsOf = (server: Asked): Client => ({
-    ...server,
-    create: (runtime, cwd = directory) => createSession(server, runtime, cwd),
-    takeUp: (id) =>
-      Effect.as(
-        call(server, "session.acquire_controller", { session_id: id }),
-        sessionOf(server, id),
-      ),
-  });
   return {
     directory,
     state,
@@ -193,7 +195,7 @@ export const home = Effect.gen(function* () {
       });
       return {
         ...server,
-        ...sessionsOf(server),
+        ...clientWith(server, directory),
         started,
         killed,
       } satisfies Bayma;
@@ -225,10 +227,15 @@ export const home = Effect.gen(function* () {
         ended,
         port,
         client: Effect.fnUntraced(function* (headers) {
-          const server = yield* clientOf(port, headers ?? Effect.succeed({}));
+          const server = yield* clientOf(
+            Effect.map(headers ?? Effect.succeed({}), (carried) => ({
+              port,
+              headers: carried,
+            })),
+          );
           yield* greet(server);
           yield* server.stream;
-          return sessionsOf(server);
+          return clientWith(server, directory);
         }),
         request: (method, asked, asking) =>
           request(port, method, asked, asking),

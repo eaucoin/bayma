@@ -1,0 +1,11 @@
+name: image
+description: bayma's image, of the payload, which BAYMA_IMAGE names from then on
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/payload
+    - shell: bash
+      run: |
+        bun run image
+        echo "BAYMA_IMAGE=bayma:$(jq -r .version packages-entrypoints/server/package.json)" >> "$GITHUB_ENV"

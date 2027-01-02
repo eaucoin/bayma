@@ -17,12 +17,7 @@ export const BUN_NAMINGS: ReadonlyArray<Naming> = [
     file: "packages-build/toolchains/src/pins.ts",
     pattern: /BUN_VERSION = "([^"]+)"/gu,
   },
-  { file: ".github/workflows/ci.yml", pattern: /bun-version: (\S+)/gu },
-  { file: ".github/workflows/release.yml", pattern: /bun-version: (\S+)/gu },
-  {
-    file: ".github/workflows/repeat-under-load.yml",
-    pattern: /bun-version: (\S+)/gu,
-  },
+  { file: ".github/actions/bun/action.yml", pattern: /bun-version: (\S+)/gu },
 ];
 
 /** What is wrong with the versions `contents`, each naming's file as read, name. */

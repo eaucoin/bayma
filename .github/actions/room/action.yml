@@ -1,0 +1,17 @@
+name: room
+description: Room on the disk for the payload and the image, and a login to the registry the toolchains' images are on
+
+runs:
+  using: composite
+  steps:
+    # The payload, what provisions it, and the image built from it take more
+    # disk than some runners start with free.
+    - shell: bash
+      run: |
+        [ "$(df --output=avail -BG / | tail -1 | tr -dc 0-9)" -ge 40 ] ||
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+    - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ github.token }}

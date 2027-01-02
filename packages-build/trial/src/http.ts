@@ -101,27 +101,37 @@ export interface Streaming extends Asked {
   readonly stream: Effect.Effect<void, ServerFailed, Scope.Scope>;
 }
 
-/** A client of the server at `port`, each of whose requests carries what `headers` are then. */
+/** Where a client reaches its server, and what each of its requests carries. */
+export interface Reached {
+  readonly port: number;
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
+/** A client of the server that `reached` says, as each of its requests goes. */
 export const clientOf = (
-  port: number,
-  headers: Effect.Effect<Readonly<Record<string, string>>>,
+  reached: Effect.Effect<Reached>,
 ): Effect.Effect<Streaming> =>
   Effect.gen(function* () {
     const session = yield* Ref.make(Option.none<string>());
     const last = yield* Ref.make(0);
     const own = Effect.gen(function* () {
       const id = yield* Ref.get(session);
+      const { port, headers } = yield* reached;
       return {
-        ...(yield* headers),
-        ...Option.match(id, {
-          onNone: () => ({}),
-          onSome: (opened) => ({ "mcp-session-id": opened }),
-        }),
+        port,
+        headers: {
+          ...headers,
+          ...Option.match(id, {
+            onNone: () => ({}),
+            onSome: (opened) => ({ "mcp-session-id": opened }),
+          }),
+        },
       };
     });
     const post = Effect.fnUntraced(function* (method: string, body: Json) {
+      const { port, headers } = yield* own;
       const reply = yield* request(port, "POST", "/mcp", {
-        headers: yield* own,
+        headers,
         body,
       }).pipe(
         Effect.mapError(
@@ -162,9 +172,8 @@ export const clientOf = (
       }),
       tell: (method) => Effect.ignore(post(method, { jsonrpc: "2.0", method })),
       stream: Effect.gen(function* () {
-        const { stream } = yield* ask(port, "GET", "/mcp", {
-          headers: yield* own,
-        });
+        const { port, headers } = yield* own;
+        const { stream } = yield* ask(port, "GET", "/mcp", { headers });
         yield* Effect.forkScoped(Effect.ignore(Stream.runDrain(stream)));
       }).pipe(
         Effect.mapError(

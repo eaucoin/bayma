@@ -11,6 +11,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@bayma/testing": "workspace:*"
+    "@bayma/testing": "workspace:*",
+    "@bayma/trial": "workspace:*"
   }
 }
