@@ -1,0 +1,24 @@
+{
+  "name": "@bayma/sandbox-hook",
+  "private": true,
+  "version": "0.15.29",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./command": "./src/command.ts"
+  },
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "@bayma/model": "workspace:*",
+    "@bayma/persistence": "workspace:*",
+    "@bayma/sandbox": "workspace:*",
+    "@bayma/sessions": "workspace:*",
+    "@bayma/telemetry": "workspace:*",
+    "@effect/platform-node": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

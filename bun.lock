@@ -405,6 +405,23 @@
         "@bayma/testing": "workspace:*",
       },
     },
+    "packages-surfaces/sandbox-hook": {
+      "name": "@bayma/sandbox-hook",
+      "version": "0.15.29",
+      "dependencies": {
+        "@bayma/core": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/persistence": "workspace:*",
+        "@bayma/sandbox": "workspace:*",
+        "@bayma/sessions": "workspace:*",
+        "@bayma/telemetry": "workspace:*",
+        "@effect/platform-node": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
     "packages/core": {
       "name": "@bayma/engine",
       "version": "0.15.29",
@@ -514,6 +531,8 @@
     "@bayma/runtime-rust": ["@bayma/runtime-rust@workspace:packages-runtimes/rust"],
 
     "@bayma/sandbox": ["@bayma/sandbox@workspace:packages-engine/sandbox"],
+
+    "@bayma/sandbox-hook": ["@bayma/sandbox-hook@workspace:packages-surfaces/sandbox-hook"],
 
     "@bayma/server": ["@bayma/server@workspace:packages/server"],
 
