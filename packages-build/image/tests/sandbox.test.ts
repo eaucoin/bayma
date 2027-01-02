@@ -58,7 +58,14 @@ slow(
         const exec = yield* busy.start(
           `while (!require("node:fs").existsSync("restored")) await Bun.sleep(100); 42`,
         );
-        const { generation: _, ...doing } = yield* doingAt(port, "first");
+        const { generation: _, ...doing } = yield* Effect.repeat(
+          doingAt(port, "first"),
+          {
+            // It waits for its turn first.
+            until: ({ execsQueued }) => execsQueued === 0,
+            schedule: Schedule.spaced("20 millis"),
+          },
+        );
         expect(doing).toEqual({
           execsRunning: 1,
           execsQueued: 0,
