@@ -27,6 +27,14 @@ const Answer = Schema.fromJsonString(
   }),
 );
 
+/** What a server asks of a client to hear that it is there still. */
+const Ping = Schema.fromJsonString(
+  Schema.Struct({
+    id: Schema.Union([Schema.String, Schema.Number]),
+    method: Schema.Literal("ping"),
+  }),
+);
+
 /** What is asked of a server over HTTP, besides MCP's own. */
 export interface Asking {
   readonly headers?: Readonly<Record<string, string>>;
@@ -41,12 +49,15 @@ export interface Reply {
   readonly text: string;
 }
 
+/** What a line of a stream with a message begins with. */
+const DATA = "data: ";
+
 /** The message in `text`: it alone, or the last of a stream. */
 const messageIn = (text: string): string =>
   text
     .split("\n")
-    .findLast((line) => line.startsWith("data: "))
-    ?.slice("data: ".length) ?? text;
+    .findLast((line) => line.startsWith(DATA))
+    ?.slice(DATA.length) ?? text;
 
 const ask = (
   port: number,
@@ -97,7 +108,10 @@ export const answers = (port: number): Effect.Effect<void, ServerFailed> =>
 
 /** A client, and the stream it holds open for what it is told unasked. */
 export interface Streaming extends Asked {
-  /** Opens the stream, which the scope's end closes: one that holds none may be taken for gone. */
+  /**
+   * Opens the stream, which the scope's end closes, and answers each ping that comes on it: a client
+   * that holds none, or answers none, may be taken for gone.
+   */
   readonly stream: Effect.Effect<void, ServerFailed, Scope.Scope>;
 }
 
@@ -174,7 +188,24 @@ export const clientOf = (
       stream: Effect.gen(function* () {
         const { port, headers } = yield* own;
         const { stream } = yield* ask(port, "GET", "/mcp", { headers });
-        yield* Effect.forkScoped(Effect.ignore(Stream.runDrain(stream)));
+        yield* stream.pipe(
+          Stream.decodeText(),
+          Stream.splitLines,
+          Stream.runForEach((line) =>
+            Option.match(
+              Schema.decodeOption(Ping)(
+                line.startsWith(DATA) ? line.slice(DATA.length) : "",
+              ),
+              {
+                onNone: () => Effect.void,
+                onSome: ({ id, method }) =>
+                  post(method, { jsonrpc: "2.0", id, result: {} }),
+              },
+            ),
+          ),
+          Effect.ignore,
+          Effect.forkScoped,
+        );
       }).pipe(
         Effect.mapError(
           (error) =>
