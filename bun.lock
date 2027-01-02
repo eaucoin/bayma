@@ -10,7 +10,7 @@
     },
     "packages-build/development": {
       "name": "@bayma/development",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/telemetry": "workspace:*",
@@ -22,7 +22,7 @@
     },
     "packages-build/generate": {
       "name": "@bayma/generate",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/development": "workspace:*",
         "@bayma/languages": "workspace:*",
@@ -39,7 +39,7 @@
     },
     "packages-build/image": {
       "name": "@bayma/image",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/development": "workspace:*",
@@ -58,7 +58,7 @@
     },
     "packages-build/lint-rules": {
       "name": "@bayma/lint-rules",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "devDependencies": {
         "@bayma/testing": "workspace:*",
         "@effect/platform-bun": "catalog:",
@@ -67,7 +67,7 @@
     },
     "packages-build/programs": {
       "name": "@bayma/programs",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/development": "workspace:*",
@@ -81,7 +81,7 @@
     },
     "packages-build/recording": {
       "name": "@bayma/recording",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/development": "workspace:*",
         "@bayma/trial": "workspace:*",
@@ -94,7 +94,7 @@
     },
     "packages-build/static": {
       "name": "@bayma/static",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/development": "workspace:*",
@@ -107,7 +107,7 @@
     },
     "packages-build/toolchains": {
       "name": "@bayma/toolchains",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/development": "workspace:*",
@@ -122,7 +122,7 @@
     },
     "packages-build/trial": {
       "name": "@bayma/trial",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/mcp-surface": "workspace:*",
         "@bayma/model": "workspace:*",
@@ -135,7 +135,7 @@
     },
     "packages-clients/criu": {
       "name": "@bayma/criu",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "effect": "catalog:",
@@ -146,7 +146,7 @@
     },
     "packages-clients/docker": {
       "name": "@bayma/docker",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/docker-generated": "workspace:*",
@@ -159,7 +159,7 @@
     },
     "packages-clients/mcp": {
       "name": "@bayma/mcp",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/telemetry": "workspace:*",
@@ -173,7 +173,7 @@
     },
     "packages-clients/process": {
       "name": "@bayma/process",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "effect": "catalog:",
       },
@@ -183,7 +183,7 @@
     },
     "packages-core/core": {
       "name": "@bayma/core",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
@@ -194,7 +194,7 @@
     },
     "packages-core/model": {
       "name": "@bayma/model",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "effect": "catalog:",
       },
@@ -204,7 +204,7 @@
     },
     "packages-core/telemetry": {
       "name": "@bayma/telemetry",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@effect/platform-node": "catalog:",
@@ -216,7 +216,7 @@
     },
     "packages-core/testing": {
       "name": "@bayma/testing",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
@@ -224,7 +224,7 @@
     },
     "packages-engine/languages": {
       "name": "@bayma/languages",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/criu": "workspace:*",
@@ -243,7 +243,7 @@
     },
     "packages-engine/payload": {
       "name": "@bayma/payload",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/model": "workspace:*",
         "effect": "catalog:",
@@ -254,7 +254,7 @@
     },
     "packages-engine/persistence": {
       "name": "@bayma/persistence",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/criu": "workspace:*",
@@ -267,7 +267,7 @@
     },
     "packages-engine/runtime-host": {
       "name": "@bayma/runtime-host",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/criu": "workspace:*",
@@ -281,7 +281,7 @@
     },
     "packages-engine/sandbox": {
       "name": "@bayma/sandbox",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "effect": "catalog:",
       },
@@ -291,7 +291,7 @@
     },
     "packages-engine/sessions": {
       "name": "@bayma/sessions",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/criu": "workspace:*",
@@ -308,7 +308,7 @@
     },
     "packages-engine/toolbelt": {
       "name": "@bayma/toolbelt",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/payload": "workspace:*",
@@ -324,7 +324,7 @@
     },
     "packages-entrypoints/cli": {
       "name": "@bayma/cli",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/docker": "workspace:*",
@@ -338,7 +338,7 @@
     },
     "packages-entrypoints/development": {
       "name": "@bayma/development-command",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/development": "workspace:*",
@@ -356,7 +356,7 @@
     },
     "packages-entrypoints/server": {
       "name": "@bayma/server",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/criu": "workspace:*",
@@ -391,14 +391,14 @@
     },
     "packages-generated/docker": {
       "name": "@bayma/docker-generated",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "effect": "catalog:",
       },
     },
     "packages-runtimes/bun": {
       "name": "@bayma/runtime-bun",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/languages": "workspace:*",
         "@bayma/model": "workspace:*",
@@ -415,7 +415,7 @@
     },
     "packages-runtimes/cpp": {
       "name": "@bayma/runtime-cpp",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/languages": "workspace:*",
         "@bayma/model": "workspace:*",
@@ -428,7 +428,7 @@
     },
     "packages-runtimes/dotnet-script": {
       "name": "@bayma/runtime-dotnet-script",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/languages": "workspace:*",
         "@bayma/model": "workspace:*",
@@ -441,7 +441,7 @@
     },
     "packages-runtimes/go": {
       "name": "@bayma/runtime-go",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/languages": "workspace:*",
         "@bayma/model": "workspace:*",
@@ -454,7 +454,7 @@
     },
     "packages-runtimes/lean": {
       "name": "@bayma/runtime-lean",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/languages": "workspace:*",
         "@bayma/model": "workspace:*",
@@ -468,7 +468,7 @@
     },
     "packages-runtimes/python": {
       "name": "@bayma/runtime-python",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/languages": "workspace:*",
         "@bayma/model": "workspace:*",
@@ -481,7 +481,7 @@
     },
     "packages-runtimes/rust": {
       "name": "@bayma/runtime-rust",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/languages": "workspace:*",
         "@bayma/model": "workspace:*",
@@ -494,7 +494,7 @@
     },
     "packages-surfaces/mcp": {
       "name": "@bayma/mcp-surface",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/mcp": "workspace:*",
@@ -511,7 +511,7 @@
     },
     "packages-surfaces/sandbox-hook": {
       "name": "@bayma/sandbox-hook",
-      "version": "0.15.30",
+      "version": "0.15.31",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/model": "workspace:*",
