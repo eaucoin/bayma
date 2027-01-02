@@ -7,6 +7,8 @@ import { expect } from "@bayma/testing";
 import { home, read, type Session, told } from "@bayma/trial";
 import { Effect, FileSystem, Path, Schema } from "effect";
 
+import { lasting, put } from "./talk.ts";
+
 /** What each runtime is asked besides what the recording asks of it. */
 export interface More {
   /** A cell of several lines, whose result is BAYMA. */
@@ -51,14 +53,6 @@ const briefly = (text: string): string => {
   return lines.at(text.startsWith("Traceback") ? -1 : 0) ?? "";
 };
 
-/** `text` without what is one run's own. */
-const lasting = (text: string): string =>
-  text
-    .replaceAll(/\bsess_[0-9a-f]{32}/gu, "<session>")
-    .replaceAll(/[^\s(]*\/bayma-execs\/[^\s(]*/gu, "<submission>")
-    .replaceAll(/(?<=thread '<unnamed>' )\(\d+\)/gu, "(<id>)")
-    .replaceAll(/\b\d{4}-\d\d-\d\dT[\d:.]+Z/gu, "<when>");
-
 /** Holds `runtime` to the contract: what each thing asked of it came to, a line each. */
 export const contract = Effect.fn("contract")(function* (
   runtime: string,
@@ -74,9 +68,7 @@ export const contract = Effect.fn("contract")(function* (
   const lines: Array<string> = [];
   const note = (step: string, what: string) =>
     Effect.sync(() => {
-      lines.push(
-        `${step}: ${lasting(what.replaceAll(place.directory, "<home>"))}`,
-      );
+      lines.push(`${step}: ${lasting(place, what)}`);
     });
   const ask = Effect.fnUntraced(function* (
     session: Session,
@@ -97,16 +89,11 @@ export const contract = Effect.fn("contract")(function* (
     );
     return came;
   });
-  yield* Effect.forEach(
-    Object.entries(more.project),
-    Effect.fnUntraced(function* ([name, text]) {
-      const file = path.join(place.directory, name);
-      yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-      yield* fs.writeFileString(file, text);
-    }),
-  );
+  yield* put(place, {
+    ...more.project,
+    "pixel.png": Uint8Array.fromBase64(PIXEL),
+  });
   const pixel = path.join(place.directory, "pixel.png");
-  yield* fs.writeFile(pixel, Uint8Array.fromBase64(PIXEL));
 
   const { id, left } = yield* Effect.scoped(
     Effect.gen(function* () {

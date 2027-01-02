@@ -723,7 +723,7 @@ Panic detected. Here's some useful information if you're filing a bug report.
                     if let Some(arg) = args
                         && let Some((key, value)) = arg.split_once('=') {
                             if state.bayma_sealed() && is_bayma_protected_environment(key) {
-                                bail!("Bayma seals build authority {key}");
+                                bail!("Bayma seals build authority {}", key);
                             }
                             state.set_build_env(key, value);
                             return text_output(format!("Set {key}={value} for build"));
@@ -738,7 +738,7 @@ Panic detected. Here's some useful information if you're filing a bug report.
                     if let Some(arg) = args
                         && let Some((key, value)) = arg.split_once('=') {
                             if state.bayma_sealed() && is_bayma_protected_environment(key) {
-                                bail!("Bayma seals runtime authority {key}");
+                                bail!("Bayma seals runtime authority {}", key);
                             }
                             // TODO: Investigate if we could just sent the environment on the child
                             // process the next time we launch it.
