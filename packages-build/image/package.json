@@ -1,0 +1,21 @@
+{
+  "name": "@bayma/image",
+  "private": true,
+  "version": "0.15.30",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "@bayma/development": "workspace:*",
+    "@bayma/model": "workspace:*",
+    "@bayma/payload": "workspace:*",
+    "@bayma/programs": "workspace:*",
+    "@bayma/toolbelt": "workspace:*",
+    "@bayma/toolchains": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*",
+    "@bayma/trial": "workspace:*"
+  }
+}

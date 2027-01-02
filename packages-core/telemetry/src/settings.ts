@@ -1,6 +1,6 @@
 /**
- * What the environment says of telemetry: the traces, metrics and logs of bayma itself, and, through
- * the tooling's own, of its development, exported with OpenTelemetry to whatever backend its
+ * What the environment says of telemetry: the traces, metrics and logs of bayma itself, and of
+ * its development, exported with OpenTelemetry to whatever backend its
  * operator or developer chooses. It is configured only through OpenTelemetry's standard variables:
  * https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/ and
  * https://opentelemetry.io/docs/specs/otel/protocol/exporter/

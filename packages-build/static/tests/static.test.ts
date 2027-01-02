@@ -1,4 +1,5 @@
 /** What the static checks say is wrong, and the run of them. */
+import { BAYMA_VERSION } from "@bayma/core/version";
 import { expect, test } from "@bayma/testing";
 import { Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
@@ -17,9 +18,10 @@ const aPackage = (
   directory: string,
   dependencies: ReadonlyArray<string> = [],
   described = true,
+  version = BAYMA_VERSION,
 ): Package => {
   const [tier = "", name = ""] = directory.split("/");
-  return { name, tier, directory, dependencies, described };
+  return { name, version, tier, directory, dependencies, described };
 };
 
 for (const [name, packages, problems] of [
@@ -48,6 +50,11 @@ for (const [name, packages, problems] of [
     [
       "packages-core/core: src/index.ts does not begin by saying what the package is",
     ],
+  ],
+  [
+    "every package is of one version",
+    [aPackage("packages-core/core", [], true, "0.0.1")],
+    [`packages-core/core: is 0.0.1, where bayma is ${BAYMA_VERSION}`],
   ],
   [
     "a directory is a tier's",

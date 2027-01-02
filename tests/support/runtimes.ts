@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { askServer } from "@bayma/sandbox-hook";
 import { BunServices } from "@effect/platform-bun";
 import { Effect } from "effect";
-import { PROGRAM } from "../../tooling/src/build.ts";
+import { SERVER as PROGRAM } from "@bayma/programs";
 
 export { RUNTIME_IDS, type RuntimeId } from "@bayma/model";
 

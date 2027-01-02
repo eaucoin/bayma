@@ -5,8 +5,7 @@
   "type": "module",
   "workspaces": {
     "packages": [
-      "packages-*/*",
-      "tooling"
+      "packages-*/*"
     ],
     "catalog": {
       "@effect/platform-bun": "4.2.3",
@@ -17,29 +16,28 @@
     }
   },
   "scripts": {
-    "static": "bun --env-file=otel.env tooling/src/cli.ts static",
-    "static:quick": "bun --env-file=otel.env tooling/src/cli.ts static --quick",
-    "generate": "bun --env-file=otel.env packages-build/generate/src/main.ts",
-    "recording": "bun --env-file=otel.env tooling/src/cli.ts recording",
-    "build": "bun --env-file=otel.env tooling/src/cli.ts build",
-    "pin": "bun --env-file=otel.env tooling/src/cli.ts pin",
-    "provision": "bun --env-file=otel.env tooling/src/cli.ts provision",
-    "toolchains": "bun --env-file=otel.env tooling/src/cli.ts toolchains",
-    "payload": "bun --env-file=otel.env tooling/src/cli.ts payload",
-    "image": "bun --env-file=otel.env tooling/src/cli.ts image",
-    "test": "bun --env-file=otel.env tooling/src/cli.ts test tests/unit tests/integration tests/tooling",
-    "test:shard": "bun --env-file=otel.env tooling/src/cli.ts test-shard",
-    "test:e2e": "bun --env-file=otel.env tooling/src/cli.ts test tests/e2e",
-    "test:sandbox": "bun --env-file=otel.env tooling/src/cli.ts test tests/sandbox",
-    "format": "bun --env-file=otel.env tooling/src/cli.ts format",
-    "format:check": "bun --env-file=otel.env tooling/src/cli.ts format --check"
+    "static": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts static",
+    "static:quick": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts static --quick",
+    "generate": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts generate",
+    "recording": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts recording",
+    "build": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts build",
+    "pin": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts pin",
+    "provision": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts provision",
+    "toolchains": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts toolchains",
+    "payload": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts payload",
+    "image": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts image",
+    "test": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts test",
+    "format": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts format",
+    "format:check": "bun --env-file=otel.env packages-entrypoints/development/src/main.ts format --check"
   },
   "devDependencies": {
+    "@bayma/image": "workspace:*",
     "@bayma/languages": "workspace:*",
     "@bayma/mcp-surface": "workspace:*",
     "@bayma/model": "workspace:*",
     "@bayma/payload": "workspace:*",
     "@bayma/process": "workspace:*",
+    "@bayma/programs": "workspace:*",
     "@bayma/runtime-bun": "workspace:*",
     "@bayma/runtime-cpp": "workspace:*",
     "@bayma/runtime-dotnet-script": "workspace:*",
@@ -54,13 +52,11 @@
     "@bayma/telemetry": "workspace:*",
     "@bayma/testing": "workspace:*",
     "@bayma/toolbelt": "workspace:*",
-    "@bayma/tooling": "workspace:*",
     "@effect/platform-bun": "catalog:",
     "@modelcontextprotocol/client": "catalog:",
     "@modelcontextprotocol/core": "2.0.0",
     "@types/node": "26.6.2",
     "bun-types": "1.5.0",
-    "effect": "catalog:",
-    "typescript": "5.9.3"
+    "effect": "catalog:"
   }
 }

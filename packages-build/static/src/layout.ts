@@ -1,7 +1,8 @@
 /**
- * What a package may depend on. A package's directory names its tier, and a tier may depend on
- * itself and on those before it. Decided from the packages' manifests alone.
+ * What a package may depend on, and the one version all have. A package's directory names its tier,
+ * and a tier may depend on itself and on those before it. Decided from the packages' manifests alone.
  */
+import { BAYMA_VERSION } from "@bayma/core/version";
 
 /** The tiers, in the order of dependence. */
 export const TIERS = [
@@ -20,6 +21,7 @@ export type Tier = (typeof TIERS)[number];
 /** A package, as its manifest and its place say. */
 export interface Package {
   readonly name: string;
+  readonly version: string;
   readonly tier: string;
   readonly directory: string;
   /** The names of what it depends on, in development too. */
@@ -48,6 +50,12 @@ export const layoutProblems = (
       : [
           `${each.directory}: src/index.ts does not begin by saying what the package is`,
         ];
+    const versioned =
+      each.version === BAYMA_VERSION
+        ? []
+        : [
+            `${each.directory}: is ${each.version}, where bayma is ${BAYMA_VERSION}`,
+          ];
     const upward = each.dependencies.flatMap((name) => {
       const other = byName.get(name);
       return other !== undefined && rankOf(other.tier) > rank
@@ -56,6 +64,6 @@ export const layoutProblems = (
           ]
         : [];
     });
-    return [...undescribed, ...upward];
+    return [...undescribed, ...versioned, ...upward];
   });
 };

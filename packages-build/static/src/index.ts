@@ -5,6 +5,7 @@
  * says all that failed.
  */
 export * from "./checks.ts";
+export * from "./command.ts";
 export * from "./layout.ts";
 export * from "./moving.ts";
 export * from "./versions.ts";

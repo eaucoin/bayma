@@ -1,0 +1,21 @@
+{
+  "name": "@bayma/development-command",
+  "private": true,
+  "version": "0.15.30",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "@bayma/development": "workspace:*",
+    "@bayma/generate": "workspace:*",
+    "@bayma/image": "workspace:*",
+    "@bayma/programs": "workspace:*",
+    "@bayma/recording": "workspace:*",
+    "@bayma/static": "workspace:*",
+    "@bayma/toolchains": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

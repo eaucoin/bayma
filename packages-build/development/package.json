@@ -1,0 +1,15 @@
+{
+  "name": "@bayma/development",
+  "private": true,
+  "version": "0.15.30",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "@bayma/telemetry": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

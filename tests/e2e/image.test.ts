@@ -26,7 +26,7 @@ import {
 import { expectExactMcpSurface } from "../support/mcp-surface.ts";
 import { OtlpSink } from "../support/otlp-sink.ts";
 import { version } from "../../packages-entrypoints/server/package.json";
-import { RUNTIMES_LABEL } from "../../tooling/src/image.ts";
+import { RUNTIMES_LABEL } from "@bayma/image";
 
 // bayma as its users run it: the image `bun run image` builds, started with
 // `docker run` as the bayma command starts it, as the invoking user with a

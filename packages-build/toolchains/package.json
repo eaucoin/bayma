@@ -1,0 +1,18 @@
+{
+  "name": "@bayma/toolchains",
+  "private": true,
+  "version": "0.15.30",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "@bayma/development": "workspace:*",
+    "@bayma/model": "workspace:*",
+    "@bayma/runtime-rust": "workspace:*",
+    "@bayma/toolbelt": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

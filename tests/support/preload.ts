@@ -9,19 +9,7 @@ import { Payload, PAYLOAD_MANIFEST } from "@bayma/payload";
 import { installToolbelt } from "@bayma/toolbelt";
 import { BunServices } from "@effect/platform-bun";
 import { Effect } from "effect";
-import { SHUTDOWN_TIMEOUT_MS } from "../../tooling/src/telemetry/exporting.ts";
-import {
-  startTelemetry,
-  stopTelemetry,
-} from "../../tooling/src/telemetry/index.ts";
 import { payloadLayer, toolbeltPath } from "./payload.ts";
-
-// What the test harness records, such as the output of the servers it starts,
-// joins the trace of the command that ran the tests. Telemetry starts before
-// the payload's environment, which leaves telemetry settings out, is applied,
-// so the servers the tests start export nothing unless a test configures
-// them to.
-await startTelemetry();
 
 const payloadDir = resolve(import.meta.dir, "..", "..", "dist", "payload");
 if (existsSync(join(payloadDir, PAYLOAD_MANIFEST))) {
@@ -52,14 +40,11 @@ if (process.env.BAYMA_PAYLOAD_DIR)
     ).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
   );
 
-// A preload's afterAll runs once, after every test file. Exporting what is
-// left gives up after SHUTDOWN_TIMEOUT_MS, which a backend that cannot be
-// reached takes, so the hook may take that long, and a moment more.
-afterAll(async () => {
-  await stopTelemetry();
+// A preload's afterAll runs once, after every test file.
+afterAll(() => {
   // The installed toolbelt is tens of thousands of files, which take
   // seconds to remove, and on a busy disk longer than a hook may take; a
   // process of their own removes them, which outlives the test runner if
   // it must.
   spawn("rm", ["-rf", dataHome], { detached: true, stdio: "ignore" }).unref();
-}, SHUTDOWN_TIMEOUT_MS + 1_000);
+});

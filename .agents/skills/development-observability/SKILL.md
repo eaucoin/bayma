@@ -13,6 +13,6 @@ bayma's development, its `bun run` scripts and what they run, sends OpenTelemetr
 - `otel.env.example`: the settings, each empty, and what each does
 - `otel.env`: this checkout's own, which every `bun run` script loads, and git ignores
 
-When you change bayma's development tooling, wire OpenTelemetry into what you add as the tooling already does.
+When you change bayma's development tooling, record what you add as `packages-build/development`, which every command runs in and every program they run goes through, already does.
 
 bayma itself, its servers and doctor, exports the same way, configured by the same variables wherever it runs; a server the tests start exports only when its test sets them. It records through `packages-core/telemetry`, which its clients' requests (`packages-clients/mcp`) and its sessions (`packages-entrypoints/server/src/measures.ts`) go through too. When you change bayma, record what you add as the code beside it does.

@@ -13,7 +13,10 @@ export interface Naming {
 export const BUN_NAMINGS: ReadonlyArray<Naming> = [
   { file: "package.json", pattern: /"packageManager": "bun@([^"]+)"/gu },
   { file: "package.json", pattern: /"bun-types": "([^"]+)"/gu },
-  { file: "tooling/src/platforms.ts", pattern: /BUN_VERSION = "([^"]+)"/gu },
+  {
+    file: "packages-build/toolchains/src/pins.ts",
+    pattern: /BUN_VERSION = "([^"]+)"/gu,
+  },
   { file: ".github/workflows/ci.yml", pattern: /bun-version: (\S+)/gu },
   { file: ".github/workflows/release.yml", pattern: /bun-version: (\S+)/gu },
   {

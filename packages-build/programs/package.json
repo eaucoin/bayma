@@ -1,0 +1,17 @@
+{
+  "name": "@bayma/programs",
+  "private": true,
+  "version": "0.15.30",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "@bayma/development": "workspace:*",
+    "@oven/bun-linux-x64-baseline": "1.5.0",
+    "@oven/bun-linux-x64-musl-baseline": "1.5.0",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

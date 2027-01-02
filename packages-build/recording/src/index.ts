@@ -5,6 +5,7 @@
  * by mistake, or on purpose, and then the recording changes with it, in the same commit.
  */
 export * from "./cells.ts";
+export * from "./command.ts";
 export * from "./commands.ts";
 export * from "./conversation.ts";
 export * from "./differences.ts";

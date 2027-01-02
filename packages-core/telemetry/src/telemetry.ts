@@ -98,8 +98,6 @@ export class Telemetry extends Context.Service<
 
 type KeyValue = OtlpResource.KeyValue;
 
-const SCOPE = { name: "bayma", version: BAYMA_VERSION };
-
 const without = (
   attributes: ReadonlyArray<KeyValue>,
   ...keys: ReadonlyArray<string>
@@ -276,8 +274,15 @@ const exportMetrics = (
     };
   });
 
+/** What records, as its signals say. */
+interface Scoped {
+  readonly name: string;
+  readonly version: string;
+}
+
 /** What every signal's exporter is made of. */
 interface Exporting {
+  readonly scope: Scoped;
   readonly settings: Settings;
   readonly resource: OtlpResource.Resource;
   readonly senderOf: (
@@ -288,6 +293,7 @@ interface Exporting {
 
 /** What records spans, which continue the trace of what started the process. */
 const exportTraces = ({
+  scope,
   settings,
   resource,
   senderOf,
@@ -314,7 +320,7 @@ const exportTraces = ({
                 resourceSpans: [
                   {
                     resource,
-                    scopeSpans: [{ scope: SCOPE, spans: [...spans] }],
+                    scopeSpans: [{ scope, spans: [...spans] }],
                   },
                 ],
               }),
@@ -344,6 +350,7 @@ const exportTraces = ({
 
 /** What records logs: nowhere, where they are not exported, as stdout may be a client's. */
 const exportLogs = ({
+  scope,
   settings,
   resource,
   senderOf,
@@ -370,7 +377,7 @@ const exportLogs = ({
                 resourceLogs: [
                   {
                     resource,
-                    scopeLogs: [{ scope: SCOPE, logRecords: [...logRecords] }],
+                    scopeLogs: [{ scope, logRecords: [...logRecords] }],
                   },
                 ],
               }),
@@ -394,6 +401,8 @@ export interface TelemetryOptions {
   readonly attributes: Attributes;
   /** The file whose token every export carries as its bearer. */
   readonly bearerTokenFile: Option.Option<string>;
+  /** What records, where it is not bayma itself. */
+  readonly scope?: string;
 }
 
 const bearerOf = (
@@ -438,6 +447,7 @@ export const layer = ({
   environment,
   attributes,
   bearerTokenFile,
+  scope: recorder = "bayma",
 }: TelemetryOptions): Layer.Layer<
   Telemetry,
   NoToken | PlatformError.PlatformError,
@@ -450,6 +460,7 @@ export const layer = ({
       const diagnose = diagnoseFrom(settings.diagnostics);
       const bearer = yield* bearerOf(settings, bearerTokenFile);
       const exporting: Exporting = {
+        scope: { name: recorder, version: BAYMA_VERSION },
         settings,
         resource: OtlpResource.make({
           attributes: {
@@ -461,7 +472,7 @@ export const layer = ({
         senderOf: (signal, destination) =>
           makeSender(signal, destination, bearer, diagnose),
       };
-      const { resource, senderOf } = exporting;
+      const { scope, resource, senderOf } = exporting;
 
       const [tracing, traces] = yield* exportTraces(exporting);
       const [logging, logs] = yield* exportLogs(exporting);
@@ -478,7 +489,7 @@ export const layer = ({
                   resourceMetrics: [
                     {
                       resource,
-                      scopeMetrics: [{ scope: SCOPE, metrics: [...read] }],
+                      scopeMetrics: [{ scope, metrics: [...read] }],
                     },
                   ],
                 }),

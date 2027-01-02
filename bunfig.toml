@@ -14,7 +14,6 @@ reportUnusedDisableDirectives = "error"
 plugins = ["./packages-build/lint-rules/src/index.ts"]
 ignorePatterns = [
   "/tests/",
-  "/tooling/",
   "/skills/",
   "/toolbelt/",
   # What runs in a session, in a language and a program of its own.

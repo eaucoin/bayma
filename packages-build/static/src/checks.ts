@@ -2,17 +2,17 @@
  * The checks `bun run static` runs, and the run of them: side by side, each to its end, whatever
  * the others come to, so that one run says everything there is to fix.
  */
-import {
-  Clock,
-  Effect,
-  FileSystem,
-  Option,
-  Path,
-  Schema,
-  Stream,
-} from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { Clock, Effect, FileSystem, Option, Path, Schema } from "effect";
+import { type ChildProcessSpawner } from "effect/process";
 
+import {
+  BUN_TEST,
+  type Ran,
+  run,
+  runTests,
+  type Words,
+} from "@bayma/development";
+import { generatedProblems } from "@bayma/generate";
 import { layoutProblems, type Package, TIERS } from "./layout.ts";
 import { MOVING, movingProblems } from "./moving.ts";
 import { BUN_NAMINGS, versionProblems } from "./versions.ts";
@@ -41,38 +41,24 @@ export class CheckFailed extends Schema.TaggedError<CheckFailed>()(
 type Machine =
   ChildProcessSpawner.ChildProcessSpawner | FileSystem.FileSystem | Path.Path;
 
-/** A program of the toolchain, its output what is wrong where it fails. */
-const program = (
+/** bun's `args`, run as `runBy` runs it, what it said being what is wrong where it fails. */
+const program = <E extends { readonly message: string }, R>(
   name: string,
-  root: string,
   args: ReadonlyArray<string>,
-  env: Readonly<Record<string, string>> = {},
-): Check<ChildProcessSpawner.ChildProcessSpawner> => ({
+  runBy: (command: Words) => Effect.Effect<Ran, E, R>,
+): Check<R> => ({
   name,
-  problems: Effect.scoped(
-    Effect.gen(function* () {
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-      const child = yield* spawner.spawn(
-        ChildProcess.make("bun", args, {
-          cwd: root,
-          stdin: "ignore",
-          env,
-          extendEnv: true,
-        }),
-      );
-      const [output, code] = yield* Effect.all(
-        [Stream.mkString(Stream.decodeText(child.all)), child.exitCode],
-        { concurrency: 2 },
-      );
+  problems: runBy(["bun", ...args]).pipe(
+    Effect.map(({ code, out, err }) => {
+      const said = [out, err].map((each) => each.trim()).filter(Boolean);
       return code === 0
         ? []
         : [
-            output.trim() === ""
+            said.length === 0
               ? `bun ${args.join(" ")} exited with ${code}`
-              : output.trim(),
+              : said.join("\n"),
           ];
     }),
-  ).pipe(
     Effect.catch((error) =>
       Effect.succeed([`bun ${args.join(" ")} did not run: ${error.message}`]),
     ),
@@ -82,6 +68,7 @@ const program = (
 const Manifest = Schema.fromJsonString(
   Schema.Struct({
     name: Schema.String,
+    version: Schema.String,
     dependencies: Schema.optionalKey(
       Schema.Record(Schema.String, Schema.String),
     ),
@@ -126,6 +113,7 @@ const packagesIn = Effect.fn("packagesIn")(function* (root: string) {
       );
       return {
         name: manifest.name,
+        version: manifest.version,
         tier,
         directory,
         dependencies: [
@@ -169,58 +157,63 @@ const HELD = TIERS.map((tier) => `${tier}/`);
 export const checksOf = (
   root: string,
   { quick }: { readonly quick: boolean },
-): ReadonlyArray<Check<Machine>> => [
-  program("types", root, ["check", "--no-script", "-p", "tsconfig.json"]),
-  program("types of packages-*", root, [
-    "check",
-    "--no-script",
-    "-p",
-    "tsconfig.packages.json",
-  ]),
-  program("lint", root, ["lint", "--no-script", "."]),
-  program("format", root, ["fmt", "--no-script", "--check"]),
-  {
-    ...program(
-      "tests of packages-*",
-      root,
-      ["test", "--config=bunfig.packages.toml", ...HELD],
-      quick ? {} : { RUN_SLOW_TESTS: "true" },
+): ReadonlyArray<Check<Machine>> => {
+  const checked = (name: string, ...args: ReadonlyArray<string>) =>
+    program(name, args, (command) => run(command, { cwd: root }));
+  return [
+    checked("types", "check", "--no-script", "-p", "tsconfig.json"),
+    checked(
+      "types of packages-*",
+      "check",
+      "--no-script",
+      "-p",
+      "tsconfig.packages.json",
     ),
-    after: true,
-  },
-  program("packages-generated", root, [
-    "packages-build/generate/src/main.ts",
-    "--check",
-  ]),
-  reading("layout", Effect.map(packagesIn(root), layoutProblems)),
-  reading(
-    "folders moved out of",
-    Effect.map(
-      Effect.forEach(Object.keys(MOVING), (folder) =>
-        Effect.map(
-          linesIn(root, folder),
-          (lines): readonly [string, number] => [folder, lines],
-        ),
+    checked("lint", "lint", "--no-script", "."),
+    checked("format", "fmt", "--no-script", "--check"),
+    {
+      ...program(
+        "tests of packages-*",
+        ["test", "--config=bunfig.packages.toml", ...HELD],
+        (command) =>
+          runTests(BUN_TEST, command, {
+            cwd: root,
+            env: quick ? {} : { RUN_SLOW_TESTS: "true" },
+          }),
       ),
-      (counted) => movingProblems(Object.fromEntries(counted)),
-    ),
-  ),
-  reading(
-    "versions",
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const named = [...new Set(BUN_NAMINGS.map(({ file }) => file))];
-      const contents = yield* Effect.forEach(named, (file) =>
-        Effect.map(
-          fs.readFileString(path.join(root, file)),
-          (text): readonly [string, string] => [file, text],
+      after: true,
+    },
+    reading("packages-generated", generatedProblems(root)),
+    reading("layout", Effect.map(packagesIn(root), layoutProblems)),
+    reading(
+      "folders moved out of",
+      Effect.map(
+        Effect.forEach(Object.keys(MOVING), (folder) =>
+          Effect.map(
+            linesIn(root, folder),
+            (lines): readonly [string, number] => [folder, lines],
+          ),
         ),
-      );
-      return versionProblems(BUN_NAMINGS, new Map(contents));
-    }),
-  ),
-];
+        (counted) => movingProblems(Object.fromEntries(counted)),
+      ),
+    ),
+    reading(
+      "versions",
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const named = [...new Set(BUN_NAMINGS.map(({ file }) => file))];
+        const contents = yield* Effect.forEach(named, (file) =>
+          Effect.map(
+            fs.readFileString(path.join(root, file)),
+            (text): readonly [string, string] => [file, text],
+          ),
+        );
+        return versionProblems(BUN_NAMINGS, new Map(contents));
+      }),
+    ),
+  ];
+};
 
 const sideBySide = <R>(
   checks: ReadonlyArray<Check<R>>,
