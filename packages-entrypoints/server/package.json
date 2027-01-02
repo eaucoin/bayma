@@ -32,6 +32,7 @@
   "devDependencies": {
     "@bayma/recording": "workspace:*",
     "@bayma/testing": "workspace:*",
-    "@bayma/trial": "workspace:*"
+    "@bayma/trial": "workspace:*",
+    "@effect/platform-bun": "catalog:"
   }
 }

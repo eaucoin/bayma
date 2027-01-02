@@ -181,7 +181,8 @@ slow(
         "/opt/bayma/bayma",
         "sandbox-hook",
         ...args,
-        `--state-dir=${place.state}`,
+        "--state-dir",
+        place.state,
       );
     }
     yield* Effect.sync(() => spansOf("bayma.sandbox.save").length > 0).pipe(

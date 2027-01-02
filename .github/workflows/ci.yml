@@ -104,25 +104,3 @@ jobs:
       - run: bun run test packages-build/image/tests/sandbox.test.ts
         env:
           BAYMA_SANDBOXED_BY: runsc
-
-  # TEMPORARY
-  before:
-    needs: toolchains
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    strategy:
-      fail-fast: false
-      matrix:
-        shard:
-          - tests/unit tests/integration/mcp
-          - tests/integration/checkpoint
-          - tests/integration/cli tests/integration/runtimes tests/integration/session
-          - tests/e2e
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/payload
-      - if: matrix.shard == 'tests/e2e'
-        run: bun run image
-      - run: bun test ${{ matrix.shard }}
-        env:
-          RUN_SLOW_TESTS: "true"

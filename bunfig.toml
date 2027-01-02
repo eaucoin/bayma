@@ -1,19 +1,15 @@
 [test]
 root = "."
-preload = ["./tests/support/preload.ts"]
 
-# Every rule, for every package in a packages-* directory, from its first
-# line. The folders they are moved out of are not linted: packages-build/static
-# sees that those only shrink. A rule is never turned off for now; what a line
+# Every rule, for every package. A rule is never turned off for now; what a line
 # must do otherwise says why, in the directive that allows it.
 [lint]
 typeAware = true
-tsconfig = "./tsconfig.packages.json"
+tsconfig = "./tsconfig.json"
 denyWarnings = true
 reportUnusedDisableDirectives = "error"
 plugins = ["./packages-build/lint-rules/src/index.ts"]
 ignorePatterns = [
-  "/tests/",
   "/skills/",
   "/toolbelt/",
   # What runs in a session, in a language and a program of its own.

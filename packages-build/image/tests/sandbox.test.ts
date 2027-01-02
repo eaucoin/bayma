@@ -310,7 +310,7 @@ slow(
   Effect.gen(function* () {
     const place = yield* sandboxes;
     yield* place.token("token");
-    const only = yield* place.run("--runtime-memory-budget-mb=96");
+    const only = yield* place.run("--runtime-memory-budget-mb", "96");
     const client = yield* movingClient(
       yield* only.port,
       "token",

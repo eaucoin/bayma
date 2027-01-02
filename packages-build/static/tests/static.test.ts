@@ -8,7 +8,6 @@ import {
   type Check,
   describe,
   layoutProblems,
-  movingProblems,
   type Package,
   runChecks,
   versionProblems,
@@ -68,25 +67,6 @@ for (const [name, packages, problems] of [
     `layout: ${name}`,
     Effect.sync(() => {
       expect(layoutProblems(packages)).toEqual(problems);
-    }),
-  );
-}
-
-for (const [name, lines, problems] of [
-  ["a folder moved out of may shrink", { old: 9 }, []],
-  ["and be gone", {}, []],
-  [
-    "and not grow",
-    { old: 11 },
-    [
-      "old/ holds 11 lines of TypeScript, more than the 10 it held: put what is new in a packages-* directory",
-    ],
-  ],
-] as const) {
-  test(
-    `folders moved out of: ${name}`,
-    Effect.sync(() => {
-      expect(movingProblems(lines, { old: 10 })).toEqual(problems);
     }),
   );
 }

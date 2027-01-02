@@ -14,7 +14,6 @@ import {
 } from "@bayma/development";
 import { generatedProblems } from "@bayma/generate";
 import { layoutProblems, type Package, TIERS } from "./layout.ts";
-import { MOVING, movingProblems } from "./moving.ts";
 import { BUN_NAMINGS, versionProblems } from "./versions.ts";
 
 /** What a check came to: what is wrong, nothing where it passed. */
@@ -127,29 +126,6 @@ const packagesIn = Effect.fn("packagesIn")(function* (root: string) {
   );
 });
 
-/** How many lines of TypeScript `folder` holds, what is installed or built apart. */
-const linesIn = Effect.fn("linesIn")(function* (root: string, folder: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const names = (yield* fs.readDirectory(path.join(root, folder), {
-    recursive: true,
-  })).filter(
-    (name) =>
-      /\.tsx?$/u.test(name) &&
-      !/(?:^|\/)(?:node_modules|dist|target)\//u.test(name),
-  );
-  const lines = yield* Effect.forEach(
-    names,
-    (name) =>
-      Effect.map(
-        fs.readFileString(path.join(root, folder, name)),
-        (text) => text.split("\n").length - 1,
-      ),
-    { concurrency: 16 },
-  );
-  return lines.reduce((sum, each) => sum + each, 0);
-});
-
 /** The packages every rule holds for, wherever they are. */
 const HELD = TIERS.map((tier) => `${tier}/`);
 
@@ -162,41 +138,19 @@ export const checksOf = (
     program(name, args, (command) => run(command, { cwd: root }));
   return [
     checked("types", "check", "--no-script", "-p", "tsconfig.json"),
-    checked(
-      "types of packages-*",
-      "check",
-      "--no-script",
-      "-p",
-      "tsconfig.packages.json",
-    ),
     checked("lint", "lint", "--no-script", "."),
     checked("format", "fmt", "--no-script", "--check"),
     {
-      ...program(
-        "tests of packages-*",
-        ["test", "--config=bunfig.packages.toml", ...HELD],
-        (command) =>
-          runTests(BUN_TEST, command, {
-            cwd: root,
-            env: quick ? {} : { RUN_SLOW_TESTS: "true" },
-          }),
+      ...program("tests", ["test", ...HELD], (command) =>
+        runTests(BUN_TEST, command, {
+          cwd: root,
+          env: quick ? {} : { RUN_SLOW_TESTS: "true" },
+        }),
       ),
       after: true,
     },
     reading("packages-generated", generatedProblems(root)),
     reading("layout", Effect.map(packagesIn(root), layoutProblems)),
-    reading(
-      "folders moved out of",
-      Effect.map(
-        Effect.forEach(Object.keys(MOVING), (folder) =>
-          Effect.map(
-            linesIn(root, folder),
-            (lines): readonly [string, number] => [folder, lines],
-          ),
-        ),
-        (counted) => movingProblems(Object.fromEntries(counted)),
-      ),
-    ),
     reading(
       "versions",
       Effect.gen(function* () {

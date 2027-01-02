@@ -52,15 +52,11 @@ export const testCommand = developmentCommand(
     const here = yield* repository;
     // The servers the tests start are the program bayma ships.
     yield* buildServer(path.join(here, "dist"));
-    const { code } = yield* runTests(
-      BUN_TEST,
-      ["bun", "test", "--config=bunfig.packages.toml", ...args],
-      {
-        cwd: here,
-        env: { ...(yield* made), RUN_SLOW_TESTS: "true" },
-        shown: true,
-      },
-    );
+    const { code } = yield* runTests(BUN_TEST, ["bun", "test", ...args], {
+      cwd: here,
+      env: { ...(yield* made), RUN_SLOW_TESTS: "true" },
+      shown: true,
+    });
     yield* code === 0 ? Effect.void : new TestsFailed({ code });
   }),
 );
