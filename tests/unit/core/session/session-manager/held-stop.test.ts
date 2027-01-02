@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, spyOn } from "bun:test";
-import { expect, live, promised } from "@bayma/testing";
+import { expect, live } from "@bayma/testing";
 import {
   CheckpointStore,
   ExecHistoryStore,
@@ -11,6 +11,7 @@ import {
 import { bunAdapter } from "@bayma/runtime-bun";
 import { FakeTransport } from "../../../../support/fake-transport.ts";
 import { withTempDir } from "../../../../support/temp.ts";
+import { reporting } from "../../../../support/reporting.ts";
 
 // What the session manager reports to the server's operator, on stderr, is
 // not this file's concern.
@@ -29,7 +30,7 @@ async function settle(): Promise<void> {
 
 live(
   "a held stop takes no new session and no new exec, and those running or queued carry on",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const transport = new FakeTransport(false);
       const manager = new SessionManager(

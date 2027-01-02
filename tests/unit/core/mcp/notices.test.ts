@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, spyOn } from "bun:test";
-import { expect, live, promised, slow } from "@bayma/testing";
+import { expect, live, slow } from "@bayma/testing";
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
 import {
@@ -19,6 +19,7 @@ import {
   SnapshottingTransport,
 } from "../../../support/fake-transport.ts";
 import { withTempDir } from "../../../support/temp.ts";
+import { reporting } from "../../../support/reporting.ts";
 
 // What the session manager reports to the server's operator, on stderr, is
 // not this file's concern.
@@ -54,7 +55,7 @@ function managerFor(
 
 live(
   "a notice opens a snapshot's text, which is the notice alone without output",
-  promised(() => {
+  reporting(() => {
     const snapshot = {
       stdout_text: "",
       stderr_text: "",
@@ -71,7 +72,7 @@ live(
 
 live(
   "a session back from its checkpoint is told what it lost, and why its process snapshot was no use where it had one",
-  promised(() => {
+  reporting(() => {
     expect(describeExecNotice({ returnedFrom: "checkpoint" })).toBe(
       "bayma: this session came back from its checkpoint after the server it ran in stopped; only its checkpointed state survived, and the rest of its live state is gone, any threads and processes it ran in the background among it.",
     );
@@ -88,7 +89,7 @@ live(
 
 live(
   "a session restored from its process snapshot is told its connections were closed, over loopback too",
-  promised(() => {
+  reporting(() => {
     expect(describeExecNotice({ returnedFrom: "process_snapshot" })).toBe(
       "bayma: this session came back whole after the server it ran in stopped; its live state survived, but its network connections were closed, those over loopback too.",
     );
@@ -97,7 +98,7 @@ live(
 
 live(
   "a sandbox's restore is told with when its snapshot was taken, why its host stopped the sandbox where it said, and that its connections over loopback are as they were",
-  promised(() => {
+  reporting(() => {
     const notice = {
       returnedFrom: "sandbox_snapshot",
       snapshotAtMs: 0,
@@ -119,7 +120,7 @@ live(
 slow(
   "exec tells the model how its session came back, once",
   "a server and its client are made",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const stopped = managerFor(dir, new SnapshottingTransport());
       const { sessionId } = await stopped.createWithPolicy(

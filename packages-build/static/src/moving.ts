@@ -6,8 +6,8 @@
 
 /** Each folder being moved out of, and the most lines of TypeScript it may hold. */
 export const MOVING: Readonly<Record<string, number>> = {
-  packages: 18_279,
-  tests: 32_030,
+  packages: 17_920,
+  tests: 32_045,
   tooling: 4796,
 };
 

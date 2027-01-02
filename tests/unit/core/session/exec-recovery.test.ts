@@ -203,7 +203,7 @@ live(
         },
       ]);
       expect(() => store.read("sess_identity")).toThrow(
-        "exec ID must use the safe persisted ID grammar",
+        "Expected an ID of letters, digits, _ and -",
       );
 
       writeHistory([
@@ -227,7 +227,7 @@ live(
         },
       ]);
       expect(() => store.read("sess_identity")).toThrow(
-        "exec exec_canonical message 1 has a noncanonical message id",
+        "exec exec_canonical: message 1 has a noncanonical message id",
       );
     });
   }),

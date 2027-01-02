@@ -9,16 +9,13 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
-import { z } from "../zod.ts";
+import { CatalogFile } from "@bayma/persistence";
+import { Schema } from "effect";
+import { withoutUndefined } from "../without-undefined.ts";
 import { assertSafePersistedId, SAFE_PERSISTED_ID_PATTERN } from "../ids.ts";
-import { RUNTIME_IDS, type RuntimeId } from "../runtime/id.ts";
+import type { RuntimeId } from "../runtime/id.ts";
 import type { ProcessSnapshot } from "../runtime/process-snapshots.ts";
-import {
-  DURABILITY_MODES,
-  SESSION_STATUSES,
-  type DurabilityMode,
-  type SessionStatus,
-} from "./model.ts";
+import type { DurabilityMode, SessionStatus } from "./model.ts";
 
 export interface SessionCatalogEntry {
   schemaVersion: typeof SESSION_CATALOG_SCHEMA_VERSION;
@@ -43,122 +40,13 @@ export interface SessionCatalogEntry {
 }
 
 export const SESSION_CATALOG_SCHEMA_VERSION = 3 as const;
-// Version 2 is version 3 without process snapshots.
-const PREVIOUS_SCHEMA_VERSION = 2;
 export type SessionCatalogWrite = Omit<SessionCatalogEntry, "schemaVersion"> & {
   schemaVersion?: typeof SESSION_CATALOG_SCHEMA_VERSION;
 };
 
-const ProcessSnapshotSchema: z.ZodMiniType<ProcessSnapshot> = z
-  .strictObject({
-    pid: z.number().check(z.int(), z.positive()),
-    maxPid: z.number().check(z.int(), z.positive()),
-    stdio: z.tuple([
-      z.string().check(z.minLength(1)),
-      z.string().check(z.minLength(1)),
-      z.string().check(z.minLength(1)),
-    ]),
-    stdioFds: z.tuple([
-      z.number().check(z.int(), z.nonnegative()),
-      z.number().check(z.int(), z.nonnegative()),
-      z.number().check(z.int(), z.nonnegative()),
-    ]),
-    bootId: z.string().check(z.minLength(1)),
-    baymaVersion: z.string().check(z.minLength(1)),
-    createdAtMs: z.number().check(z.nonnegative()),
-  })
-  .check(
-    z.refine((snapshot) => snapshot.maxPid >= snapshot.pid, {
-      message: "a process snapshot's highest PID precedes its root's",
-    }),
-  );
-
-const SessionCatalogEntrySchema: z.ZodMiniType<SessionCatalogEntry> = z
-  .strictObject({
-    schemaVersion: z.literal(SESSION_CATALOG_SCHEMA_VERSION),
-    sessionId: z.string().check(z.regex(SAFE_PERSISTED_ID_PATTERN)),
-    runtimeId: z.enum(RUNTIME_IDS),
-    title: z.string(),
-    cwd: z.string().check(z.minLength(1)),
-    status: z.enum(SESSION_STATUSES),
-    durabilityMode: z.enum(DURABILITY_MODES),
-    bootstrapCode: z.optional(z.string()),
-    checkpointRevision: z.optional(z.string()),
-    checkpointUpdatedAtMs: z.optional(z.number().check(z.nonnegative())),
-    runtimeGeneration: z.number().check(z.int(), z.nonnegative()),
-    quarantineReason: z.optional(z.string().check(z.minLength(1))),
-    createdAtMs: z.number().check(z.nonnegative()),
-    updatedAtMs: z.number().check(z.nonnegative()),
-    closed: z.boolean(),
-    cols: z.number().check(z.int(), z.positive(), z.lte(65_535)),
-    rows: z.number().check(z.int(), z.positive(), z.lte(65_535)),
-    processSnapshot: z.optional(ProcessSnapshotSchema),
-  })
-  .check(
-    z.superRefine((entry, context) => {
-      if (entry.closed !== (entry.status === "closed")) {
-        context.addIssue({
-          code: "custom",
-          message: "catalog closed flag and status disagree",
-        });
-      }
-      if (
-        (entry.checkpointRevision === undefined) !==
-        (entry.checkpointUpdatedAtMs === undefined)
-      ) {
-        context.addIssue({
-          code: "custom",
-          message:
-            "catalog checkpoint revision and timestamp must appear together",
-        });
-      }
-      if (entry.status === "quarantined" && !entry.quarantineReason) {
-        context.addIssue({
-          code: "custom",
-          message: "quarantined catalog entries require a reason",
-        });
-      }
-      if (entry.status !== "quarantined" && entry.quarantineReason) {
-        context.addIssue({
-          code: "custom",
-          message: "only quarantined catalog entries may carry a reason",
-        });
-      }
-      if (
-        entry.durabilityMode === "ephemeral" &&
-        entry.checkpointRevision !== undefined
-      ) {
-        context.addIssue({
-          code: "custom",
-          message: "ephemeral catalog entries may not claim a checkpoint",
-        });
-      }
-      if (
-        entry.durabilityMode === "ephemeral" &&
-        entry.processSnapshot !== undefined
-      ) {
-        context.addIssue({
-          code: "custom",
-          message: "ephemeral catalog entries may not claim a process snapshot",
-        });
-      }
-      if (entry.updatedAtMs < entry.createdAtMs) {
-        context.addIssue({
-          code: "custom",
-          message: "catalog update time precedes creation time",
-        });
-      }
-      if (
-        entry.checkpointUpdatedAtMs !== undefined &&
-        entry.updatedAtMs < entry.checkpointUpdatedAtMs
-      ) {
-        context.addIssue({
-          code: "custom",
-          message: "catalog update time precedes its checkpoint time",
-        });
-      }
-    }),
-  );
+const decodeEntry = Schema.decodeUnknownSync(CatalogFile, {
+  onExcessProperty: "error",
+});
 
 export interface SessionCatalogFailure {
   sessionId: string;
@@ -284,15 +172,9 @@ function allocateCatalogFailureId(
 }
 
 function parseCatalogEntry(value: unknown): SessionCatalogEntry {
-  // Entries written before the schema was versioned, and version 2's, read
-  // as the current version.
-  const normalized =
-    value &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    (!("schemaVersion" in value) ||
-      value.schemaVersion === PREVIOUS_SCHEMA_VERSION)
-      ? { ...value, schemaVersion: SESSION_CATALOG_SCHEMA_VERSION }
-      : value;
-  return SessionCatalogEntrySchema.parse(normalized);
+  return {
+    ...decodeEntry(withoutUndefined(value)),
+    // Version 2 is version 3 without process snapshots.
+    schemaVersion: SESSION_CATALOG_SCHEMA_VERSION,
+  };
 }

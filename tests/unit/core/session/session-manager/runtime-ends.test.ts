@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, spyOn } from "bun:test";
-import { expect, live, promised } from "@bayma/testing";
+import { expect, live } from "@bayma/testing";
 import {
   CheckpointStore,
   describeExecNotice,
@@ -20,6 +20,7 @@ import { Option } from "effect";
 import { bunAdapter } from "@bayma/runtime-bun";
 import { FakeTransport } from "../../../../support/fake-transport.ts";
 import { withTempDir } from "../../../../support/temp.ts";
+import { reporting } from "../../../../support/reporting.ts";
 
 // What the session manager reports to the server's operator, on stderr, kept
 // out of the test's output.
@@ -148,7 +149,7 @@ async function session(
 
 live(
   "a runtime the kernel kills for its memory mid-exec comes back from its checkpoint: the exec ends saying why, and the exec queued meanwhile runs on the runtime started again, told so",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir);
       const sessionId = await session(setup, dir, "checkpointed");
@@ -194,7 +195,7 @@ live(
 
 live(
   "a runtime the kernel kills for its memory while idle, of a session that commits no checkpoint, comes back afresh, as the next exec submitted is told",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir);
       const sessionId = await session(setup, dir, "ephemeral");
@@ -221,7 +222,7 @@ live(
 
 live(
   "a runtime the kernel kills for its memory again within RUNTIME_ENDS_APART_MS of the last, by the monotonic clock, is not started again, its session quarantined saying so; one killed later comes back again",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir);
       const sessionId = await session(setup, dir, "checkpointed");
@@ -286,7 +287,7 @@ function holdMutations(
 
 live(
   "a session closed between the kill and the start again stays closed: no runtime is started for it",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir);
       const sessionId = await session(setup, dir, "checkpointed");
@@ -308,7 +309,7 @@ live(
 
 live(
   "a runtime the session started anew between the kill and the start again, as a reset to its checkpoint does, is not started again on top",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir);
       const sessionId = await session(setup, dir, "checkpointed");
@@ -328,7 +329,7 @@ live(
 
 live(
   "a runtime the kernel kills while the sandbox is saved is started again only once the sandbox runs on",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir);
       const sessionId = await session(setup, dir, "checkpointed");
@@ -350,7 +351,7 @@ live(
 
 live(
   "an exec's memory_kill notice is kept in its session's history as it was, and read back so",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const store = new ExecHistoryStore(dir);
       const notices: ExecNotice[] = [
@@ -386,7 +387,7 @@ live(
 
 live(
   "execs queued, or submitted, while the runtime the kernel killed waits to be started again start on none, but on the runtime started again",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir);
       const sessionId = await session(setup, dir, "checkpointed");
@@ -427,7 +428,7 @@ live(
 
 live(
   "the runtime memory budget never counts a host the kernel killed, as it would report a host gone, or one that took its pid, but the host started again",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const read: number[] = [];
       const setup = managerFor(dir, keeping, (pid) => {
@@ -457,7 +458,7 @@ live(
 
 live(
   "a runtime an exec ends comes back from the session's checkpoint however often, each next exec told so",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir);
       const sessionId = await session(setup, dir, "checkpointed");
@@ -504,7 +505,7 @@ live(
 
 live(
   "a runtime that ends with no exec running comes back once, and again within RUNTIME_ENDS_APART_MS is quarantined",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir);
       const sessionId = await session(setup, dir, "ephemeral");

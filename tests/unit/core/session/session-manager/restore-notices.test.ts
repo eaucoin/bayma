@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, spyOn } from "bun:test";
-import { expect, live, promised } from "@bayma/testing";
+import { expect, live } from "@bayma/testing";
 import {
   CheckpointStore,
   ExecHistoryStore,
@@ -17,6 +17,7 @@ import {
   SnapshottingTransport,
 } from "../../../../support/fake-transport.ts";
 import { withTempDir } from "../../../../support/temp.ts";
+import { reporting } from "../../../../support/reporting.ts";
 
 // What the session manager reports to the server's operator, on stderr, is
 // not this file's concern.
@@ -89,7 +90,7 @@ async function runTwo(
 
 live(
   "the first exec after a session came back whole is told so, and only it",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const { manager, sessionId } = await restartedSession(
         dir,
@@ -109,7 +110,7 @@ live(
 
 live(
   "the first exec after a session came back from its checkpoint is told so",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       for (const fail of [
         (transport: SnapshottingTransport) => {
@@ -136,7 +137,7 @@ live(
 
 live(
   "a sandbox's restore is told to the exec still running or queued, else to the next, the latest restore's",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const transport = new SnapshottingTransport(false);
       const manager = managerFor(dir, transport);
@@ -209,7 +210,7 @@ live(
 
 live(
   "an exec whose runtime ends it while the server is saved ends once the server runs on: told of the sandbox's restore, which the restored server hears of only after it runs, or of nothing after a resume",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const transport = new SnapshottingTransport(false);
       const manager = managerFor(dir, transport);
@@ -257,7 +258,7 @@ live(
 
 live(
   "a session told it came back from its checkpoint keeps that through a sandbox's restore",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const first = new SnapshottingTransport();
       first.snapshotFailure = "simulated dump failure";
@@ -277,7 +278,7 @@ live(
 
 live(
   "a session that never left its server tells its execs nothing",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const transport = new SnapshottingTransport();
       transport.checkpointValue = { answer: 42 };

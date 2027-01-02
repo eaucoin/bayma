@@ -1,11 +1,12 @@
 /** What a test is held to, each shown by a test that is not. */
-import { Console, Effect, Exit, Scope } from "effect";
+import { Console, Effect, Exit, Scope, Schema } from "effect";
 import { HttpServer, HttpServerResponse } from "effect/http";
 import { BunHttpServer } from "@effect/platform-bun";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { TestClock, TestConsole } from "effect/testing";
 
 import {
+  always,
   expect,
   leavingNothing,
   listeningIn,
@@ -159,5 +160,20 @@ ffff: 00000003 00000000 00000000 0001 03 22`,
         ["21", "a server on /run/a.sock"],
       ]),
     );
+  }),
+);
+
+test(
+  "what is not always so fails with the smallest value found of which it is not",
+  Effect.gen(function* () {
+    const found = yield* Effect.flip(
+      always(Schema.Int, (value) =>
+        Effect.sync(() => {
+          expect(value).toBeLessThan(3);
+        }),
+      ),
+    );
+    expect(found.message).toMatch(/\b3\b/u);
+    yield* always(Schema.Int, () => Effect.void);
   }),
 );

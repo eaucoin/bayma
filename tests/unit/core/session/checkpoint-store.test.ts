@@ -226,7 +226,7 @@ live(
           },
           secondSource,
         ),
-      ).toThrow("checkpoint manifest shape is invalid");
+      ).toThrow("Expected an ID of letters, digits, _ and -");
       expect(() =>
         store.write(
           "sess_replace",
@@ -237,7 +237,7 @@ live(
           },
           secondSource,
         ),
-      ).toThrow("checkpoint manifest shape is invalid");
+      ).toThrow("Expected an ID of letters, digits, _ and -");
       expect(store.snapshot("sess_replace")?.manifest.revision).toBe(
         first.manifest.revision,
       );
@@ -497,7 +497,7 @@ live(
       writeFileSync(manifestPath, JSON.stringify(manifest), "utf8");
 
       expect(store.inspect(sessionId).failure).toContain(
-        "inline checkpoint JSON payload is missing",
+        'Missing key\n  at ["inlineJson"]',
       );
     });
   }),

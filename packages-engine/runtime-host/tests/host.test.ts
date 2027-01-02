@@ -494,8 +494,9 @@ for (const [name, at, refused, steps] of [
   );
 }
 
-live(
+slow(
   "runtimes the counter cannot be moved past the floor for start all the same, said once",
+  "processes are started",
   Effect.gen(function* () {
     const told: Array<string> = [];
     const criu = criuOf({

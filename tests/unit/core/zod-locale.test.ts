@@ -8,8 +8,6 @@ const repoRoot = resolve(import.meta.dir, "..", "..", "..");
 // zod's locale for it.
 for (const module of [
   "packages/core/src/mcp/tools.ts",
-  "packages/core/src/session/catalog-store.ts",
-  "packages/core/src/session/exec-history-store.ts",
   "packages/core/src/session/state-generation.ts",
 ]) {
   slow(

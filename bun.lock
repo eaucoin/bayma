@@ -134,12 +134,35 @@
         "@bayma/testing": "workspace:*",
       },
     },
+    "packages-core/model": {
+      "name": "@bayma/model",
+      "version": "0.15.25",
+      "dependencies": {
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
     "packages-core/testing": {
       "name": "@bayma/testing",
       "version": "0.15.26",
       "dependencies": {
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
+      },
+    },
+    "packages-engine/persistence": {
+      "name": "@bayma/persistence",
+      "version": "0.15.25",
+      "dependencies": {
+        "@bayma/core": "workspace:*",
+        "@bayma/criu": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
       },
     },
     "packages-engine/runtime-host": {
@@ -192,6 +215,8 @@
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/criu": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/persistence": "workspace:*",
         "@bayma/process": "workspace:*",
         "@bayma/runtime-host": "workspace:*",
         "@bayma/sandbox": "workspace:*",
@@ -300,6 +325,10 @@
     "@bayma/generate": ["@bayma/generate@workspace:packages-build/generate"],
 
     "@bayma/lint-rules": ["@bayma/lint-rules@workspace:packages-build/lint-rules"],
+
+    "@bayma/model": ["@bayma/model@workspace:packages-core/model"],
+
+    "@bayma/persistence": ["@bayma/persistence@workspace:packages-engine/persistence"],
 
     "@bayma/process": ["@bayma/process@workspace:packages-clients/process"],
 

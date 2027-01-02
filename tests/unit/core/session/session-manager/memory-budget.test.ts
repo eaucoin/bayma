@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, spyOn } from "bun:test";
-import { expect, live, promised, slow } from "@bayma/testing";
+import { expect, live, slow } from "@bayma/testing";
 import {
   CheckpointStore,
   describeExecNotice,
@@ -19,6 +19,7 @@ import {
 import { bunAdapter } from "@bayma/runtime-bun";
 import { FakeTransport } from "../../../../support/fake-transport.ts";
 import { withTempDir } from "../../../../support/temp.ts";
+import { reporting } from "../../../../support/reporting.ts";
 
 // What the session manager reports to the server's operator, on stderr, kept
 // for the tests that look at it.
@@ -155,7 +156,7 @@ function grow(setup: Setup, grown: number): void {
 
 live(
   "a C#-like host that grows past the budget once an exec has ended is started again from the checkpoint, and the next exec told why, and only it",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir, keeping, { keeping: 100 * MIB });
       const sessionId = await session(setup, dir, "checkpointed");
@@ -190,7 +191,7 @@ live(
 
 live(
   "the budget counts what a host comes to hold past what it held as it started, not what it holds",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir, keeping, { keeping: 100 * MIB });
       // It starts holding 3 GiB, and comes to hold no more.
@@ -205,7 +206,7 @@ live(
 
 live(
   "an exec queued as the host was found past the budget is told why, as it runs on the host started again",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir, keeping, { keeping: 100 * MIB }, false);
       const sessionId = await session(setup, dir, "checkpointed");
@@ -227,7 +228,7 @@ live(
 
 live(
   "a host past the budget whose session has no checkpoint committed is started again afresh, as the next exec is told",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       // An ephemeral session commits none, as no exec of a checkpointed one
       // ends without one.
@@ -246,7 +247,7 @@ live(
 
 live(
   "a host past the budget of a checkpointed session that has committed no checkpoint, its only exec having failed, is started again afresh, as the next exec is told",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir, keeping, { keeping: 100 * MIB }, false);
       const sessionId = await session(setup, dir, "checkpointed");
@@ -287,7 +288,7 @@ live(
 
 live(
   "a host whose memory cannot be told, as it starts or once it has run, is reported once for each host, and only where the budget covers its runtime",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const untoldReports = () =>
         reported().filter((line) =>
@@ -334,7 +335,7 @@ live(
 
 live(
   "a host its checkpoint restores already past the budget is not started again after every exec: the budget stands down for the session, its next exec told so, once",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir, keeping, { keeping: 100 * MIB });
       setup.restoredHolds = 120 * MIB;
@@ -363,7 +364,7 @@ live(
 
 live(
   "a runtime that keeps nothing of its cells has no budget by default, however much its host comes to hold, as a Python session holding a model does",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir, bunAdapter);
       const sessionId = await session(setup, dir, "checkpointed");
@@ -382,7 +383,7 @@ live(
 slow(
   "a runtime that keeps nothing of its cells is held to a budget given for all runtimes or for it, its own before all's, the notice saying only what it grew by",
   "its stores are on a disk",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       for (const budget of [
         { all: 100 * MIB },
@@ -422,7 +423,7 @@ slow(
 
 live(
   "a host within the budget, one whose memory cannot be told, one whose exec ends while the sandbox is saved until it runs on, and no budget, are left as they are",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       // Within the budget, at it exactly.
       const within = managerFor(dir, keeping, { keeping: 100 * MIB });
@@ -473,7 +474,7 @@ live(
 
 live(
   "the budget of a runtime that keeps something of each cell is 2 GiB unless given, and each budget a whole number of bytes",
-  promised(async () => {
+  reporting(async () => {
     await withTempDir(async (dir) => {
       const setup = managerFor(dir, keeping);
       const sessionId = await session(setup, dir, "checkpointed");

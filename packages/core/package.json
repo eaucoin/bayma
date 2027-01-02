@@ -11,6 +11,8 @@
   "dependencies": {
     "@bayma/core": "workspace:*",
     "@bayma/criu": "workspace:*",
+    "@bayma/model": "workspace:*",
+    "@bayma/persistence": "workspace:*",
     "@bayma/process": "workspace:*",
     "@bayma/runtime-host": "workspace:*",
     "@bayma/sandbox": "workspace:*",

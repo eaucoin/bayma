@@ -14,11 +14,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, join } from "node:path";
-import {
-  assertSafePersistedId,
-  createOpaqueId,
-  SAFE_PERSISTED_ID_PATTERN,
-} from "../ids.ts";
+import { ManifestFile } from "@bayma/persistence";
+import { Schema } from "effect";
+import { assertSafePersistedId, createOpaqueId } from "../ids.ts";
+import { withoutUndefined } from "../without-undefined.ts";
 
 export type CheckpointPayloadKind =
   "json-inline" | "binary-sidecar" | "text-sidecar";
@@ -78,6 +77,10 @@ export interface CheckpointReadResult {
   checkpoint: SessionCheckpoint | null;
   failure?: string;
 }
+
+const decodeManifest = Schema.decodeUnknownSync(ManifestFile, {
+  onExcessProperty: "error",
+});
 
 function sha256(data: Buffer | string): string {
   return createHash("sha256").update(data).digest("hex");
@@ -530,61 +533,8 @@ export class CheckpointStore {
   }
 
   validate(sessionId: string, checkpoint: SessionCheckpoint): void {
-    const allowedKeys = new Set([
-      "revision",
-      "schemaVersion",
-      "updatedAtMs",
-      "runtimeId",
-      "codecId",
-      "codecVersion",
-      "payloadKind",
-      "payloadPath",
-      "inlineJson",
-      "byteLength",
-      "sha256",
-      "compatibility",
-    ]);
-    if (
-      !Object.keys(checkpoint).every((key) => allowedKeys.has(key)) ||
-      checkpoint.schemaVersion !== CHECKPOINT_MANIFEST_SCHEMA_VERSION ||
-      typeof checkpoint.runtimeId !== "string" ||
-      checkpoint.runtimeId.length === 0 ||
-      typeof checkpoint.codecId !== "string" ||
-      checkpoint.codecId.length === 0 ||
-      !Number.isInteger(checkpoint.codecVersion) ||
-      checkpoint.codecVersion < 1 ||
-      !Number.isInteger(checkpoint.byteLength) ||
-      checkpoint.byteLength < 0 ||
-      checkpoint.byteLength > MAX_CHECKPOINT_PAYLOAD_BYTES ||
-      !/^[0-9a-f]{64}$/i.test(checkpoint.sha256) ||
-      !checkpoint.compatibility ||
-      typeof checkpoint.compatibility !== "object" ||
-      Array.isArray(checkpoint.compatibility) ||
-      !Object.entries(checkpoint.compatibility).every(
-        ([key, value]) =>
-          [
-            "runtimeVersion",
-            "languageVersion",
-            "adapterVersion",
-            "platform",
-            "arch",
-          ].includes(key) &&
-          (value === undefined || typeof value === "string"),
-      ) ||
-      typeof checkpoint.revision !== "string" ||
-      !SAFE_PERSISTED_ID_PATTERN.test(checkpoint.revision) ||
-      !Number.isFinite(checkpoint.updatedAtMs) ||
-      checkpoint.updatedAtMs < 0
-    ) {
-      throw new Error("checkpoint manifest shape is invalid");
-    }
+    decodeManifest(withoutUndefined(checkpoint));
     if (checkpoint.payloadKind === "json-inline") {
-      if (!Object.hasOwn(checkpoint, "inlineJson")) {
-        throw new Error("inline checkpoint JSON payload is missing");
-      }
-      if (checkpoint.payloadPath !== undefined) {
-        throw new Error("inline checkpoint may not name a sidecar payload");
-      }
       const bytes = serializeCheckpointJson(checkpoint.inlineJson);
       const byteLength = Buffer.byteLength(bytes);
       assertCheckpointSize(byteLength);
@@ -596,21 +546,6 @@ export class CheckpointStore {
         throw new Error("checkpoint inline JSON checksum mismatch");
       }
       return;
-    }
-    if (
-      checkpoint.payloadKind !== "binary-sidecar" &&
-      checkpoint.payloadKind !== "text-sidecar"
-    ) {
-      throw new Error("checkpoint payload kind is invalid");
-    }
-    if (!checkpoint.payloadPath) {
-      throw new Error("checkpoint sidecar payload path is missing");
-    }
-    if (checkpoint.inlineJson !== undefined) {
-      throw new Error("sidecar checkpoint may not contain inline JSON");
-    }
-    if (basename(checkpoint.payloadPath) !== checkpoint.payloadPath) {
-      throw new Error("checkpoint sidecar payload path must be a filename");
     }
     const absolutePath = this.payloadPath(sessionId, checkpoint.payloadPath);
     if (!existsSync(absolutePath)) {
