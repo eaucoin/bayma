@@ -66,6 +66,7 @@
       "version": "0.15.30",
       "dependencies": {
         "@bayma/core": "workspace:*",
+        "@bayma/trial": "workspace:*",
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
       },
@@ -78,6 +79,19 @@
       "version": "0.15.30",
       "dependencies": {
         "@bayma/core": "workspace:*",
+        "@effect/platform-bun": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
+    "packages-build/trial": {
+      "name": "@bayma/trial",
+      "version": "0.15.30",
+      "dependencies": {
+        "@bayma/mcp-surface": "workspace:*",
+        "@bayma/model": "workspace:*",
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
       },
@@ -316,7 +330,9 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@bayma/recording": "workspace:*",
         "@bayma/testing": "workspace:*",
+        "@bayma/trial": "workspace:*",
       },
     },
     "packages-generated/docker": {
@@ -559,6 +575,8 @@
     "@bayma/toolbelt": ["@bayma/toolbelt@workspace:packages-engine/toolbelt"],
 
     "@bayma/tooling": ["@bayma/tooling@workspace:tooling"],
+
+    "@bayma/trial": ["@bayma/trial@workspace:packages-build/trial"],
 
     "@effect/openapi-generator": ["@effect/openapi-generator@4.2.3", "", { "dependencies": { "swagger2openapi": "^7.0.8" }, "peerDependencies": { "@effect/platform-node": "^4.2.3", "effect": "^4.2.3" }, "bin": { "openapigen": "./dist/bin.js" } }, "sha512-aOBnlrs/qPSElMscdZeDNnMw8tWL4Y7jV/w9EYSp2jR6sVF69MFblUFYkwILwrq/A9rmah3nRUglk0vvlC3/Tw=="],
 

@@ -3,7 +3,7 @@ import { Effect, type Schema, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { type Exchange } from "./normal.ts";
-import { ServerFailed } from "./server.ts";
+import { ServerFailed } from "@bayma/trial";
 
 /**
  * Each command told or asked wrongly or rightly, whose answer depends on nothing but bayma. None

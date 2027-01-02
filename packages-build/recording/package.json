@@ -6,6 +6,7 @@
   "exports": "./src/index.ts",
   "dependencies": {
     "@bayma/core": "workspace:*",
+    "@bayma/trial": "workspace:*",
     "@effect/platform-bun": "catalog:",
     "effect": "catalog:"
   },

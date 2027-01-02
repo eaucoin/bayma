@@ -3,7 +3,7 @@ import { Effect, Ref, Schema } from "effect";
 
 import { type Cells } from "./cells.ts";
 import { type Exchange } from "./normal.ts";
-import { type Server } from "./server.ts";
+import { type Server } from "@bayma/trial";
 
 type Json = Schema.Json;
 

@@ -9,5 +9,4 @@ export * from "./commands.ts";
 export * from "./conversation.ts";
 export * from "./differences.ts";
 export * from "./normal.ts";
-export * from "./server.ts";
 export * from "./telemetry.ts";

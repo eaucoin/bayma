@@ -18,10 +18,17 @@ export type Given = Scope.Scope | TestClock.TestClock | TestConsole.TestConsole;
 /** The longest a slow test may take, unless it says longer. */
 const SLOW_MILLIS = 60_000;
 
-/** Whether the slow tests are run: where RUN_SLOW_TESTS is set. They are always listed. */
-const slowTestsRun = Config.Boolean("RUN_SLOW_TESTS").pipe(
-  Config.withDefault(false),
-);
+/**
+ * Whether a slow test is run: where RUN_SLOW_TESTS is set, and the variable that names what it
+ * `needs`, if it needs anything. They are always listed.
+ */
+const slowTestRuns = (needs: string | undefined): Config.Config<boolean> =>
+  Config.all([
+    Config.Boolean("RUN_SLOW_TESTS").pipe(Config.withDefault(false)),
+    needs === undefined
+      ? Config.succeed("nothing")
+      : Config.String(needs).pipe(Config.withDefault("")),
+  ]).pipe(Config.map(([run, has]) => run && has !== ""));
 
 // eslint-disable-next-line no-restricted-properties -- bun's runner is given promises, which this makes of every test
 const run = Effect.runPromise;
@@ -82,7 +89,10 @@ export const live = <E>(
   );
 };
 
-/** A live test that is slow, and `why`: run only where the slow tests are. */
+/**
+ * A live test that is slow, and `why`: run only where the slow tests are, and where the variable it
+ * `needs` names something.
+ */
 export const slow = <E>(
   name: string,
   why: string,
@@ -90,10 +100,11 @@ export const slow = <E>(
   {
     millis = SLOW_MILLIS,
     where = true,
-  }: Asking & { readonly millis?: number } = {},
+    needs,
+  }: Asking & { readonly millis?: number; readonly needs?: string } = {},
 ): void => {
   // eslint-disable-next-line no-restricted-properties -- a test is declared as its file is loaded, which nothing waits for
-  const skipped = !Effect.runSync(slowTestsRun);
+  const skipped = !Effect.runSync(slowTestRuns(needs));
   declared.skipIf(skipped || !where)(
     `${name} (slow: ${why})`,
     () => run(leavingNothing(effect).pipe(Effect.provide(BunServices.layer))),

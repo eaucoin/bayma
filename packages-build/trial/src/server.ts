@@ -34,6 +34,19 @@ const Message = Schema.fromJsonString(
   }),
 );
 
+/** Sends `pid` the signal `name`, where it has not ended, and waits for nothing. */
+export const signal = (
+  pid: number,
+  name: ChildProcess.Signal,
+): Effect.Effect<void> =>
+  Effect.ignore(
+    Effect.try({
+      // eslint-disable-next-line no-restricted-globals -- Effect's kill waits for the end of what it signals
+      try: () => process.kill(pid, name),
+      catch: () => "it has ended",
+    }),
+  );
+
 /** A connection to a server, over which it is asked one thing after another. */
 export interface Server {
   /** What the server answers `method` with: its result, or its error. */
@@ -44,6 +57,13 @@ export interface Server {
   readonly tell: (method: string) => Effect.Effect<void>;
   /** The methods of what the server has said unasked, each once, sorted. */
   readonly heard: Effect.Effect<ReadonlyArray<string>>;
+  /** What the server has said to its operator, on its stderr. */
+  readonly said: Effect.Effect<string>;
+  readonly pid: number;
+  /** Sends the server `signal`. */
+  readonly signal: (signal: ChildProcess.Signal) => Effect.Effect<void>;
+  /** Waits for the server's end: what it exited with, or nothing where a signal ended it. */
+  readonly ended: Effect.Effect<number | undefined>;
 }
 
 /** Starts `command`; its end, which closing the scope waits for, is asked by closing its input. */
@@ -152,5 +172,9 @@ export const serve = Effect.fn("serve")(function* (
     }),
     tell: (method) => send({ jsonrpc: "2.0", method }),
     heard: Effect.map(Ref.get(unasked), (known) => [...known].toSorted()),
+    said: Ref.get(complaints),
+    pid: child.pid,
+    signal: (name) => signal(child.pid, name),
+    ended: Effect.orElseSucceed(child.exitCode, () => undefined),
   };
 });

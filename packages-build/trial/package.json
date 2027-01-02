@@ -1,0 +1,16 @@
+{
+  "name": "@bayma/trial",
+  "private": true,
+  "version": "0.15.30",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@bayma/mcp-surface": "workspace:*",
+    "@bayma/model": "workspace:*",
+    "@effect/platform-bun": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

@@ -3,6 +3,7 @@
  * the recording does, or, with --write, records it.
  */
 import { runMain } from "@bayma/core";
+import { serve } from "@bayma/trial";
 import { BunHttpServer } from "@effect/platform-bun";
 import {
   Config,
@@ -22,7 +23,6 @@ import { COMMANDS, commandLine } from "./commands.ts";
 import { firstSitting, secondSitting, surface } from "./conversation.ts";
 import { differences } from "./differences.ts";
 import { type Exchange, normal, type Places } from "./normal.ts";
-import { serve } from "./server.ts";
 import { collector, namesIn } from "./telemetry.ts";
 
 type Json = Schema.Json;

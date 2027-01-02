@@ -30,6 +30,8 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@bayma/testing": "workspace:*"
+    "@bayma/recording": "workspace:*",
+    "@bayma/testing": "workspace:*",
+    "@bayma/trial": "workspace:*"
   }
 }
