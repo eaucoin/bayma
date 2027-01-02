@@ -52,7 +52,7 @@ slow(
         cwd: process.cwd(),
       });
       const sessionId = created.session.session_id;
-      // Each call returns while its exec still runs, or waits to.
+      // Each call returns while its exec runs, or waits to: the first has started by then.
       const execIds: string[] = [];
       for (const code of ["await Bun.sleep(1_000)", "40 + 2"]) {
         const yielded = await client.callTool<{
@@ -61,7 +61,7 @@ slow(
         }>("exec", {
           session_id: sessionId,
           code,
-          yield_time_ms: 0,
+          yield_time_ms: 100,
         });
         expect(yielded.done).toBe(false);
         execIds.push(yielded.exec_id);
