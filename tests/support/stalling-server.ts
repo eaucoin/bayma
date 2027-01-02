@@ -9,4 +9,4 @@ const [stallMs] = process.argv.splice(2, 1);
 
 process.on("SIGUSR2", () => setImmediate(() => Bun.sleepSync(Number(stallMs))));
 
-await import("../../packages/server/src/main.ts");
+await import("../../packages-entrypoints/server/src/main.ts");

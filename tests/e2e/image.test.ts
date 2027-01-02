@@ -9,13 +9,10 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import {
-  describeExecNotice,
-  DOCTOR_RESULT_SCHEMA_VERSION,
-  doctorSuccessOutput,
-  RUNTIME_IDS,
-  type RuntimeId,
-} from "@bayma/engine";
+import { told } from "@bayma/mcp-surface";
+import { RUNTIME_IDS, type RuntimeId } from "@bayma/model";
+import { DOCTOR_SCHEMA_VERSION, doctorRecord } from "@bayma/server";
+import { Option } from "effect";
 import {
   holdConnections,
   PROBE_CONNECTIONS,
@@ -245,7 +242,7 @@ slow(
       expect(doctor.exitCode).toBe(0);
       // Without the options that let CRIU run, doctor names them.
       expect(JSON.parse(doctor.stdout)).toEqual({
-        schemaVersion: DOCTOR_RESULT_SCHEMA_VERSION,
+        schemaVersion: DOCTOR_SCHEMA_VERSION,
         status: "passed",
         runtimes: RUNTIME_IDS,
         processSnapshots: {
@@ -282,9 +279,7 @@ slow(
         "json",
       ]);
       expect(doctor.exitCode).toBe(0);
-      expect(doctor.stdout).toBe(
-        doctorSuccessOutput(["bun"], undefined) + "\n",
-      );
+      expect(doctor.stdout).toBe(doctorRecord(["bun"], Option.none()) + "\n");
     } finally {
       rmSync(home, { recursive: true, force: true });
     }
@@ -615,8 +610,7 @@ slow(
             `${runtimeId}: ${same ? "the same runtime as" : "another runtime than"} ${RELEASED}'s`,
           );
           const whole =
-            read.notice ===
-            describeExecNotice({ returnedFrom: "process_snapshot" });
+            read.notice === told({ returnedFrom: "process_snapshot" });
           came[runtimeId] = {
             whole,
             result: whole ? read.result_text?.trim() : undefined,
@@ -694,7 +688,7 @@ slow(
         }).toEqual({
           status: "ok",
           result: "('closed', 'closed')",
-          notice: describeExecNotice({ returnedFrom: "process_snapshot" }),
+          notice: told({ returnedFrom: "process_snapshot" }),
         });
         await second.client.callTool("session.close", {
           session_id: sessionId,
@@ -968,7 +962,7 @@ slow(
     // runtime, of the kernel's SIGKILL; CRIU, which ran a restored one, of
     // itself, as its tree did, or of the kernel's SIGKILL too: the kernel
     // kills it, not the server, where the server asks for memory while the
-    // tree's is still being freed (packages/core/src/runtime/memory-kills.ts).
+    // tree's is still being freed (packages-clients/process/src/cgroup.ts).
     const killed = (snapshot: ExecSnapshot, ...endings: string[]) => ({
       status: snapshot.status,
       killed: endings.some((ended) =>

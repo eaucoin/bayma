@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-// bayma's PID helper (packages/core/native/advance-pids.c), built as the image
+// bayma's PID helper (packages-clients/criu/native/advance-pids.c), built as the image
 // builds it, on kernel settings of a test's own where it sets the counter, and
 // on this namespace's where it climbs it.
 
@@ -19,9 +19,8 @@ const SOURCE = resolve(
   "..",
   "..",
   "..",
-  "..",
-  "packages",
-  "core",
+  "packages-clients",
+  "criu",
   "native",
   "advance-pids.c",
 );

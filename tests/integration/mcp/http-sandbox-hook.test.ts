@@ -7,8 +7,10 @@ import {
   abandonSession,
   launchMcpHttpServer,
 } from "../../support/mcp-http-client.ts";
-import { runSandboxHook } from "@bayma/engine";
-import { runSandboxHookCommand } from "../../support/runtimes.ts";
+import {
+  runSandboxHookCommand,
+  saveLeavingRunning,
+} from "../../support/runtimes.ts";
 
 // What a host that saves and restores the sandbox mcp-http runs in sees of
 // the hook it runs in the sandbox around the save. The clocks do not jump
@@ -500,7 +502,7 @@ slow(
     const server = await launchMcpHttpServer({ bearerToken: TOKEN });
     const connection = await idleConnection(server.url, TOKEN);
     try {
-      await runSandboxHook(server.stateDir, "save", { leavesRunning: true });
+      await saveLeavingRunning(server.stateDir);
       await hook(server.stateDir, "resume");
       await sleep(500);
       expect(connection.isEnded()).toBe(false);

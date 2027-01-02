@@ -1,5 +1,5 @@
 import { expect, promised, slow } from "@bayma/testing";
-import { sessionExecMessagesUri, sessionExecUri } from "@bayma/engine";
+import { messagesUri, execUri } from "@bayma/mcp-surface";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 
 const TEST_TIMEOUT_MS = 10_000;
@@ -24,7 +24,7 @@ slow(
         session_id: sessionId,
         code: "const persisted = 41",
       });
-      const seedExecUri = sessionExecUri(sessionId, seed.exec_id);
+      const seedExecUri = execUri(sessionId, seed.exec_id);
 
       await seedClient.waitForJsonResource<{
         exec: { execId: string; status: string };
@@ -46,11 +46,8 @@ slow(
           session_id: sessionId,
           code: "persisted + 1",
         });
-        const afterExecUri = sessionExecUri(sessionId, after.exec_id);
-        const afterMessagesUri = sessionExecMessagesUri(
-          sessionId,
-          after.exec_id,
-        );
+        const afterExecUri = execUri(sessionId, after.exec_id);
+        const afterMessagesUri = messagesUri(sessionId, after.exec_id);
 
         const exec = await reconnect.waitForJsonResource<{
           exec: { execId: string; status: string };

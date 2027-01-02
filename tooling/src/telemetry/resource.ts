@@ -70,7 +70,10 @@ export function developmentResource(
   env: Record<string, string | undefined>,
 ): Attributes {
   const { version } = JSON.parse(
-    readFileSync(join(REPO_ROOT, "packages", "server", "package.json"), "utf8"),
+    readFileSync(
+      join(REPO_ROOT, "packages-entrypoints", "server", "package.json"),
+      "utf8",
+    ),
   ) as { version: string };
   return {
     [ATTR.serviceName]: DEFAULT_SERVICE_NAME,

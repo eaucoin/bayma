@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { sessionUri } from "@bayma/engine";
+import { sessionUri } from "@bayma/mcp-surface";
 import {
   McpStdioClient,
   waitForSettledExec,
@@ -764,9 +764,7 @@ slow(
         }
       },
       {
-        resolveCreatePolicy: () => ({
-          durabilityMode: "checkpointed",
-        }),
+        durabilityMode: "checkpointed",
       },
     );
   }),

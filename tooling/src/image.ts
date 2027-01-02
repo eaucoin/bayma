@@ -19,7 +19,7 @@ export function imageTags(version: string): string[] {
 
 /**
  * The image's label that says which runtimes it carries, as JSON: each one's
- * digest (packages/core/src/runtime/runtime-digest.ts), so that who replaces
+ * digest (packages-engine/payload/src/payload.ts), so that who replaces
  * one image by another can tell, of their labels alone, which sessions'
  * process snapshots the new one restores.
  */

@@ -2,7 +2,7 @@ import { expect, promised, slow } from "@bayma/testing";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { TOOLBELT_DIR } from "@bayma/engine";
+import { TOOLBELT_DIR } from "@bayma/toolbelt";
 import {
   processEnvironment,
   waitForSettledExec,

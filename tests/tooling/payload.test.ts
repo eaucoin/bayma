@@ -1,7 +1,7 @@
 import { expect, live, promised, slow } from "@bayma/testing";
 import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { RUNTIME_IDS } from "@bayma/engine";
+import { RUNTIME_IDS } from "@bayma/model";
 import { packageManifest } from "../../tooling/src/build.ts";
 import { readManifest } from "../../tooling/src/payload.ts";
 import {

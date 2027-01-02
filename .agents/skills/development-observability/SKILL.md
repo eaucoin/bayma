@@ -15,4 +15,4 @@ bayma's development, its `bun run` scripts and what they run, sends OpenTelemetr
 
 When you change bayma's development tooling, wire OpenTelemetry into what you add as the tooling already does.
 
-bayma itself, its servers and doctor, exports the same way, configured by the same variables wherever it runs; a server the tests start exports only when its test sets them. It records through `packages/core/src/telemetry/`, and the session manager and the MCP layer through their own `telemetry.ts`. When you change bayma, record what you add as the code beside it does.
+bayma itself, its servers and doctor, exports the same way, configured by the same variables wherever it runs; a server the tests start exports only when its test sets them. It records through `packages-core/telemetry`, which its clients' requests (`packages-clients/mcp`) and its sessions (`packages-entrypoints/server/src/measures.ts`) go through too. When you change bayma, record what you add as the code beside it does.

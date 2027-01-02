@@ -1,6 +1,9 @@
 import { expect, promised, slow } from "@bayma/testing";
 import net from "node:net";
-import { sessionExecMessagesUri, sessionExecUri } from "@bayma/engine";
+import {
+  execUri as uriOfExec,
+  messagesUri as uriOfMessages,
+} from "@bayma/mcp-surface";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 
 const TEST_TIMEOUT_MS = 10_000;
@@ -62,8 +65,8 @@ slow(
         code: `console.log("controller")\nawait new Promise((resolve) => setTimeout(resolve, 200))\n1 + 1`,
         yield_time_ms: 25,
       });
-      const execUri = sessionExecUri(sessionId, submitted.exec_id);
-      const messagesUri = sessionExecMessagesUri(sessionId, submitted.exec_id);
+      const execUri = uriOfExec(sessionId, submitted.exec_id);
+      const messagesUri = uriOfMessages(sessionId, submitted.exec_id);
       await observer.subscribeResource(execUri);
       await observer.subscribeResource(messagesUri);
       expect(submitted.done).toBe(false);

@@ -2,7 +2,8 @@ import { expect, promised, slow } from "@bayma/testing";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { doctorSuccessOutput } from "@bayma/engine";
+import { doctorRecord } from "@bayma/server";
+import { Option } from "effect";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   McpStdioClient,
@@ -200,7 +201,7 @@ slow(
       );
       expect({ exitCode: doctor.exitCode, stdout: doctor.stdout }).toEqual({
         exitCode: 0,
-        stdout: doctorSuccessOutput(["bun"], undefined) + "\n",
+        stdout: doctorRecord(["bun"], Option.none()) + "\n",
       });
 
       const status = await run([bayma, "status"], env, home);

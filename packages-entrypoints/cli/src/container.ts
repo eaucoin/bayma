@@ -15,7 +15,7 @@ export type ImageCommand =
 
 /**
  * OpenTelemetry's standard variables, those set: bayma exports its own telemetry where they say
- * (packages/core/src/telemetry/config.ts).
+ * (packages-core/telemetry/src/settings.ts).
  */
 const telemetry = (env: Environment): ReadonlyArray<string> =>
   Object.entries(env)

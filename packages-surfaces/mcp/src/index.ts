@@ -8,4 +8,5 @@ export * from "./http.ts";
 export { ListenFailed } from "./listening.ts";
 export { told } from "./notices.ts";
 export * from "./stdio.ts";
+export * from "./uris.ts";
 export { makeUpdates, type Updates } from "./updates.ts";

@@ -14,14 +14,10 @@ import {
   PAYLOAD_MANIFEST,
   PayloadManifestFile,
 } from "@bayma/payload";
+import { RUNTIME_IDS, type RuntimeId } from "@bayma/model";
+import { bindToolbelt, TOOLBELT_DIR } from "@bayma/toolbelt";
 import { BunServices } from "@effect/platform-bun";
 import { Effect, Schema } from "effect";
-import {
-  bindToolbelt,
-  RUNTIME_IDS,
-  type RuntimeId,
-  TOOLBELT_DIR,
-} from "@bayma/engine";
 import { packageManifest } from "./build.ts";
 import { hostPlatformId } from "./platforms.ts";
 import type { ProvisionRecord } from "./provision/index.ts";
@@ -137,7 +133,9 @@ export async function assemblePayload(
     runtimes[runtimeId] = { root, env, envPaths, pathEnvPrepend, pins, digest };
   }
   // Bound here, so this directory runs as a payload in place.
-  bindToolbelt(directory);
+  await Effect.runPromise(
+    bindToolbelt(directory).pipe(Effect.provide(BunServices.layer)),
+  );
   const manifest = join(directory, PAYLOAD_MANIFEST);
   writeJson(manifest, { schemaVersion: 1, version, platform, runtimes });
   readManifest(manifest);

@@ -17,17 +17,16 @@ import {
   startTelemetry as startExporting,
   stopTelemetry as stopExporting,
   telemetryRunning,
-} from "@bayma/engine/telemetry";
+} from "./exporting.ts";
 import { ATTR, METRIC, SCOPE } from "./attributes.ts";
 import type { TestResult } from "./junit.ts";
 import { LineSplitter } from "./output.ts";
 import { developmentResource } from "./resource.ts";
 
 // What development tooling records through. Only OpenTelemetry's API is
-// imported here, which records nothing until bayma's telemetry starts; it
-// starts only when the environment configures it (see
-// packages/core/src/telemetry/config.ts), and until then every function here
-// does nothing.
+// imported here, which records nothing until telemetry starts
+// (./exporting.ts); it starts only when the environment configures it, and
+// until then every function here does nothing.
 
 interface Instruments {
   commandDuration: Histogram;

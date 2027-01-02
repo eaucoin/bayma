@@ -1,5 +1,8 @@
 import { expect, promised, slow } from "@bayma/testing";
-import { sessionExecMessagesUri, sessionExecUri } from "@bayma/engine";
+import {
+  execUri as uriOfExec,
+  messagesUri as uriOfMessages,
+} from "@bayma/mcp-surface";
 import { withMcpStdio } from "../../support/mcp-stdio-client.ts";
 import { expectExactMcpSurface } from "../../support/mcp-surface.ts";
 
@@ -44,8 +47,8 @@ slow(
         stdout_text: string;
         result_text: string;
       };
-      const execUri = sessionExecUri(sessionId, snapshot.exec_id);
-      const messagesUri = sessionExecMessagesUri(sessionId, snapshot.exec_id);
+      const execUri = uriOfExec(sessionId, snapshot.exec_id);
+      const messagesUri = uriOfMessages(sessionId, snapshot.exec_id);
       await client.subscribeResource(execUri);
       await client.subscribeResource(messagesUri);
 

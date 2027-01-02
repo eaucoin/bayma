@@ -39,7 +39,7 @@ function imports(path: string): { specifier: string; dynamic: boolean }[] {
 live(
   "no package bayma ships depends on the tooling",
   promised(() => {
-    for (const manifest of repositoryFiles("packages/*/package.json")) {
+    for (const manifest of repositoryFiles("packages-*/*/package.json")) {
       const { dependencies, devDependencies, peerDependencies } = JSON.parse(
         readFileSync(join(repoRoot, manifest), "utf8"),
       ) as Record<string, Record<string, string> | undefined>;
@@ -50,7 +50,7 @@ live(
       }))
         expect(`${manifest}: ${name}`).not.toMatch(/: @bayma\/tooling$/);
     }
-    for (const source of repositoryFiles("packages").filter((path) =>
+    for (const source of repositoryFiles("packages-*").filter((path) =>
       /\.(ts|js|mjs|cjs)$/.test(path),
     ))
       for (const { specifier } of imports(source))
@@ -63,19 +63,17 @@ live(
   promised(() => {
     // Everything else records through OpenTelemetry's API, which records
     // nothing by itself; the SDK is sdk.ts's alone, and imported only when the
-    // environment configures telemetry. sdk.ts's own unit tests load both, as
-    // no server does.
-    const sdk = "packages/core/src/telemetry/sdk.ts";
-    const sdkTests = "tests/unit/core/telemetry/";
+    // environment configures telemetry. bayma itself needs neither.
+    const sdk = "tooling/src/telemetry/sdk.ts";
     const api = new Set(["@opentelemetry/api", "@opentelemetry/api-logs"]);
-    for (const source of repositoryFiles("packages", "tooling", "tests")) {
-      if (!/\.ts$/.test(source) || source.startsWith(sdkTests)) continue;
+    for (const source of repositoryFiles("packages-*", "tooling", "tests")) {
+      if (!/\.ts$/.test(source)) continue;
       for (const { specifier, dynamic } of imports(source)) {
         if (specifier.startsWith("@opentelemetry/") && !api.has(specifier))
           expect(source).toBe(sdk);
         if (/(^|\/)sdk\.ts$/.test(specifier))
           expect({ source, dynamic }).toEqual({
-            source: "packages/core/src/telemetry/index.ts",
+            source: "tooling/src/telemetry/exporting.ts",
             dynamic: true,
           });
       }
@@ -84,16 +82,15 @@ live(
 );
 
 live(
-  "a program with development tooling, the Node SDK, or gRPC in it is refused",
+  "a program with development tooling or OpenTelemetry's SDK in it is refused",
   promised(() => {
-    const shipped =
-      "node_modules/@opentelemetry/exporter-trace-otlp-proto/build/src/index.js";
-    expect(() => assertShipsOwnTelemetry([shipped])).not.toThrow();
+    expect(() =>
+      assertShipsOwnTelemetry(["packages-core/telemetry/src/index.ts"]),
+    ).not.toThrow();
     for (const [module, what] of [
       ["tooling/src/telemetry/index.ts", "development tooling"],
-      ["node_modules/@opentelemetry/sdk-node/build/src/sdk.js", "Node SDK"],
-      ["node_modules/@grpc/grpc-js/build/src/index.js", "gRPC"],
+      ["node_modules/@opentelemetry/core/build/src/index.js", "SDK"],
     ] as const)
-      expect(() => assertShipsOwnTelemetry([shipped, module])).toThrow(what);
+      expect(() => assertShipsOwnTelemetry([module])).toThrow(what);
   }),
 );

@@ -3,7 +3,7 @@
 //   bayma-sandbox-hook [save|restore|resume|stop] --state-dir PATH
 //                      [--leave-running]
 //
-// It is `bayma sandbox-hook` (packages/core/src/mcp/sandbox-hook-client.ts),
+// It is `bayma sandbox-hook` (packages-surfaces/sandbox-hook/src/command.ts),
 // taking the same arguments and variables and saying the same to the server
 // over the same socket, for a host to run in the sandbox in its place: a host
 // that saves the sandbox whole runs the hook on the path of every save and
@@ -26,7 +26,7 @@
 #include <sys/un.h>
 #include <unistd.h>
 
-// As sandbox-hook-client.ts names them.
+// As src/protocol.ts and src/command.ts name them.
 #define MODE_VARIABLE "GVISOR_SAVE_RESTORE_AUTO_EXEC_MODE"
 #define STOP_REASON_VARIABLE "BAYMA_SANDBOX_STOP_REASON"
 #define MAX_STOP_REASON_BYTES 256

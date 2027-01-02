@@ -1,42 +1,6 @@
-// bayma's telemetry: the traces, metrics, and logs of bayma itself, its
-// servers and doctor, and of its development, its scripts, provisioning,
-// builds, and test runs, locally and in CI, exported with OpenTelemetry to
-// whatever backend its operator or developer chooses.
-//
-// It is configured only through OpenTelemetry's standard environment
-// variables: https://opentelemetry.io/docs/specs/otel/configuration/sdk-environment-variables/
-// and https://opentelemetry.io/docs/specs/otel/protocol/exporter/
-//
-//   OTEL_EXPORTER_OTLP_ENDPOINT          where to send every signal over OTLP
-//   OTEL_EXPORTER_OTLP_TRACES_ENDPOINT   ...or each signal separately
-//   OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
-//   OTEL_EXPORTER_OTLP_LOGS_ENDPOINT
-//   OTEL_EXPORTER_OTLP_PROTOCOL          http/protobuf, the default, or
-//                                        http/json, and the per-signal
-//                                        OTEL_EXPORTER_OTLP_*_PROTOCOL
-//   OTEL_EXPORTER_OTLP_HEADERS           authentication, and the per-signal
-//                                        OTEL_EXPORTER_OTLP_*_HEADERS
-//   OTEL_TRACES_EXPORTER                 each signal's exporter: otlp or none
-//   OTEL_METRICS_EXPORTER
-//   OTEL_LOGS_EXPORTER
-//   OTEL_SERVICE_NAME                    bayma, or bayma-development, unless set
-//   OTEL_RESOURCE_ATTRIBUTES             more attributes for every signal
-//   OTEL_METRIC_EXPORT_INTERVAL          and the SDK's other variables
-//   OTEL_LOG_LEVEL                       the SDK's own diagnostics, on stderr
-//   OTEL_SDK_DISABLED=true               turns it all off
-//
-// All are as the specification describes, with five differences. Nothing is
-// exported, and the SDK is not even loaded, until a variable names somewhere
-// to export to. Each signal is exported only when an endpoint or an exporter
-// is set for it, or for every signal: an endpoint for logs alone exports logs
-// alone. And bayma exports over OTLP's HTTP protocols alone: a server serving
-// MCP over stdio owns stdout, where the console exporters would write, and
-// OTLP over gRPC would bring a gRPC client into what bayma ships. A variable set to
-// the empty string counts as unset, as otel.env.example's are and as CI sets
-// one whose secret is missing. And metrics are read every interval but sent
-// only where a reading has changed since they were last sent, as an idle
-// server has nothing new to tell; delta sums and histograms, the first export
-// after a restore, and an export at least every five minutes are always sent.
+// Which signals development exports, and how, as the environment says through
+// OpenTelemetry's variables: packages-core/telemetry/src/settings.ts says which
+// there are, and how bayma reads them.
 
 export const SIGNALS = ["traces", "metrics", "logs"] as const;
 export type Signal = (typeof SIGNALS)[number];

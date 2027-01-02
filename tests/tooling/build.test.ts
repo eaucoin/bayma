@@ -5,7 +5,7 @@ import { packageManifest } from "../../tooling/src/build.ts";
 const repoRoot = resolve(import.meta.dir, "..", "..");
 
 live(
-  "the server's manifest is packages/server and carries the version",
+  "the server's manifest is packages-entrypoints/server's and carries the version",
   promised(() => {
     const manifest = packageManifest(repoRoot);
     expect(manifest.name).toBe("@bayma/server");

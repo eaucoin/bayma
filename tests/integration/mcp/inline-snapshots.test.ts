@@ -1,11 +1,13 @@
 import { expect, promised, slow } from "@bayma/testing";
-import { TRUNCATION_MARKER_MAX_BYTES } from "@bayma/engine";
 import { INSPECTION } from "@bayma/runtime-bun";
 import {
   waitForSettledExec,
   withMcpStdio,
   type ExecSnapshot,
 } from "../../support/mcp-stdio-client.ts";
+
+/** As many bytes as what stands for what a cut text lost may be. */
+const TRUNCATION_MARKER_MAX_BYTES = 64;
 
 slow(
   "inline snapshots support waiting and truncation",

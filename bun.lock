@@ -4,32 +4,12 @@
   "workspaces": {
     "": {
       "name": "bayma",
-      "dependencies": {
-        "@modelcontextprotocol/client": "2.0.0",
-        "@modelcontextprotocol/core": "2.0.0",
-        "@modelcontextprotocol/node": "2.0.0",
-        "@modelcontextprotocol/server": "2.0.0",
-        "@opentelemetry/api": "1.9.1",
-        "@opentelemetry/api-logs": "0.222.0",
-        "@opentelemetry/context-async-hooks": "2.11.0",
-        "@opentelemetry/core": "2.11.0",
-        "@opentelemetry/exporter-logs-otlp-http": "0.222.0",
-        "@opentelemetry/exporter-logs-otlp-proto": "0.222.0",
-        "@opentelemetry/exporter-metrics-otlp-http": "0.222.0",
-        "@opentelemetry/exporter-metrics-otlp-proto": "0.222.0",
-        "@opentelemetry/exporter-trace-otlp-http": "0.222.0",
-        "@opentelemetry/exporter-trace-otlp-proto": "0.222.0",
-        "@opentelemetry/resources": "2.11.0",
-        "@opentelemetry/sdk-logs": "0.222.0",
-        "@opentelemetry/sdk-metrics": "2.11.0",
-        "@opentelemetry/sdk-trace-base": "2.11.0",
-        "zod": "4.3.6",
-      },
       "devDependencies": {
-        "@bayma/engine": "workspace:*",
         "@bayma/languages": "workspace:*",
+        "@bayma/mcp-surface": "workspace:*",
         "@bayma/model": "workspace:*",
         "@bayma/payload": "workspace:*",
+        "@bayma/process": "workspace:*",
         "@bayma/runtime-bun": "workspace:*",
         "@bayma/runtime-cpp": "workspace:*",
         "@bayma/runtime-dotnet-script": "workspace:*",
@@ -37,11 +17,17 @@
         "@bayma/runtime-lean": "workspace:*",
         "@bayma/runtime-python": "workspace:*",
         "@bayma/runtime-rust": "workspace:*",
+        "@bayma/sandbox": "workspace:*",
+        "@bayma/sandbox-hook": "workspace:*",
         "@bayma/server": "workspace:*",
         "@bayma/sessions": "workspace:*",
+        "@bayma/telemetry": "workspace:*",
         "@bayma/testing": "workspace:*",
+        "@bayma/toolbelt": "workspace:*",
         "@bayma/tooling": "workspace:*",
         "@effect/platform-bun": "catalog:",
+        "@modelcontextprotocol/client": "catalog:",
+        "@modelcontextprotocol/core": "2.0.0",
         "@types/node": "26.6.2",
         "bun-types": "1.5.0",
         "effect": "catalog:",
@@ -470,48 +456,28 @@
         "@bayma/testing": "workspace:*",
       },
     },
-    "packages/core": {
-      "name": "@bayma/engine",
-      "version": "0.15.29",
-      "dependencies": {
-        "@bayma/core": "workspace:*",
-        "@bayma/criu": "workspace:*",
-        "@bayma/languages": "workspace:*",
-        "@bayma/model": "workspace:*",
-        "@bayma/payload": "workspace:*",
-        "@bayma/persistence": "workspace:*",
-        "@bayma/process": "workspace:*",
-        "@bayma/runtime-host": "workspace:*",
-        "@bayma/sandbox": "workspace:*",
-        "@bayma/sessions": "workspace:*",
-        "@effect/platform-bun": "catalog:",
-        "effect": "catalog:",
-      },
-    },
-    "packages/server": {
-      "name": "@bayma/server-before",
-      "version": "0.15.29",
-      "devDependencies": {
-        "@bayma/core": "workspace:*",
-        "@bayma/engine": "workspace:*",
-        "@bayma/runtime-bun": "workspace:*",
-        "@bayma/runtime-cpp": "workspace:*",
-        "@bayma/runtime-dotnet-script": "workspace:*",
-        "@bayma/runtime-go": "workspace:*",
-        "@bayma/runtime-lean": "workspace:*",
-        "@bayma/runtime-python": "workspace:*",
-        "@bayma/runtime-rust": "workspace:*",
-      },
-    },
     "tooling": {
       "name": "@bayma/tooling",
       "version": "0.15.29",
       "dependencies": {
-        "@bayma/engine": "workspace:*",
+        "@bayma/model": "workspace:*",
         "@bayma/payload": "workspace:*",
+        "@bayma/toolbelt": "workspace:*",
         "@effect/platform-bun": "catalog:",
         "@opentelemetry/api": "1.9.1",
         "@opentelemetry/api-logs": "0.222.0",
+        "@opentelemetry/context-async-hooks": "2.11.0",
+        "@opentelemetry/core": "2.11.0",
+        "@opentelemetry/exporter-logs-otlp-http": "0.222.0",
+        "@opentelemetry/exporter-logs-otlp-proto": "0.222.0",
+        "@opentelemetry/exporter-metrics-otlp-http": "0.222.0",
+        "@opentelemetry/exporter-metrics-otlp-proto": "0.222.0",
+        "@opentelemetry/exporter-trace-otlp-http": "0.222.0",
+        "@opentelemetry/exporter-trace-otlp-proto": "0.222.0",
+        "@opentelemetry/resources": "2.11.0",
+        "@opentelemetry/sdk-logs": "0.222.0",
+        "@opentelemetry/sdk-metrics": "2.11.0",
+        "@opentelemetry/sdk-trace-base": "2.11.0",
         "effect": "catalog:",
         "fast-xml-parser": "5.11.1",
         "typescript": "5.9.3",
@@ -539,8 +505,6 @@
     "@bayma/docker": ["@bayma/docker@workspace:packages-clients/docker"],
 
     "@bayma/docker-generated": ["@bayma/docker-generated@workspace:packages-generated/docker"],
-
-    "@bayma/engine": ["@bayma/engine@workspace:packages/core"],
 
     "@bayma/generate": ["@bayma/generate@workspace:packages-build/generate"],
 
@@ -584,8 +548,6 @@
 
     "@bayma/server": ["@bayma/server@workspace:packages-entrypoints/server"],
 
-    "@bayma/server-before": ["@bayma/server-before@workspace:packages/server"],
-
     "@bayma/sessions": ["@bayma/sessions@workspace:packages-engine/sessions"],
 
     "@bayma/static": ["@bayma/static@workspace:packages-build/static"],
@@ -608,13 +570,9 @@
 
     "@exodus/schemasafe": ["@exodus/schemasafe@1.3.0", "", {}, "sha512-5Aap/GaRupgNx/feGBwLLTVv8OQFfv3pq2lPRzPg9R+IOBnDgghTGW7l7EuVXOvg5cc/xSAlRW8rBrjIC3Nvqw=="],
 
-    "@hono/node-server": ["@hono/node-server@1.19.17", "", { "peerDependencies": { "hono": "^4" } }, "sha512-dSneS5qhiauZWGDCeK4o695Xd9nUNjviSZCMQrj10eetr8Uln1ucn6bbphOM6UynAMMtNIzZNSpL9vnASJwrPQ=="],
-
     "@modelcontextprotocol/client": ["@modelcontextprotocol/client@2.0.0", "", { "dependencies": { "@modelcontextprotocol/core": "2.0.0", "cross-spawn": "^7.0.5", "eventsource": "^3.0.2", "eventsource-parser": "^3.0.0", "jose": "^6.1.3", "pkce-challenge": "^5.0.0", "zod": "^4.2.0" } }, "sha512-8f1OghQ2rjzIOfqgUCP+8GiUWqRs89njoWLNqAe8kWmDePv3s1fZXseej+QXemssEuuOvLLmLO/kqM3IQHtISw=="],
 
     "@modelcontextprotocol/core": ["@modelcontextprotocol/core@2.0.0", "", { "dependencies": { "zod": "^4.2.0" } }, "sha512-pJCEwGG7Lfr/+PQp9ZTwKXNeO5wzbfKL7H3MYpCorM4oFBoQrdjnBgEoqG+RjhsvS1FKrDbKux+M1HhlnGWqcA=="],
-
-    "@modelcontextprotocol/node": ["@modelcontextprotocol/node@2.0.0", "", { "dependencies": { "@hono/node-server": "^1.19.9" }, "peerDependencies": { "@modelcontextprotocol/server": "^2.0.0", "hono": "^4.11.4" }, "optionalPeers": ["hono"] }, "sha512-Y4hAC2XdGDUdDOCbLDOCA4+aL3NUldjsOWlDL/YwpAxrPhRm1xHd7lZ+mLacvZ9t3PaH28wgNoaLQGrIk1P2pg=="],
 
     "@modelcontextprotocol/server": ["@modelcontextprotocol/server@2.0.0", "", { "dependencies": { "@modelcontextprotocol/core": "2.0.0", "zod": "^4.2.0" } }, "sha512-YhHWdHfpFMQfd0prsEnxKeS3Qz3ytIGmsS0sth4KDjnacIT7hxk6hXHkJ9KysxlkvTM+WZAtQbbcUhdoP4Hvtw=="],
 
@@ -711,8 +669,6 @@
     "fast-xml-parser": ["fast-xml-parser@5.11.1", "", { "dependencies": { "@nodable/entities": "^3.0.0", "fast-xml-builder": "^1.2.0", "is-unsafe": "^2.0.0", "path-expression-matcher": "^1.6.2", "strnum": "^2.4.2", "xml-naming": "^0.3.0" }, "bin": { "fxparser": "src/cli/cli.js" } }, "sha512-TBw6K/fxoQGGjCmZDw9w/ZwP3uDcnTM4YH/g+PFRWr8sbe5idXtxNN6vITh4+1ruCZaho6uBFurElsA7F0zzgw=="],
 
     "get-caller-file": ["get-caller-file@2.0.5", "", {}, "sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg=="],
-
-    "hono": ["hono@4.13.8", "", {}, "sha512-/Gng7NfoykZl2pjukW5Z6+8Yxm3BPRf86GTbQnt0SbySkvax4fyL4H3HhY1cCpBGmiW9XDRFzRV+CXK2W8QudQ=="],
 
     "http2-client": ["http2-client@1.4.0", "", {}, "sha512-/ona9o+UvdyxtpObY57s+rOo2tI2hA8WeNX+U1zC89gRXqds6Aa7i5AFUU37wYH6Vn/SQfBQ23OTcI7pRGMyjw=="],
 

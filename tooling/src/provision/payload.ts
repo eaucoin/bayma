@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { RuntimeId } from "@bayma/engine";
+import type { RuntimeId } from "@bayma/model";
 import { recordProvisionLookup } from "../telemetry/index.ts";
 
 /**

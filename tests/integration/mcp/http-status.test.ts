@@ -1,5 +1,5 @@
 import { expect, promised, slow } from "@bayma/testing";
-import type { ExecActivity } from "@bayma/engine";
+import type { ExecActivity } from "@bayma/model";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 
 const TEST_TIMEOUT_MS = 30_000;

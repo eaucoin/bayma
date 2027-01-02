@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import type { RuntimeId } from "@bayma/engine";
+import type { RuntimeId } from "@bayma/model";
 import { readJson, writeJson } from "../shared/files.ts";
 import { ATTR } from "../telemetry/attributes.ts";
 import { inSpan } from "../telemetry/index.ts";

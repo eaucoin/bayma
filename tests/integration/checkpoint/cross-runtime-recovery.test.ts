@@ -2,7 +2,7 @@ import { expect, promised, slow } from "@bayma/testing";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sessionExecUri } from "@bayma/engine";
+import { execUri } from "@bayma/mcp-surface";
 import {
   waitForSettledExec,
   McpStdioClient,
@@ -161,7 +161,7 @@ for (const scenario of RUNTIME_SCENARIOS) {
             status: string;
             messages: Array<{ kind: string; text: string }>;
           };
-        }>(sessionExecUri(sessionId, recovered.exec_id));
+        }>(execUri(sessionId, recovered.exec_id));
         expect(exec.exec.status).toBe("ok");
       } finally {
         await seedClient?.close().catch(() => undefined);

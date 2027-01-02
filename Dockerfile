@@ -54,7 +54,8 @@ COPY --from=node /usr/local/bin/node /usr/local/bin/node
 # bayma's helpers: the PID counter's, and the sandbox hook by itself, for
 # a host that saves the sandbox whole to run on the path of every save and
 # restore in place of `bayma sandbox-hook` (`bayma help`).
-COPY packages/core/native /tmp/native
+COPY packages-clients/criu/native/advance-pids.c \
+     packages-surfaces/sandbox-hook/native/sandbox-hook.c /tmp/native/
 RUN gcc -O2 -Wall -Wextra -Werror -o /usr/local/bin/bayma-advance-pids /tmp/native/advance-pids.c \
  && gcc -O2 -Wall -Wextra -Werror -o /usr/local/bin/bayma-sandbox-hook /tmp/native/sandbox-hook.c \
  && rm -r /tmp/native

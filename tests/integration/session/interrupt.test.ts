@@ -37,9 +37,7 @@ slow(
         ).toBe(true);
       },
       {
-        resolveCreatePolicy: () => ({
-          durabilityMode: "checkpointed",
-        }),
+        durabilityMode: "checkpointed",
       },
     );
   }),

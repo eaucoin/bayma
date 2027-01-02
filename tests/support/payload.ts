@@ -1,14 +1,34 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import {
-  TOOLBELT_INSTALL_LOCK,
-  toolbeltPath,
-  type PathEnvironment,
-} from "@bayma/engine";
+import { layer, payloadDirectory } from "@bayma/payload";
 import { writePayload as written } from "@bayma/payload/testing";
 import { BunServices } from "@effect/platform-bun";
-import { Effect } from "effect";
+import { placesOf } from "@bayma/server";
+import { TOOLBELT_INSTALL_LOCK } from "@bayma/toolbelt";
+import { Effect, Layer, Path } from "effect";
+
+export type PathEnvironment = Readonly<Record<string, string | undefined>>;
+
+const placesIn = (env: PathEnvironment) =>
+  Effect.runSync(
+    placesOf(env, env.HOME ?? homedir()).pipe(Effect.provide(Path.layer)),
+  );
+
+/** Where a bayma run with `env` installs the toolbelt. */
+export const toolbeltPath = (env: PathEnvironment): string =>
+  placesIn(env).toolbelt;
+
+/** What bayma keeps and may make again, where the tests run. */
+export const cacheDirectory = placesIn(process.env).cache;
+
+/** The payload the tests run from, which BAYMA_PAYLOAD_DIR names. */
+export const payloadLayer = Layer.unwrap(
+  Effect.map(payloadDirectory(process.env), (directory) =>
+    layer(directory, process.env),
+  ),
+);
 
 /**
  * A payload on disk whose files exist, so a server can be started from it,

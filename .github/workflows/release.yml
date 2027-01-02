@@ -16,7 +16,7 @@ permissions:
 
 # Development telemetry goes where the repository's secrets and variables of
 # these OpenTelemetry names say; with none set, nothing is exported. See
-# packages/core/src/telemetry/config.ts.
+# packages-core/telemetry/src/settings.ts.
 env:
   OTEL_EXPORTER_OTLP_ENDPOINT: ${{ secrets.OTEL_EXPORTER_OTLP_ENDPOINT }}
   OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: ${{ secrets.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT }}
@@ -49,7 +49,7 @@ jobs:
           node-version: 24
       # The image and the bayma command are released at the tag's version.
       - run: |
-          test "v$(bun -p 'require("./packages/server/package.json").version')" = "$GITHUB_REF_NAME"
+          test "v$(bun -p 'require("./packages-entrypoints/server/package.json").version')" = "$GITHUB_REF_NAME"
       - run: bun install --frozen-lockfile
       - run: bun run build
       # The payload and the image built from it take more disk than some

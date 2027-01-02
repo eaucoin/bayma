@@ -9,7 +9,6 @@ import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
-import { runSandboxHook } from "@bayma/engine";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 import {
   McpStdioClient,
@@ -20,7 +19,11 @@ import {
   type ReceivedMetric,
   type ReceivedSpan,
 } from "../../support/otlp-sink.ts";
-import { launchSpec, runSandboxHookCommand } from "../../support/runtimes.ts";
+import {
+  launchSpec,
+  runSandboxHookCommand,
+  saveLeavingRunning,
+} from "../../support/runtimes.ts";
 import { SOCKET_TEMP_ROOT } from "../../support/temp.ts";
 
 // A server configured to export telemetry records its requests and its
@@ -325,7 +328,7 @@ slow(
           candidate.resource["process.pid"] === server.child.pid,
       );
     try {
-      await runSandboxHook(server.stateDir, "save", { leavesRunning: true });
+      await saveLeavingRunning(server.stateDir);
       expect(await runSandboxHookCommand(server.stateDir, "resume")).toEqual(
         ok,
       );
@@ -378,7 +381,7 @@ slow(
     };
     /** A save that leaves the sandbox running, and its resume, timed as metrics. */
     const liveSave = async () => {
-      await runSandboxHook(server.stateDir, "save", { leavesRunning: true });
+      await saveLeavingRunning(server.stateDir);
       expect(await runSandboxHookCommand(server.stateDir, "resume")).toEqual(
         ok,
       );
@@ -501,7 +504,7 @@ slow(
     };
     try {
       const ok = { status: 0, stderr: "" };
-      await runSandboxHook(server.stateDir, "save", { leavesRunning: true });
+      await saveLeavingRunning(server.stateDir);
       expect(await runSandboxHookCommand(server.stateDir, "resume")).toEqual(
         ok,
       );

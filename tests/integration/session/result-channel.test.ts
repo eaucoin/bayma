@@ -2,7 +2,7 @@ import { expect, promised, slow } from "@bayma/testing";
 import { withEngine } from "../../support/engine-harness.ts";
 
 function texts(
-  exec: { messages: Array<{ kind: string; text: string }> },
+  exec: { messages: readonly { kind: string; text: string }[] },
   kind: string,
 ) {
   return exec.messages

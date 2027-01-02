@@ -1,13 +1,9 @@
 import { expect, promised, slow } from "@bayma/testing";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import {
-  TOOLBELT_DIR,
-  TOOLBELT_VERSION_FILE,
-  toolbeltPath,
-} from "@bayma/engine";
+import { TOOLBELT_DIR, TOOLBELT_VERSION_FILE } from "@bayma/toolbelt";
 import { processEnvironment } from "../../support/mcp-stdio-client.ts";
-import { writePayload } from "../../support/payload.ts";
+import { toolbeltPath, writePayload } from "../../support/payload.ts";
 import { launchSpec } from "../../support/runtimes.ts";
 import { withTempDir } from "../../support/temp.ts";
 

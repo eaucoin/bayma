@@ -1,7 +1,7 @@
 import { expect, live, promised, slow } from "@bayma/testing";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { TOOLBELT_DIR } from "@bayma/engine";
+import { TOOLBELT_DIR } from "@bayma/toolbelt";
 import { MANIFEST } from "@bayma/payload/testing";
 import { PROGRAM, packageManifest } from "../../tooling/src/build.ts";
 import {
@@ -91,7 +91,7 @@ live(
     );
     expect(
       readFileSync(join(repoRoot, ".dockerignore"), "utf8").split("\n"),
-    ).toContain("!packages/core/native/sandbox-hook.c");
+    ).toContain("!packages-surfaces/sandbox-hook/native/sandbox-hook.c");
   }),
 );
 

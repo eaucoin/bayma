@@ -1,8 +1,11 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { askServer } from "@bayma/sandbox-hook";
+import { BunServices } from "@effect/platform-bun";
+import { Effect } from "effect";
 import { PROGRAM } from "../../tooling/src/build.ts";
 
-export { RUNTIME_IDS, type RuntimeId } from "@bayma/engine";
+export { RUNTIME_IDS, type RuntimeId } from "@bayma/model";
 
 // Timeouts shared by every test that launches a real runtime. dotnet-script
 // and the Rust host compile on first start, so their settle budgets are long.
@@ -64,4 +67,15 @@ export async function runSandboxHookCommand(
     new Response(child.stderr).text(),
   ]);
   return { status, stderr };
+}
+
+/** Has the server of `stateDir` ready itself for a save that leaves its sandbox running. */
+export function saveLeavingRunning(stateDir: string): Promise<unknown> {
+  return Effect.runPromise(
+    askServer(stateDir, {
+      mode: "save",
+      leavesRunning: true,
+      hostSyncs: false,
+    }).pipe(Effect.provide(BunServices.layer)),
+  );
 }

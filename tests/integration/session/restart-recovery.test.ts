@@ -6,9 +6,7 @@ slow(
   "a runtime is started",
   promised(async () => {
     const first = await EngineHarness.launch({
-      resolveCreatePolicy: () => ({
-        durabilityMode: "checkpointed",
-      }),
+      durabilityMode: "checkpointed",
     });
     try {
       const actor = first.actor();
@@ -27,7 +25,7 @@ slow(
       });
       try {
         const reconnect = restarted.actor();
-        const listed = restarted.manager.list();
+        const listed = await restarted.list();
         expect(listed.map((session) => session.sessionId)).toContain(sessionId);
         await reconnect.attach(sessionId, "controller");
         const suspended = listed.find(

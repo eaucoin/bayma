@@ -12,7 +12,7 @@ slow(
       try {
         await observer.attach(sessionId, "observer");
         expect(
-          harness.manager.list().map((session) => session.sessionId),
+          (await harness.list()).map((session) => session.sessionId),
         ).toContain(sessionId);
 
         await observer.detach(sessionId);

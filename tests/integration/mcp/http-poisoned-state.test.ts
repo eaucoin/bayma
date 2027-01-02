@@ -1,5 +1,5 @@
 import { expect, promised, slow } from "@bayma/testing";
-import { sessionExecUri, sessionUri } from "@bayma/engine";
+import { execUri, sessionUri } from "@bayma/mcp-surface";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 import {
   keepLegacyCheckpoint,
@@ -100,7 +100,7 @@ slow(
             interruptionReason?: string;
             finishedAtMs?: number;
           };
-        }>(sessionExecUri("sess_recoverable", "exec_poison"));
+        }>(execUri("sess_recoverable", "exec_poison"));
         expect(recoveredExec.exec).toEqual(
           expect.objectContaining({
             status: "interrupted",
@@ -127,7 +127,7 @@ slow(
 
         const quarantinedExec = await client.readJsonResource<{
           exec: { status: string; interruptionReason?: string };
-        }>(sessionExecUri("sess_quarantined", "exec_old"));
+        }>(execUri("sess_quarantined", "exec_old"));
         expect(quarantinedExec.exec).toEqual(
           expect.objectContaining({
             status: "interrupted",

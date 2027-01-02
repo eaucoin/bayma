@@ -5,13 +5,16 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { applyPayloadEnvironment, installToolbelt } from "@bayma/engine";
-import { PAYLOAD_MANIFEST } from "@bayma/payload";
-import { SHUTDOWN_TIMEOUT_MS } from "@bayma/engine/telemetry";
+import { Payload, PAYLOAD_MANIFEST } from "@bayma/payload";
+import { installToolbelt } from "@bayma/toolbelt";
+import { BunServices } from "@effect/platform-bun";
+import { Effect } from "effect";
+import { SHUTDOWN_TIMEOUT_MS } from "../../tooling/src/telemetry/exporting.ts";
 import {
   startTelemetry,
   stopTelemetry,
 } from "../../tooling/src/telemetry/index.ts";
+import { payloadLayer, toolbeltPath } from "./payload.ts";
 
 // What the test harness records, such as the output of the servers it starts,
 // joins the trace of the command that ran the tests. Telemetry starts before
@@ -22,10 +25,18 @@ await startTelemetry();
 
 const payloadDir = resolve(import.meta.dir, "..", "..", "dist", "payload");
 if (existsSync(join(payloadDir, PAYLOAD_MANIFEST))) {
-  await applyPayloadEnvironment(payloadDir);
   // Servers the tests spawn run from the same payload, as the image names its
   // own.
   process.env.BAYMA_PAYLOAD_DIR = payloadDir;
+  const { environment } = await Effect.runPromise(
+    Effect.service(Payload).pipe(
+      Effect.provide(payloadLayer),
+      Effect.provide(BunServices.layer),
+    ),
+  );
+  for (const name of Object.keys(process.env))
+    if (!(name in environment)) delete process.env[name];
+  Object.assign(process.env, environment);
 }
 
 // Servers the tests spawn install the payload's toolbelt under the data
@@ -34,7 +45,12 @@ if (existsSync(join(payloadDir, PAYLOAD_MANIFEST))) {
 const dataHome = mkdtempSync(join(tmpdir(), "bayma-data-"));
 process.env.XDG_DATA_HOME = dataHome;
 if (process.env.BAYMA_PAYLOAD_DIR)
-  await installToolbelt(process.env.BAYMA_PAYLOAD_DIR);
+  await Effect.runPromise(
+    installToolbelt(
+      process.env.BAYMA_PAYLOAD_DIR,
+      toolbeltPath(process.env),
+    ).pipe(Effect.scoped, Effect.provide(BunServices.layer)),
+  );
 
 // A preload's afterAll runs once, after every test file. Exporting what is
 // left gives up after SHUTDOWN_TIMEOUT_MS, which a backend that cannot be

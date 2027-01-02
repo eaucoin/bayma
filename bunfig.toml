@@ -13,7 +13,6 @@ denyWarnings = true
 reportUnusedDisableDirectives = "error"
 plugins = ["./packages-build/lint-rules/src/index.ts"]
 ignorePatterns = [
-  "/packages/",
   "/tests/",
   "/tooling/",
   "/skills/",

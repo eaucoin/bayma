@@ -2,20 +2,26 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
-import {
-  createEngine,
-  type Engine,
-  type ExecRecord,
-  type SessionCreatePolicy,
-  type SessionEvent,
-  type SessionManager,
-  type SessionRole,
-  type SessionSummary,
-} from "@bayma/engine";
+import { Cache } from "@bayma/languages";
+import type {
+  DurabilityMode,
+  Exec,
+  SessionEvent,
+  SessionRole,
+  SessionSummary,
+} from "@bayma/model";
+import { layer as cgroupLayer } from "@bayma/process";
 import { bun } from "@bayma/runtime-bun";
+import { layer as sandboxLayer } from "@bayma/sandbox";
+import { type Engine, openEngine, snapshotterOn } from "@bayma/server";
+import { Clients, type Sessions } from "@bayma/sessions";
+import { layer as telemetryLayer } from "@bayma/telemetry";
+import { BunServices } from "@effect/platform-bun";
+import { Effect, Layer, Option, Scope } from "effect";
+import { cacheDirectory, payloadLayer } from "./payload.ts";
 
 // An in-process engine of Bun's sessions, driven the way the MCP layer
-// drives it: through SessionManager, with one actor id per connected client.
+// drives it, with one actor id per connected client.
 
 const DEFAULT_EVENT_TIMEOUT_MS = 5_000;
 const EXEC_STATUSES_SETTLED = new Set(["ok", "error", "interrupted"]);
@@ -24,13 +30,13 @@ export interface EngineHarnessOptions {
   maxSessions?: number;
   warnUsagePercent?: number;
   stateDir?: string;
-  resolveCreatePolicy?: () => SessionCreatePolicy;
+  /** How durable its sessions are: checkpointed unless given. */
+  durabilityMode?: DurabilityMode;
 }
 
 interface EventWaiter {
   predicate: (event: SessionEvent) => boolean;
   resolve: (event: SessionEvent) => void;
-  reject: (error: Error) => void;
   timeout: ReturnType<typeof setTimeout>;
 }
 
@@ -39,44 +45,63 @@ export class EngineActor {
   readonly actorId = `actor_${randomUUID().slice(0, 8)}`;
   readonly events: SessionEvent[] = [];
   private readonly waiters = new Set<EventWaiter>();
-  private released = false;
-
   private readonly harness: EngineHarness;
 
   constructor(harness: EngineHarness) {
     this.harness = harness;
   }
 
-  get manager(): SessionManager {
-    return this.harness.manager;
-  }
-
-  create(title: string, cwd = process.cwd(), role: SessionRole = "controller") {
-    return this.manager.create(this.actorId, title, cwd, role);
+  create(
+    title: string,
+    cwd = process.cwd(),
+    role: SessionRole = "controller",
+  ): Promise<SessionSummary> {
+    return this.harness.ask(({ create }) =>
+      create({
+        actorId: this.actorId,
+        title,
+        cwd,
+        role,
+        runtimeId: "bun",
+        durabilityMode: this.harness.durabilityMode,
+      }),
+    );
   }
 
   attach(sessionId: string, role: SessionRole): Promise<SessionSummary> {
-    return this.manager.attach(sessionId, this.actorId, role);
+    return this.harness.ask(({ attach }) =>
+      attach(sessionId, this.actorId, role),
+    );
   }
 
   detach(sessionId: string): Promise<SessionSummary> {
-    return this.manager.detach(sessionId, this.actorId);
+    return this.harness.ask(({ detach }) => detach(sessionId, this.actorId));
   }
 
   submit(sessionId: string, code: string): Promise<{ execId: string }> {
-    return this.manager.submitExec(sessionId, this.actorId, code);
+    return this.harness.ask(({ submit }) =>
+      submit(sessionId, this.actorId, code),
+    );
   }
 
   interrupt(sessionId: string): Promise<SessionSummary> {
-    return this.manager.interrupt(sessionId, this.actorId);
+    return this.harness.ask(({ interrupt }) =>
+      interrupt(sessionId, this.actorId),
+    );
   }
 
-  resize(sessionId: string, cols: number, rows: number) {
-    return this.manager.resize(sessionId, this.actorId, cols, rows);
+  resize(
+    sessionId: string,
+    cols: number,
+    rows: number,
+  ): Promise<SessionSummary> {
+    return this.harness.ask(({ resize }) =>
+      resize(sessionId, this.actorId, cols, rows),
+    );
   }
 
   close(sessionId: string): Promise<SessionSummary> {
-    return this.manager.close(sessionId, this.actorId);
+    return this.harness.ask(({ close }) => close(sessionId, this.actorId));
   }
 
   /** Submit code and wait for its `exec/finished` event. */
@@ -84,7 +109,7 @@ export class EngineActor {
     sessionId: string,
     code: string,
     timeoutMs = DEFAULT_EVENT_TIMEOUT_MS,
-  ): Promise<ExecRecord> {
+  ): Promise<Exec> {
     const { execId } = await this.submit(sessionId, code);
     return this.waitForExec(sessionId, execId, timeoutMs);
   }
@@ -93,16 +118,18 @@ export class EngineActor {
     sessionId: string,
     execId: string,
     timeoutMs = DEFAULT_EVENT_TIMEOUT_MS,
-  ): Promise<ExecRecord> {
+  ): Promise<Exec> {
     await this.waitForEvent(
       (event) => event.type === "exec/finished" && event.execId === execId,
       timeoutMs,
     );
-    const record = this.manager.exec(sessionId, execId);
-    if (!EXEC_STATUSES_SETTLED.has(record.status)) {
-      throw new Error(`exec ${execId} finished with status ${record.status}`);
+    const exec = await this.harness.ask((sessions) =>
+      sessions.exec(sessionId, execId),
+    );
+    if (!EXEC_STATUSES_SETTLED.has(exec.status)) {
+      throw new Error(`exec ${execId} finished with status ${exec.status}`);
     }
-    return record;
+    return exec;
   }
 
   waitForEvent(
@@ -115,7 +142,6 @@ export class EngineActor {
       const waiter: EventWaiter = {
         predicate,
         resolve,
-        reject,
         timeout: setTimeout(() => {
           this.waiters.delete(waiter);
           reject(new Error("timed out waiting for session event"));
@@ -136,24 +162,43 @@ export class EngineActor {
     }
   }
 
-  async release(): Promise<void> {
-    if (this.released) return;
-    this.released = true;
-    await this.harness.releaseActor(this);
+  release(): Promise<void> {
+    return this.harness.releaseActor(this);
   }
 }
 
+/** What an engine is run on, as the server has it, exporting nothing. */
+const MACHINE = Layer.mergeAll(
+  cgroupLayer(),
+  sandboxLayer,
+  payloadLayer,
+  Layer.succeed(Cache, { directory: cacheDirectory }),
+  telemetryLayer({
+    environment: {},
+    attributes: {},
+    bearerTokenFile: Option.none(),
+  }),
+).pipe(Layer.provideMerge(BunServices.layer));
+
 export class EngineHarness {
-  private readonly actors = new Map<string, EngineActor>();
+  private readonly actors: Map<string, EngineActor>;
   private stopped = false;
 
-  readonly engine: Engine;
   readonly stateDir: string;
+  readonly durabilityMode: DurabilityMode;
+  private readonly engine: Engine;
   private readonly root: string;
 
-  private constructor(engine: Engine, stateDir: string, root: string) {
+  private constructor(
+    engine: Engine,
+    actors: Map<string, EngineActor>,
+    durabilityMode: DurabilityMode,
+    root: string,
+  ) {
     this.engine = engine;
-    this.stateDir = stateDir;
+    this.actors = actors;
+    this.stateDir = engine.stateDir;
+    this.durabilityMode = durabilityMode;
     this.root = root;
   }
 
@@ -161,29 +206,52 @@ export class EngineHarness {
     options: EngineHarnessOptions = {},
   ): Promise<EngineHarness> {
     const root = mkdtempSync(join(tmpdir(), "bayma-engine-"));
-    const stateDir = resolve(options.stateDir ?? join(root, "state"));
-    let harness: EngineHarness | undefined;
-    const engine = await createEngine(
-      [bun],
-      {
-        stateDir,
-        maxSessions: options.maxSessions ?? 8,
-        warnUsagePercent: options.warnUsagePercent ?? 75,
-        defaultCols: 120,
-        defaultRows: 40,
-        resolveCreatePolicy: options.resolveCreatePolicy,
-      },
-      ({ actorIds, event }) => {
-        for (const actorId of actorIds)
-          harness?.actors.get(actorId)?.deliver(event);
-      },
+    const actors = new Map<string, EngineActor>();
+    const engine = await Effect.runPromise(
+      Effect.gen(function* () {
+        return yield* openEngine({
+          stateDir: resolve(options.stateDir ?? join(root, "state")),
+          settings: {
+            maxSessions: options.maxSessions ?? 8,
+            warnUsagePercent: options.warnUsagePercent ?? 75,
+            cols: 120,
+            rows: 40,
+            memoryBudget: {},
+            checkpointReuse: false,
+          },
+          languages: [bun],
+          clients: {
+            ...Clients.defaultValue(),
+            tell: (actorIds, event) =>
+              Effect.sync(() => {
+                for (const actorId of actorIds)
+                  actors.get(actorId)?.deliver(event);
+              }),
+          },
+          snapshotter: yield* snapshotterOn(process.env.PATH ?? ""),
+        });
+      }).pipe(
+        Effect.provide(MACHINE),
+        // What it runs on lasts as long as the tests do.
+        Scope.provide(Scope.makeUnsafe()),
+      ),
     );
-    harness = new EngineHarness(engine, stateDir, root);
-    return harness;
+    return new EngineHarness(
+      engine,
+      actors,
+      options.durabilityMode ?? "checkpointed",
+      root,
+    );
   }
 
-  get manager(): SessionManager {
-    return this.engine.manager;
+  ask<A, E>(
+    use: (sessions: Sessions["Service"]) => Effect.Effect<A, E>,
+  ): Promise<A> {
+    return Effect.runPromise(use(this.engine.sessions));
+  }
+
+  list(): Promise<ReadonlyArray<SessionSummary>> {
+    return this.ask(({ list }) => list);
   }
 
   actor(): EngineActor {
@@ -192,9 +260,9 @@ export class EngineHarness {
     return actor;
   }
 
-  async releaseActor(actor: EngineActor): Promise<void> {
-    this.actors.delete(actor.actorId);
-    await this.manager.releaseActor(actor.actorId);
+  async releaseActor({ actorId }: EngineActor): Promise<void> {
+    if (this.actors.delete(actorId))
+      await this.ask(({ releaseActor }) => releaseActor(actorId));
   }
 
   /** Shut the engine down but keep the state directory (restart scenarios). */
@@ -202,7 +270,7 @@ export class EngineHarness {
     if (this.stopped) return;
     this.stopped = true;
     for (const actor of [...this.actors.values()]) await actor.release();
-    await this.engine.shutdown();
+    await Effect.runPromise(this.engine.shutdown);
   }
 
   async close(): Promise<void> {

@@ -2,5 +2,5 @@
 *
 !dist/bayma
 !dist/payload
-!packages/core/native/advance-pids.c
-!packages/core/native/sandbox-hook.c
+!packages-clients/criu/native/advance-pids.c
+!packages-surfaces/sandbox-hook/native/sandbox-hook.c

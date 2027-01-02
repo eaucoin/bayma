@@ -3,7 +3,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { sessionExecUri } from "@bayma/engine";
+import { execUri } from "@bayma/mcp-surface";
 import { go } from "@bayma/runtime-go";
 import { lean } from "@bayma/runtime-lean";
 import { launchOf } from "../../support/launch.ts";
@@ -353,7 +353,7 @@ for (const scenario of scenarios) {
               finishedAtMs?: number;
               durationMs?: number;
             };
-          }>(sessionExecUri(sessionId, hanging.exec_id));
+          }>(execUri(sessionId, hanging.exec_id));
           expect(recovered.exec).toEqual(
             expect.objectContaining({
               status: "interrupted",

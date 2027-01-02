@@ -11,11 +11,12 @@ import {
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { sandboxHookSocket } from "@bayma/engine";
-import { launchSpec } from "../../../support/runtimes.ts";
-import { SOCKET_TEMP_ROOT, withTempDir } from "../../../support/temp.ts";
+import { hookSocket } from "@bayma/sandbox-hook";
+import { Effect, Path } from "effect";
+import { launchSpec } from "../../support/runtimes.ts";
+import { SOCKET_TEMP_ROOT, withTempDir } from "../../support/temp.ts";
 
-// The image's sandbox hook by itself (packages/core/native/sandbox-hook.c),
+// The image's sandbox hook by itself (packages-surfaces/sandbox-hook/native/sandbox-hook.c),
 // built as the image builds it, run beside `bayma sandbox-hook`, each a
 // process of its own given the same arguments, variables and working
 // directory: what each tells the server, prints, says on stderr and exits
@@ -26,14 +27,15 @@ const SOURCE = resolve(
   "..",
   "..",
   "..",
-  "..",
-  "packages",
-  "core",
+  "packages-surfaces",
+  "sandbox-hook",
   "native",
   "sandbox-hook.c",
 );
 const MODE_VARIABLE = "GVISOR_SAVE_RESTORE_AUTO_EXEC_MODE";
 const STOP_REASON_VARIABLE = "BAYMA_SANDBOX_STOP_REASON";
+const socketIn = (stateDir: string) =>
+  Effect.runSync(hookSocket(stateDir).pipe(Effect.provide(Path.layer)));
 let built: string;
 let buildDir: string;
 
@@ -81,7 +83,7 @@ async function fakeServer(
     });
   });
   await new Promise<void>((listening) =>
-    server.listen(sandboxHookSocket(dir), listening),
+    server.listen(socketIn(dir), listening),
   );
   return {
     heard,

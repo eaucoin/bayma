@@ -8,14 +8,8 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import {
-  KILLED_FIRST,
-  startToolbeltInstall,
-  TOOLBELT_DIR,
-  TOOLBELT_VERSION_FILE,
-  toolbeltPath,
-  type PathEnvironment,
-} from "@bayma/engine";
+import { KILLED_FIRST } from "@bayma/process";
+import { TOOLBELT_DIR, TOOLBELT_VERSION_FILE } from "@bayma/toolbelt";
 import { launchMcpHttpServer } from "../../support/mcp-http-client.ts";
 import {
   McpStdioClient,
@@ -24,8 +18,10 @@ import {
 import {
   holdToolbeltInstallLock,
   writePayload,
+  type PathEnvironment,
+  toolbeltPath,
 } from "../../support/payload.ts";
-import { launchSpec, runSandboxHookCommand } from "../../support/runtimes.ts";
+import { runSandboxHookCommand } from "../../support/runtimes.ts";
 import { withTempDir } from "../../support/temp.ts";
 
 // A server whose toolbelt is not installed yet answers at once, installing it
@@ -240,93 +236,3 @@ for (const runsOn of ["resume", "restore"] as const)
     }),
     { millis: TEST_TIMEOUT_MS },
   );
-
-slow(
-  "an install killed, by the kernel for its memory or otherwise, is said, and runs again",
-  "a server is started",
-  promised(async () => {
-    await withTempDir(async (dir) => {
-      const env = await serverEnvironment(dir, 0);
-      // The server's cgroup, as the install's kills count in it.
-      const cgroupDir = join(dir, "cgroup");
-      mkdirSync(cgroupDir);
-      const events = join(cgroupDir, "memory.events");
-      writeFileSync(events, "oom 0\noom_kill 0\n");
-      writeFileSync(join(cgroupDir, "memory.max"), `${768 * 2 ** 20}\n`);
-      // Another bayma installing holds each install back until released.
-      const release = holdToolbeltInstallLock(env);
-      const reports: string[] = [];
-      const launch = launchSpec();
-      const install = startToolbeltInstall(
-        { file: launch.command, args: [...launch.args, "install-toolbelt"] },
-        env,
-        (message) => reports.push(message),
-        { retryMs: 100, cgroupDir },
-      );
-      const killed = async (kills: number) => {
-        await until(() => installers(env).length === 1, "the install runs");
-        const [installer] = installers(env);
-        writeFileSync(events, `oom 1\noom_kill ${kills}\n`);
-        process.kill(installer!, "SIGKILL");
-        await until(
-          () => !installers(env).includes(installer!),
-          "the install is killed",
-        );
-      };
-      try {
-        await killed(0);
-        await killed(1);
-        await until(
-          () => reports.length === 4 && installers(env).length === 1,
-          "the install runs again",
-        );
-        expect(reports).toEqual([
-          "bayma: the toolbelt's install was killed (SIGKILL): it is installed again in 0.1 s",
-          "bayma: installing the toolbelt again",
-          "bayma: the toolbelt's install ran out of its memory (768Mi) and was killed by the kernel: it is installed again in 0.1 s",
-          "bayma: installing the toolbelt again",
-        ]);
-        release();
-        await until(() => installed(env), "the toolbelt is installed");
-      } finally {
-        release();
-        await install.stop();
-      }
-    });
-  }),
-  { millis: TEST_TIMEOUT_MS },
-);
-
-slow(
-  "an install that fails is said, and one that has finished is left as it is when stopped",
-  "a server is started",
-  promised(async () => {
-    await withTempDir(async (dir) => {
-      const reports: string[] = [];
-      const launch = launchSpec();
-      const installing = (env: Record<string, string>) =>
-        startToolbeltInstall(
-          { file: launch.command, args: [...launch.args, "install-toolbelt"] },
-          env,
-          (message) => reports.push(message),
-        );
-      const env = await serverEnvironment(dir, 0);
-      // Where the data root cannot be made, the install fails.
-      writeFileSync(join(dir, "file"), "");
-      const failing = installing({ ...env, XDG_DATA_HOME: join(dir, "file") });
-      await until(() => reports.length > 0, "the install fails");
-      await failing.stop();
-      expect(reports).toEqual([
-        "bayma: installing the toolbelt failed: its process exited with code 1",
-      ]);
-
-      const finishing = installing(env);
-      await until(() => installed(env), "the toolbelt is installed");
-      await until(() => installers(env).length === 0, "the install ends");
-      await finishing.stop();
-      expect(installed(env)).toBe(true);
-      expect(reports).toHaveLength(1);
-    });
-  }),
-  { millis: TEST_TIMEOUT_MS },
-);
