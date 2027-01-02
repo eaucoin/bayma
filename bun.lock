@@ -154,6 +154,18 @@
         "@bayma/testing": "workspace:*",
       },
     },
+    "packages-core/telemetry": {
+      "name": "@bayma/telemetry",
+      "version": "0.15.29",
+      "dependencies": {
+        "@bayma/core": "workspace:*",
+        "@effect/platform-node": "catalog:",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
     "packages-core/testing": {
       "name": "@bayma/testing",
       "version": "0.15.29",
@@ -471,6 +483,8 @@
     "@bayma/sessions": ["@bayma/sessions@workspace:packages-engine/sessions"],
 
     "@bayma/static": ["@bayma/static@workspace:packages-build/static"],
+
+    "@bayma/telemetry": ["@bayma/telemetry@workspace:packages-core/telemetry"],
 
     "@bayma/testing": ["@bayma/testing@workspace:packages-core/testing"],
 

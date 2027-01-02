@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./failure": "./src/failure.ts",
     "./operator": "./src/operator.ts",
+    "./token-file": "./src/token-file.ts",
     "./version": "./src/version.ts"
   },
   "dependencies": {
