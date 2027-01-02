@@ -3,6 +3,12 @@ import { Schema } from "effect";
 
 import { CheckpointCommit } from "./checkpoint.ts";
 
+/** The most bytes of a message that are kept, by a runtime that says it and by its server. */
+export const MESSAGE_BYTES = 65_536;
+
+/** What stands in a message for its middle, where there was more of it. */
+export const LEFT_OUT = "…Bayma truncated runtime message…";
+
 export const Envelope = Schema.Union([
   Schema.Struct({
     kind: Schema.Literals(["stdout", "stderr", "result", "error"]),

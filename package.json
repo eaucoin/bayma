@@ -69,6 +69,11 @@
     "@types/node": "26.6.2",
     "bun-types": "1.5.0",
     "effect": "catalog:",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@bayma/languages": "workspace:*",
+    "@bayma/model": "workspace:*",
+    "@bayma/payload": "workspace:*",
+    "@bayma/sessions": "workspace:*",
+    "@effect/platform-bun": "catalog:"
   }
 }

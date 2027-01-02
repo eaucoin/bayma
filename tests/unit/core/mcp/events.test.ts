@@ -1,27 +1,9 @@
 import { expect, live, promised } from "@bayma/testing";
-import { TextDecoder } from "node:util";
 import type { McpServer } from "@modelcontextprotocol/server";
 import {
-  Utf8LineProjector,
   SubscribedResourceUpdatePublisher,
   SERVER_EVENTS_URI,
 } from "@bayma/engine";
-
-live(
-  "the output projector preserves order and UTF-8 line boundaries",
-  promised(() => {
-    const decoder = new TextDecoder();
-    const projector = new Utf8LineProjector();
-    const bytes = new Uint8Array(Buffer.from("alpha\n€beta\n", "utf8"));
-
-    const first = decoder.decode(bytes.slice(0, 8), { stream: true });
-    const second = decoder.decode(bytes.slice(8), { stream: false });
-
-    expect(projector.push(first)).toEqual(["alpha"]);
-    expect(projector.push(second)).toEqual(["€beta"]);
-    expect(projector.finish()).toEqual([]);
-  }),
-);
 
 live(
   "resource update projection coalesces output bursts",

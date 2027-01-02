@@ -10,21 +10,6 @@ export {
 } from "@bayma/process";
 
 /**
- * How a runtime ended that the kernel killed for its memory, as its
- * transport tells it, which its session comes back from rather than being
- * quarantined.
- */
-export class RuntimeMemoryKilled extends Error {
-  readonly kill: MemoryKill;
-
-  constructor(message: string, kill: MemoryKill) {
-    super(message);
-    this.name = "RuntimeMemoryKilled";
-    this.kill = kill;
-  }
-}
-
-/**
  * Counts the kills for memory of the cgroup at `directory` now, as a process
  * starts: what tells, as it dies, whether one since was its own, or null.
  */

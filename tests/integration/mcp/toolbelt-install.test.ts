@@ -41,8 +41,11 @@ const MANY_FILES = 20_000;
  * The environment of a server started from a payload, in `dir`, whose
  * toolbelt holds `files` files more, with nothing installed yet.
  */
-function serverEnvironment(dir: string, files: number): Record<string, string> {
-  const payload = writePayload(join(dir, "payload"));
+async function serverEnvironment(
+  dir: string,
+  files: number,
+): Promise<Record<string, string>> {
+  const payload = await writePayload(join(dir, "payload"));
   const bulk = join(payload, TOOLBELT_DIR, "bulk");
   mkdirSync(bulk, { recursive: true });
   for (let index = 0; index < files; index += 1)
@@ -114,7 +117,7 @@ slow(
   "a server is started",
   promised(async () => {
     await withTempDir(async (dir) => {
-      const env = serverEnvironment(dir, 0);
+      const env = await serverEnvironment(dir, 0);
       // Another bayma installing holds this server's install back.
       const release = holdToolbeltInstallLock(env);
       const client = await McpStdioClient.connect({ env });
@@ -143,7 +146,7 @@ slow(
   "a server is started",
   promised(async () => {
     await withTempDir(async (dir) => {
-      const env = serverEnvironment(dir, MANY_FILES);
+      const env = await serverEnvironment(dir, MANY_FILES);
       const client = await McpStdioClient.connect({ env });
       try {
         await until(() => staging(env).length > 0, "the toolbelt is copied");
@@ -168,7 +171,7 @@ slow(
   "a server is started",
   promised(async () => {
     await withTempDir(async (dir) => {
-      const env = serverEnvironment(dir, MANY_FILES);
+      const env = await serverEnvironment(dir, MANY_FILES);
       // It answers before the copy is done.
       const server = await launchMcpHttpServer({ env });
       try {
@@ -196,7 +199,7 @@ for (const runsOn of ["resume", "restore"] as const)
     "a server is started",
     promised(async () => {
       await withTempDir(async (dir) => {
-        const env = serverEnvironment(dir, MANY_FILES);
+        const env = await serverEnvironment(dir, MANY_FILES);
         const stateDir = join(dir, "state");
         const client = await McpStdioClient.connect({ env, stateDir });
         try {
@@ -243,7 +246,7 @@ slow(
   "a server is started",
   promised(async () => {
     await withTempDir(async (dir) => {
-      const env = serverEnvironment(dir, 0);
+      const env = await serverEnvironment(dir, 0);
       // The server's cgroup, as the install's kills count in it.
       const cgroupDir = join(dir, "cgroup");
       mkdirSync(cgroupDir);
@@ -307,7 +310,7 @@ slow(
           env,
           (message) => reports.push(message),
         );
-      const env = serverEnvironment(dir, 0);
+      const env = await serverEnvironment(dir, 0);
       // Where the data root cannot be made, the install fails.
       writeFileSync(join(dir, "file"), "");
       const failing = installing({ ...env, XDG_DATA_HOME: join(dir, "file") });

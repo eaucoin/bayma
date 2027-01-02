@@ -115,7 +115,7 @@ live(
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const language = yield* makeLanguage("go", {
-      leftBehind: (scratch, pid) => [`${scratch}/${pid}`],
+      leftBehind: (scratch, pid) => Effect.succeed([`${scratch}/${pid}`]),
     });
     const world = yield* makeWorld(language);
     const server = yield* serve(world);

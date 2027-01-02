@@ -38,7 +38,7 @@ import {
   watchMemoryKills,
   type MemoryKill,
 } from "./memory-kills.ts";
-import { PAYLOAD_MANIFEST } from "./payload-environment.ts";
+import { PAYLOAD_MANIFEST } from "@bayma/payload";
 import {
   lockSqliteExclusively,
   SqliteLockContention,

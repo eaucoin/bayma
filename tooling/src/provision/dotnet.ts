@@ -9,11 +9,6 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-  compareVersionPrecedence,
-  isValidVersion,
-  resolveDotnetScriptLibraryDirFromToolsRoot,
-} from "@bayma/runtime-dotnet-script";
 import { DOTNET } from "../platforms.ts";
 import { fetchPinned } from "../shared/download.ts";
 import { ensureDir } from "../shared/files.ts";
@@ -46,14 +41,33 @@ function highestMatchingVersion(root: string, prefix: string): string | null {
     .filter(
       (entry) =>
         entry.isDirectory() &&
-        isValidVersion(entry.name) &&
+        /^\d/.test(entry.name) &&
         (prefix === "" ||
           entry.name === prefix ||
           entry.name.startsWith(`${prefix}.`)),
     )
     .map((entry) => entry.name)
-    .sort(compareVersionPrecedence);
+    .sort((left, right) => Bun.semver.order(left, right));
   return matches.at(-1) ?? null;
+}
+
+/** Where the tool's store, below `toolsRoot`, holds dotnet-script as its own host runs it: built for the SDK's .NET. */
+function scriptLibraryDir(toolsRoot: string): string {
+  const [major] = DOTNET.sdkVersion.split(".");
+  const version = DOTNET.scriptVersion;
+  const directory = join(
+    toolsRoot,
+    ".store/dotnet-script",
+    version,
+    "dotnet-script",
+    version,
+    "tools",
+    `net${major}.0`,
+    "any",
+  );
+  if (!existsSync(join(directory, "Dotnet.Script.Core.dll")))
+    throw new Error(`dotnet-script's libraries are not in ${directory}`);
+  return directory;
 }
 
 function frameworkPrefix(libraryDir: string): string {
@@ -132,7 +146,7 @@ export async function provisionDotnet(
         ],
         { env: { ...sdkEnv, DOTNET_ROOT: sdkRoot } },
       );
-      const libraryDir = resolveDotnetScriptLibraryDirFromToolsRoot(toolsRoot);
+      const libraryDir = scriptLibraryDir(toolsRoot);
       for (const entry of selectSdkEntries(sdkRoot, libraryDir)) {
         cpSync(join(sdkRoot, entry), join(root, entry), { recursive: true });
       }

@@ -1,33 +1,18 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
-import { BAYMA_VERSION } from "@bayma/core/version";
 import {
   Criu,
   layer as criuLayer,
   NOT_ON_PATH,
-  type ProcessSnapshot,
   type Programs,
-  type Unrestorable,
-  unrestorable as unrestorableAt,
 } from "@bayma/criu";
 import { Context, Effect, Layer, Option, Scope } from "effect";
 import { run, runNow } from "../effect.ts";
 
-export {
-  AdvanceFailed,
-  lostPids as restoreLostPids,
-  PID_ADVANCE_BUDGET,
-  type PidCounter,
-  pidReservation,
-  type ProcessSnapshot,
-  SESSION_PID_FLOOR,
-  type Unrestorable,
-} from "@bayma/criu";
+export { type ProcessSnapshot } from "@bayma/criu";
 
 /** What takes process snapshots, and restores them: see @bayma/criu. */
 export type ProcessSnapshotter = Criu["Service"];
-
-const BOOT_ID = "/proc/sys/kernel/random/boot_id";
 
 function onPath(name: string, env: NodeJS.ProcessEnv): string | undefined {
   return (env.PATH ?? "")
@@ -69,23 +54,6 @@ export function processSnapshotter(
   if (env !== process.env) return detectSnapshotter(env);
   if (detected === undefined) detected = detectSnapshotter(env);
   return detected;
-}
-
-/**
- * Why `snapshot` cannot be restored here, or undefined if it can, given
- * whether it is `ofThisRuntime`, the runtime this bayma has.
- */
-export function unrestorable(
-  snapshot: ProcessSnapshot,
-  ofThisRuntime: boolean,
-): Unrestorable | undefined {
-  return Option.getOrUndefined(
-    unrestorableAt(snapshot, {
-      bootId: readFileSync(BOOT_ID, "utf8").trim(),
-      baymaVersion: BAYMA_VERSION,
-      sameRuntime: ofThisRuntime,
-    }),
-  );
 }
 
 /**

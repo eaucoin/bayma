@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PROGRAM, packageManifest } from "./build.ts";
-import { PAYLOAD_MANIFEST, type PayloadManifest } from "./payload.ts";
-import { readJson } from "./shared/files.ts";
+import { PAYLOAD_MANIFEST } from "@bayma/payload";
+import { readManifest } from "./payload.ts";
 import { runOrThrow } from "./shared/process.ts";
 import { recordArtifact, telemetryEnabled } from "./telemetry/index.ts";
 
@@ -84,7 +84,7 @@ export async function buildImage(
     throw new Error(
       `${PROGRAM} is ${built}, not ${version}; run \`bun run build\``,
     );
-  const { version: assembled, runtimes } = readJson<PayloadManifest>(payload);
+  const { version: assembled, runtimes } = readManifest(payload);
   if (assembled !== version)
     throw new Error(
       `the payload is ${assembled}, not ${version}; run \`bun run payload\``,
@@ -104,7 +104,7 @@ export async function buildImage(
       repoRoot,
       tags,
       Object.fromEntries(
-        Object.entries(runtimes).map(([id, { digest }]) => [id, digest]),
+        Object.entries(runtimes).map(([id, { digest = "" }]) => [id, digest]),
       ),
     ),
     {

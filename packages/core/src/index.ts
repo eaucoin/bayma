@@ -1,10 +1,10 @@
 // Public surface of @bayma/engine.
 //
-// Runtime adapters, the server entrypoints, and the test suite import from
+// The server entrypoints and the test suite import from
 // here only. Modules not re-exported (mcp/tools, mcp/resources, mcp/shutdown)
 // are implementation details of the MCP surface.
 
-// Engine: one adapter, one state directory, one session manager.
+// Engine: its languages, one state directory, one session manager.
 export { createEngine, type Engine, type EngineConfig } from "./engine.ts";
 export { runCli, parseRuntimeMemoryBudget } from "./cli.ts";
 export { parseCliOptions } from "./cli-options.ts";
@@ -22,11 +22,7 @@ export {
   failureDetail,
 } from "@bayma/core/failure";
 export { removeTree, removeTreeAsync } from "./remove-tree.ts";
-export {
-  createOpaqueId,
-  assertSafePersistedId,
-  SAFE_PERSISTED_ID_PATTERN,
-} from "./ids.ts";
+export { createOpaqueId } from "./ids.ts";
 
 // Sessions: model, manager, persistence.
 export * from "./session/model.ts";
@@ -35,7 +31,6 @@ export * from "./session/events.ts";
 export {
   DEFAULT_RUNTIME_MEMORY_BUDGET_BYTES,
   RUNTIME_ENDS_APART_MS,
-  runtimeMemoryBudgetOf,
   ServerStopping,
   SessionManager,
   validateSessionManagerOptions,
@@ -44,25 +39,13 @@ export {
   type SessionManagerOptions,
 } from "./session/session-manager.ts";
 
-// Runtimes: the adapter contract and the machinery adapters build on.
+// What runtimes are run from, and saved whole with.
 export * from "./runtime/id.ts";
-export * from "./runtime/profile.ts";
-export * from "./runtime/registry.ts";
 export * from "./runtime/platform.ts";
-export * from "./runtime/payload.ts";
 export * from "./runtime/toolbelt.ts";
 export * from "./runtime/payload-environment.ts";
-export * from "./runtime/adapter.ts";
-export * from "./runtime/transport.ts";
 export * from "./runtime/process-snapshots.ts";
-export * from "./runtime/runtime-digest.ts";
-export * from "./runtime/process-transport.ts";
 export * from "./runtime/memory-kills.ts";
-export * from "./runtime/exec-files.ts";
-export * from "./runtime/exec-markers.ts";
-export * from "./runtime/output-capture.ts";
-export * from "./runtime/asset.ts";
-export * from "./runtime/checkpoints.ts";
 export * from "./paths.ts";
 export * from "./sandbox.ts";
 

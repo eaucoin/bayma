@@ -1,50 +1,35 @@
 import {
   chmodSync,
   cpSync,
+  existsSync,
   lstatSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   rmSync,
 } from "node:fs";
 import { join } from "node:path";
 import {
-  bindToolbelt,
   digestOfFiles,
+  PAYLOAD_MANIFEST,
+  PayloadManifestFile,
+} from "@bayma/payload";
+import { BunServices } from "@effect/platform-bun";
+import { Effect, Schema } from "effect";
+import {
+  bindToolbelt,
   RUNTIME_IDS,
   type RuntimeId,
   TOOLBELT_DIR,
 } from "@bayma/engine";
 import { packageManifest } from "./build.ts";
-import { hostPlatformId, type PlatformId } from "./platforms.ts";
+import { hostPlatformId } from "./platforms.ts";
 import type { ProvisionRecord } from "./provision/index.ts";
 import { treeBytes, writeJson } from "./shared/files.ts";
 import { recordArtifact, telemetryEnabled } from "./telemetry/index.ts";
 
 // The payload: every toolchain bayma runs and the toolbelt built against
 // them, assembled into the one directory bayma's image carries.
-
-export const PAYLOAD_MANIFEST = "payload.json";
-export const PAYLOAD_SCHEMA_VERSION = 1 as const;
-
-export interface PayloadRuntime {
-  /** Directory under the payload root, e.g. `python`. */
-  root: string;
-  env: Record<string, string>;
-  /** Variable → path relative to the runtime's root. */
-  envPaths: Record<string, string>;
-  /** Variable → paths relative to the runtime's root, prepended in order. */
-  pathEnvPrepend: Record<string, string[]>;
-  pins: Record<string, string>;
-  /** What a process snapshot of it needs the same to restore (runtimeSources). */
-  digest: string;
-}
-
-export interface PayloadManifest {
-  schemaVersion: typeof PAYLOAD_SCHEMA_VERSION;
-  version: string;
-  platform: PlatformId;
-  runtimes: Record<string, PayloadRuntime>;
-}
 
 /**
  * Let whoever runs the payload use it: bayma's image runs as the user who
@@ -66,14 +51,18 @@ function openToEveryone(directory: string): void {
   }
 }
 
+/** What the payload's manifest, `file`, says, which is one that bayma reads. */
+export const readManifest = (file: string) =>
+  Schema.decodeUnknownSync(PayloadManifestFile)(readFileSync(file, "utf8"));
+
 /** The package of each runtime whose package is not named for it. */
 const RUNTIME_PACKAGES: Partial<Record<RuntimeId, string>> = { c: "cpp" };
 
 /**
  * What a process snapshot of runtime `runtimeId` needs the same to restore:
- * its files in the payload, placed at `root`, and the sources of its adapter
- * in `repoRoot`, which hold its host's program or speak with it, and those of
- * the markers its output is read by.
+ * its files in the payload, placed at `root`, and the sources in `repoRoot` of
+ * its package, which hold its host's program or speak with it, and those of
+ * what every language's output is read by.
  */
 export function runtimeSources(
   repoRoot: string,
@@ -83,8 +72,10 @@ export function runtimeSources(
   const name = RUNTIME_PACKAGES[runtimeId] ?? runtimeId;
   return [
     root,
-    join(repoRoot, "packages", `runtime-${name}`, "src"),
-    join(repoRoot, "packages/core/src/runtime/exec-markers.ts"),
+    ...["src", "session"]
+      .map((part) => join(repoRoot, "packages-runtimes", name, part))
+      .filter((directory) => existsSync(directory)),
+    join(repoRoot, "packages-engine/languages/src"),
   ];
 }
 
@@ -92,18 +83,17 @@ export function runtimeSources(
  * Copy every provisioned runtime and the toolbelt into one directory and
  * describe it; returns the directory.
  */
-export function assemblePayload(
+export async function assemblePayload(
   repoRoot: string,
   record: ProvisionRecord,
   outDir: string,
-): string {
+): Promise<string> {
   const { version } = packageManifest(repoRoot);
   const platform = hostPlatformId();
   const directory = join(outDir, "payload");
   rmSync(directory, { recursive: true, force: true });
   mkdirSync(directory, { recursive: true });
 
-  const runtimes: Record<string, PayloadRuntime> = {};
   // Payload directory → the provisioned tree placed there.
   const placed = new Map<string, string>();
   for (const runtimeId of RUNTIME_IDS) {
@@ -126,14 +116,6 @@ export function assemblePayload(
         `${runtimeId} and another runtime claim payload directory ${name}`,
       );
     }
-    runtimes[runtimeId] = {
-      root: name,
-      env: provisioned.env,
-      envPaths: provisioned.envPaths,
-      pathEnvPrepend: provisioned.pathEnvPrepend,
-      pins: provisioned.pins,
-      digest: "",
-    };
   }
   if (!record.toolbelt)
     throw new Error("no provisioned toolbelt; run `bun run provision` first");
@@ -143,23 +125,22 @@ export function assemblePayload(
   });
   openToEveryone(directory);
   // Digested as the image carries them.
-  for (const runtimeId of RUNTIME_IDS)
-    runtimes[runtimeId]!.digest = digestOfFiles(
-      runtimeSources(
-        repoRoot,
-        runtimeId,
-        join(directory, runtimes[runtimeId]!.root),
-      ),
+  const runtimes: Record<string, unknown> = {};
+  for (const runtimeId of RUNTIME_IDS) {
+    const { payloadDirectory, env, envPaths, pathEnvPrepend, pins } =
+      record.payloads[runtimeId]!;
+    const root = payloadDirectory ?? runtimeId;
+    const sources = runtimeSources(repoRoot, runtimeId, join(directory, root));
+    const digest = await Effect.runPromise(
+      digestOfFiles(sources).pipe(Effect.provide(BunServices.layer)),
     );
+    runtimes[runtimeId] = { root, env, envPaths, pathEnvPrepend, pins, digest };
+  }
   // Bound here, so this directory runs as a payload in place.
   bindToolbelt(directory);
-  const manifest: PayloadManifest = {
-    schemaVersion: PAYLOAD_SCHEMA_VERSION,
-    version,
-    platform,
-    runtimes,
-  };
-  writeJson(join(directory, PAYLOAD_MANIFEST), manifest);
+  const manifest = join(directory, PAYLOAD_MANIFEST);
+  writeJson(manifest, { schemaVersion: 1, version, platform, runtimes });
+  readManifest(manifest);
   openToEveryone(directory);
   if (telemetryEnabled())
     for (const name of [...placed.keys(), TOOLBELT_DIR])

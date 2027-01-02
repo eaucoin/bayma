@@ -1,0 +1,17 @@
+{
+  "name": "@bayma/runtime-lean",
+  "private": true,
+  "version": "0.15.28",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@bayma/languages": "workspace:*",
+    "@bayma/model": "workspace:*",
+    "@bayma/payload": "workspace:*",
+    "@bayma/sessions": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

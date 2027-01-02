@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { SessionCheckpoint } from "@bayma/engine";
+import type { Checkpoint } from "@bayma/model";
 
 // The files of a state directory, as bayma keeps them, for a test that says
 // what one holds as a server starts, or reads what one left there.
@@ -66,7 +66,7 @@ const manifestOf = (stateDir: string, sessionId: string): string =>
 
 /** The session's committed checkpoint's manifest. */
 export const keptCheckpoint = (stateDir: string, sessionId: string) =>
-  read(manifestOf(stateDir, sessionId)) as SessionCheckpoint;
+  read(manifestOf(stateDir, sessionId)) as Checkpoint;
 
 /** Keeps `manifest` in place of the session's. */
 export const keepCheckpoint = (
@@ -77,7 +77,8 @@ export const keepCheckpoint = (
 
 /** The file the session's committed checkpoint keeps its payload in. */
 export function keptPayload(stateDir: string, sessionId: string): string {
-  const { payloadPath } = keptCheckpoint(stateDir, sessionId);
-  if (payloadPath === undefined) throw new Error("its payload is inline");
-  return join(stateDir, "checkpoints", sessionId, payloadPath);
+  const kept = keptCheckpoint(stateDir, sessionId);
+  if (kept.payloadKind === "json-inline")
+    throw new Error("its payload is inline");
+  return join(stateDir, "checkpoints", sessionId, kept.payloadPath);
 }

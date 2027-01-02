@@ -4,8 +4,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { sessionExecUri } from "@bayma/engine";
-import { goHostCommand } from "@bayma/runtime-go";
-import { leanHostCommand } from "@bayma/runtime-lean";
+import { go } from "@bayma/runtime-go";
+import { lean } from "@bayma/runtime-lean";
+import { launchOf } from "../../support/launch.ts";
 import {
   launchMcpHttpServer,
   type McpHttpClient,
@@ -72,11 +73,11 @@ const scenarios: RuntimeRestartScenario[] = [
   },
 ];
 
-/** Hosts, as their transports start them, with a cell that never ends. */
+/** Hosts, as their sessions start them, with a cell that never ends. */
 const hangingHosts = [
   {
     runtimeId: "lean",
-    command: (scratch: string) => leanHostCommand(process.cwd(), scratch),
+    language: lean,
     spec: (root: string) => ({
       schema_version: 1,
       event_prefix: "__BAYMA_WATCHDOG_TEST__",
@@ -88,7 +89,7 @@ const hangingHosts = [
   },
   {
     runtimeId: "go",
-    command: goHostCommand,
+    language: go,
     spec: () => ({
       schema_version: 1,
       event_prefix: "__BAYMA_WATCHDOG_TEST__",
@@ -248,7 +249,11 @@ for (const host of hangingHosts) {
     "a runtime is started",
     promised(async () => {
       await withTempDir(async (root) => {
-        const command = host.command(join(root, "scratch"));
+        const command = await launchOf(
+          host.language,
+          process.cwd(),
+          join(root, "scratch"),
+        );
         const specPath = join(root, "exec.json");
         writeFileSync(specPath, JSON.stringify(host.spec(root)), "utf8");
         const child = spawn(command.file, command.args, {

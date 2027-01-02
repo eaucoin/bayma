@@ -20,9 +20,14 @@ import {
 // this repository's sources against it. The release unpacks to the payload
 // root, whose bin holds lean, lake, and the host.
 
-const NATIVE_DIR = join("packages", "runtime-lean", "native");
+const NATIVE_DIR = join("packages-runtimes", "lean", "native");
 /** The host's sources: everything its build reads. */
-const HOST_SOURCES = ["BaymaLeanHost.lean", "lakefile.toml", "lean-toolchain"];
+const HOST_SOURCES = [
+  "BaymaLeanBridge.lean",
+  "BaymaLeanHost.lean",
+  "lakefile.toml",
+  "lean-toolchain",
+];
 const HOST = "bayma-lean-host";
 
 export const LEAN_TOOLCHAIN: Toolchain = {

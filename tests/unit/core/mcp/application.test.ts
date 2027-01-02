@@ -6,11 +6,11 @@ import {
   createMcpApplication,
   createModelSurface,
   type McpApplication,
-  type RuntimeRegistry,
+  type RuntimeId,
   SESSIONS_URI,
 } from "@bayma/engine";
 import { engineOn } from "../../../support/fake-engine.ts";
-import { FakeTransport } from "../../../support/fake-transport.ts";
+import { FakeRuntime } from "../../../support/fake-runtime.ts";
 import { withTempDir } from "../../../support/temp.ts";
 import { z } from "../../../../packages/core/src/zod.ts";
 import { toolSchemas } from "../../../../packages/core/src/mcp/tools.ts";
@@ -26,12 +26,12 @@ const SDK_TARGET = "draft-2020-12";
 async function withManager(
   fn: (
     application: (actorId: string) => McpApplication,
-    registry: RuntimeRegistry,
+    runtimeIds: RuntimeId[],
   ) => Promise<void>,
 ): Promise<void> {
   await withTempDir(async (dir) => {
-    const { manager, registry } = await engineOn(dir, new FakeTransport(false));
-    const surface = createModelSurface(registry, SNAPSHOT_TOKEN_LIMIT);
+    const { manager, languages } = await engineOn(dir, new FakeRuntime(false));
+    const surface = createModelSurface(languages, SNAPSHOT_TOKEN_LIMIT);
     try {
       await fn(
         (actorId) =>
@@ -41,7 +41,7 @@ async function withManager(
             SNAPSHOT_TOKEN_LIMIT,
             surface,
           ),
-        registry,
+        manager.runtimeIds(),
       );
     } finally {
       await manager.shutdown();
@@ -164,9 +164,9 @@ slow(
   "an MCP session's server converts none of its tool schemas, as it starts or as its client lists them, as each server once did",
   "a server and its client are made",
   promised(async () => {
-    await withManager(async (application, registry) => {
+    await withManager(async (application, runtimeIds) => {
       const schemas = Object.values(
-        toolSchemas(registry.runtimeIds(), SNAPSHOT_TOKEN_LIMIT),
+        toolSchemas(runtimeIds, SNAPSHOT_TOKEN_LIMIT),
       ).flatMap(({ input, output }) => [
         [input, "input"] as const,
         [output, "output"] as const,

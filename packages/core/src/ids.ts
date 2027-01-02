@@ -8,10 +8,3 @@ export function createOpaqueId(prefix: string): string {
   }
   return `${prefix}_${randomUUID().replaceAll("-", "")}`;
 }
-
-export function assertSafePersistedId(value: unknown, label: string): string {
-  if (typeof value !== "string" || !SAFE_PERSISTED_ID_PATTERN.test(value)) {
-    throw new Error(`invalid persisted ${label}: ${value}`);
-  }
-  return value;
-}

@@ -11,7 +11,7 @@ export const RUNTIME_IDS = [
 ] as const;
 export type RuntimeId = (typeof RUNTIME_IDS)[number];
 
-export function isRuntimeId(value: string): value is RuntimeId {
+function isRuntimeId(value: string): value is RuntimeId {
   return (RUNTIME_IDS as readonly string[]).includes(value);
 }
 

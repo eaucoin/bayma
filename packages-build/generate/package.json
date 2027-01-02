@@ -6,6 +6,11 @@
   "exports": "./src/index.ts",
   "dependencies": {
     "@bayma/core": "workspace:*",
+    "@bayma/languages": "workspace:*",
+    "@bayma/model": "workspace:*",
+    "@bayma/runtime-go": "workspace:*",
+    "@bayma/runtime-lean": "workspace:*",
+    "@bayma/runtime-rust": "workspace:*",
     "@effect/openapi-generator": "4.2.3",
     "@effect/platform-bun": "catalog:",
     "effect": "catalog:"

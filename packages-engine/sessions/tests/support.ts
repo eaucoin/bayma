@@ -278,7 +278,7 @@ export const makeLanguage = Effect.fnUntraced(function* (
         hear: (text) => lines.get(text) ?? { done: false, envelopes: [] },
       }),
     probe: { code: PROBE, wrong: () => controls.probe },
-    leftBehind: () => [],
+    leftBehind: () => Effect.succeed([]),
     ...more,
   };
   /** The runtime `sessionId` had last. */

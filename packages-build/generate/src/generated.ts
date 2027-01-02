@@ -109,3 +109,35 @@ export const problems = Effect.fn("problems")(function* (
         `${of.directory}: src/index.ts is not what description.json says: run bun run generate`,
       ];
 });
+
+/** A file that is written rather than kept, by where it is in the repository. */
+export interface Written {
+  readonly file: string;
+  readonly text: string;
+}
+
+/** Writes `of`. */
+export const writeFile = Effect.fn("writeFile")(function* (
+  root: string,
+  of: Written,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  yield* fs.writeFileString(path.join(root, of.file), of.text);
+});
+
+/** What is wrong with the file of `of`: that it is not what would be written. */
+export const problemsOfFile = Effect.fn("problemsOfFile")(function* (
+  root: string,
+  of: Written,
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const kept = yield* Effect.orElseSucceed(
+    fs.readFileString(path.join(root, of.file)),
+    () => "",
+  );
+  return kept === of.text
+    ? []
+    : [`${of.file} is not what would be written: run bun run generate`];
+});

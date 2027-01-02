@@ -9,7 +9,8 @@ import {
   runDoctor,
   snapshotterOf,
 } from "@bayma/engine";
-import { bunAdapter } from "@bayma/runtime-bun";
+import { bun } from "@bayma/runtime-bun";
+import { FakeRuntime } from "../../support/fake-runtime.ts";
 import {
   keepLegacyCheckpoint,
   keepSession,
@@ -39,7 +40,7 @@ slow(
         );
       const before = kept();
 
-      await runDoctor([bunAdapter], { cwd: dir, stateDir: dir });
+      await runDoctor([bun], { cwd: dir, stateDir: dir });
 
       expect(kept()).toEqual(before);
       expect(Object.keys(before)).toHaveLength(3);
@@ -105,8 +106,8 @@ slow(
         printed.push(line);
       });
       try {
-        await runDoctor([bunAdapter], { cwd: dir, processSnapshotter: null });
-        await runDoctor([bunAdapter], {
+        await runDoctor([bun], { cwd: dir, processSnapshotter: null });
+        await runDoctor([bun], {
           cwd: dir,
           outputFormat: "json",
           processSnapshotter: snapshotterOf({
@@ -136,36 +137,20 @@ slow(
   }),
 );
 
-slow(
+live(
   "doctor cleanup failures retain their nested diagnostics",
-  "a process is started",
   promised(async () => {
     await withTempDir(async (dir) => {
-      const adapter = {
-        ...bunAdapter,
-        createTransport: () => {
-          const transport = bunAdapter.createTransport();
-          const failingTerminate = async (
-            ...args: Parameters<typeof transport.terminate>
-          ) => {
-            await transport.terminate(...args);
-            throw new AggregateError(
-              [new Error("simulated locked child handle")],
-              "simulated transport cleanup failure",
-            );
-          };
-          return new Proxy(transport, {
-            get(target, property, receiver) {
-              if (property === "terminate") return failingTerminate;
-              const value = Reflect.get(target, property, receiver);
-              return typeof value === "function" ? value.bind(target) : value;
-            },
-          });
-        },
-      };
+      const fake = new FakeRuntime();
+      fake.answer = "42";
+      fake.checkpointValue = {};
+      fake.terminationFailure = "simulated runtime cleanup failure";
 
       try {
-        await runDoctor([adapter], { cwd: dir });
+        await runDoctor([bun], {
+          cwd: dir,
+          runtimes: new Map([["bun", fake.runtime]]),
+        });
         throw new Error("doctor unexpectedly passed");
       } catch (error) {
         expect(error).toBeInstanceOf(AggregateError);
@@ -175,11 +160,7 @@ slow(
         );
         expect(error).toHaveProperty(
           "message",
-          expect.stringContaining("simulated transport cleanup failure"),
-        );
-        expect(error).toHaveProperty(
-          "message",
-          expect.stringContaining("simulated locked child handle"),
+          expect.stringContaining("simulated runtime cleanup failure"),
         );
       }
     });

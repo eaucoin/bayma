@@ -17,7 +17,7 @@ import { CARGO_SEED_ID } from "@bayma/runtime-rust";
 import { RUST, ZIG } from "../platforms.ts";
 
 /** Where the Rust host, its support crate, and the patched EVcxR live. */
-const NATIVE_DIR = join("packages", "runtime-rust", "native");
+const NATIVE_DIR = join("packages-runtimes", "rust", "native");
 /** The toolbelt's Rust package set, whose locked crates the seed also carries. */
 const TOOLBELT_MANIFEST = join("toolbelt", "Cargo.toml");
 const TOOLBELT_LOCK = join("toolbelt", "Cargo.lock");

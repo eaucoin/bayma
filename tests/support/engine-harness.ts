@@ -12,9 +12,9 @@ import {
   type SessionRole,
   type SessionSummary,
 } from "@bayma/engine";
-import { bunAdapter } from "@bayma/runtime-bun";
+import { bun } from "@bayma/runtime-bun";
 
-// An in-process engine with the Bun adapter, driven the way the MCP layer
+// An in-process engine of Bun's sessions, driven the way the MCP layer
 // drives it: through SessionManager, with one actor id per connected client.
 
 const DEFAULT_EVENT_TIMEOUT_MS = 5_000;
@@ -164,7 +164,7 @@ export class EngineHarness {
     const stateDir = resolve(options.stateDir ?? join(root, "state"));
     let harness: EngineHarness | undefined;
     const engine = await createEngine(
-      [bunAdapter],
+      [bun],
       {
         stateDir,
         maxSessions: options.maxSessions ?? 8,

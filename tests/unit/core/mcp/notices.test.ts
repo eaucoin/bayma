@@ -10,9 +10,9 @@ import {
   renderExecSnapshotText,
 } from "@bayma/engine";
 import {
-  PidReservingSnapshotter,
-  SnapshottingTransport,
-} from "../../../support/fake-transport.ts";
+  COUNTING_SNAPSHOTTER,
+  FakeRuntime,
+} from "../../../support/fake-runtime.ts";
 import { engineOn } from "../../../support/fake-engine.ts";
 import { withTempDir } from "../../../support/temp.ts";
 import { reporting } from "../../../support/reporting.ts";
@@ -28,10 +28,9 @@ beforeEach(() => {
 
 afterEach(() => restoreStderr());
 
-function serve(dir: string, transport: SnapshottingTransport): Promise<Engine> {
-  return engineOn(dir, transport, {
-    processSnapshotter: new PidReservingSnapshotter().snapshotter,
-  });
+function serve(dir: string, fake: FakeRuntime): Promise<Engine> {
+  fake.snapshots = true;
+  return engineOn(dir, fake, { processSnapshotter: COUNTING_SNAPSHOTTER });
 }
 
 live(
@@ -103,7 +102,7 @@ slow(
   "a server and its client are made",
   reporting(async () => {
     await withTempDir(async (dir) => {
-      const stopped = await serve(dir, new SnapshottingTransport());
+      const stopped = await serve(dir, new FakeRuntime());
       const { sessionId } = await stopped.manager.create(
         "actor",
         "notice",
@@ -111,14 +110,14 @@ slow(
       );
       await stopped.shutdown();
 
-      const transport = new SnapshottingTransport();
-      transport.checkpointValue = {};
-      const { manager, registry } = await serve(dir, transport);
+      const fake = new FakeRuntime();
+      fake.checkpointValue = {};
+      const { manager, languages } = await serve(dir, fake);
       const application = createMcpApplication(
         manager,
         () => "actor",
         10_000,
-        createModelSurface(registry, 10_000),
+        createModelSurface(languages, 10_000),
       );
       const client = new Client({
         name: "bayma-test-client",

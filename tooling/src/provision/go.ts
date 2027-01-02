@@ -20,7 +20,7 @@ import { provisionZig, zigTarget } from "./zig.ts";
 // repository's sources with it, and the pinned zig as the C compiler every
 // cell's plugin is built with, as the host was.
 
-const NATIVE_DIR = join("packages", "runtime-go", "native");
+const NATIVE_DIR = join("packages-runtimes", "go", "native");
 const HOST = "bayma-go-host";
 
 export const GO_TOOLCHAIN: Toolchain = {

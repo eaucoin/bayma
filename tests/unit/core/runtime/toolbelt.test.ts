@@ -17,12 +17,12 @@ import { setTimeout as sleep } from "node:timers/promises";
 import {
   bindToolbelt,
   installToolbelt,
-  PAYLOAD_MANIFEST,
   TOOLBELT_DIR,
   TOOLBELT_INSTALL_LOCK,
   TOOLBELT_VERSION_FILE,
   toolbeltPath,
 } from "@bayma/engine";
+import { PAYLOAD_MANIFEST } from "@bayma/payload";
 import { holdToolbeltInstallLock } from "../../../support/payload.ts";
 import { withTempDir } from "../../../support/temp.ts";
 import {

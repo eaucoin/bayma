@@ -1,6 +1,7 @@
 /** Text kept within a bound, its middle left out. */
+import { LEFT_OUT } from "@bayma/model";
 
-const LEFT_OUT = new TextEncoder().encode("…Bayma truncated runtime message…");
+const LEFT = new TextEncoder().encode(LEFT_OUT);
 
 const isContinuation = (byte: number | undefined): boolean =>
   byte !== undefined && (byte & 0xc0) === 0x80;
@@ -31,14 +32,14 @@ export const bounded = (text: string, most: number): string => {
   if (bytes.length <= most) {
     return text;
   }
-  const kept = most - LEFT_OUT.length;
+  const kept = most - LEFT.length;
   if (kept <= 0) {
-    return decode(LEFT_OUT.subarray(0, startBefore(LEFT_OUT, most)));
+    return decode(LEFT.subarray(0, startBefore(LEFT, most)));
   }
   const before = Math.floor(kept / 2);
   return (
     decode(bytes.subarray(0, startBefore(bytes, before))) +
-    decode(LEFT_OUT) +
+    LEFT_OUT +
     decode(bytes.subarray(startAfter(bytes, bytes.length - (kept - before))))
   );
 };

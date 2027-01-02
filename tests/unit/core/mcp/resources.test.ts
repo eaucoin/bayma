@@ -13,7 +13,7 @@ import {
 } from "@bayma/engine";
 import { engineOn } from "../../../support/fake-engine.ts";
 import { keepSession } from "../../../support/state-files.ts";
-import { FakeTransport } from "../../../support/fake-transport.ts";
+import { FakeRuntime } from "../../../support/fake-runtime.ts";
 import { withTempDir } from "../../../support/temp.ts";
 
 // As many sessions as the store whose listing came to 16.9 MB, past the 16 MB Claude Code
@@ -47,13 +47,13 @@ slow(
           })),
         );
       }
-      const { manager, registry } = await engineOn(dir, new FakeTransport());
+      const { manager, languages } = await engineOn(dir, new FakeRuntime());
 
       const application = createMcpApplication(
         manager,
         () => "actor",
         10_000,
-        createModelSurface(registry, 10_000),
+        createModelSurface(languages, 10_000),
       );
       const client = new Client({
         name: "bayma-test-client",

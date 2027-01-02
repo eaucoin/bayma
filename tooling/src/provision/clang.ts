@@ -34,7 +34,7 @@ import {
 // libatomic.
 
 /** Where the host's sources live. */
-const NATIVE_DIR = join("packages", "runtime-cpp", "native");
+const NATIVE_DIR = join("packages-runtimes", "cpp", "native");
 const HOST = "bayma-cpp-host";
 const LLVM_MAJOR = CLANG.llvmVersion.split(".")[0]!;
 /** The target triple the release names its libc++ directories after. */

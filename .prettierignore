@@ -1,5 +1,5 @@
-packages/runtime-rust/native/evcxr/
-packages/runtime-rust/native/target/
+packages-runtimes/rust/native/evcxr/
+packages-runtimes/rust/native/target/
 dist/
 .work/
 bun.lock

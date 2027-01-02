@@ -1,6 +1,6 @@
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { aggregateFailure, failureDetail } from "@bayma/core/failure";
-import type { RuntimeAdapter } from "../runtime/adapter.ts";
+import type { Language } from "@bayma/languages";
 import type { ToolbeltInstall } from "../runtime/toolbelt.ts";
 import { createEngine } from "../engine.ts";
 import type {
@@ -41,7 +41,7 @@ export interface McpStdioConfig extends Pick<
 const STDIO_ACTOR_ID = "actor_mcp_stdio";
 
 export async function serveMcpStdio(
-  adapters: readonly RuntimeAdapter[],
+  languages: readonly Language[],
   config: McpStdioConfig,
 ): Promise<never> {
   validateSnapshotTokenLimit(config.snapshotTokenLimit);
@@ -49,7 +49,7 @@ export async function serveMcpStdio(
   let updates: SubscribedResourceUpdatePublisher | undefined;
 
   const engine = await createEngine(
-    adapters,
+    languages,
     {
       stateDir: config.stateDir,
       maxSessions: config.maxSessions,
@@ -70,7 +70,7 @@ export async function serveMcpStdio(
     manager,
     () => STDIO_ACTOR_ID,
     config.snapshotTokenLimit,
-    createModelSurface(engine.registry, config.snapshotTokenLimit),
+    createModelSurface(engine.languages, config.snapshotTokenLimit),
   );
   updates = new SubscribedResourceUpdatePublisher(
     application.server,

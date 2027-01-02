@@ -1,0 +1,25 @@
+{
+  "name": "@bayma/languages",
+  "private": true,
+  "version": "0.15.28",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "@bayma/criu": "workspace:*",
+    "@bayma/model": "workspace:*",
+    "@bayma/payload": "workspace:*",
+    "@bayma/persistence": "workspace:*",
+    "@bayma/process": "workspace:*",
+    "@bayma/runtime-host": "workspace:*",
+    "@bayma/sessions": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/sandbox": "workspace:*",
+    "@bayma/testing": "workspace:*"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "@bayma/payload",
+  "private": true,
+  "version": "0.15.28",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@bayma/model": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

@@ -1,8 +1,15 @@
 import { failureMessage } from "@bayma/core/failure";
 import { Criu } from "@bayma/criu";
-import { Histories, type layer } from "@bayma/persistence";
 import {
-  budgetOf,
+  Cache,
+  type Language,
+  layer as languagesLayer,
+} from "@bayma/languages";
+import { Payload } from "@bayma/payload";
+import type { layer } from "@bayma/persistence";
+import { layer as cgroupLayer } from "@bayma/process";
+import { layer as hostLayer } from "@bayma/runtime-host";
+import {
   Clients,
   DEFAULT_MEMORY_BUDGET_BYTES,
   ENDS_APART,
@@ -12,24 +19,17 @@ import {
   type MemoryBudget,
   Runtimes,
   Sessions,
+  type SessionRuntime,
 } from "@bayma/sessions";
-import {
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Predicate,
-  Scope,
-} from "effect";
+import { Context, Duration, Effect, Layer, Predicate, Scope } from "effect";
 import { run, runNow } from "../effect.ts";
-import type { RuntimeAdapter } from "../runtime/adapter.ts";
+import { cacheRoot } from "../paths.ts";
 import type { RuntimeId } from "../runtime/id.ts";
 import {
   processSnapshotter,
   type ProcessSnapshotter,
 } from "../runtime/process-snapshots.ts";
-import type { RuntimeRegistry } from "../runtime/registry.ts";
+import { appliedPayload } from "../runtime/payload-environment.ts";
 import { SandboxSaveOutlived } from "../sandbox.ts";
 import type { SessionEventRecord, SessionEventSink } from "./events.ts";
 import type { ExecImage, ExecMessageRecord, ExecRecord } from "./exec-types.ts";
@@ -41,7 +41,6 @@ import type {
   SessionRole,
   SessionSummary,
 } from "./model.ts";
-import { runtimeOf } from "./session-runtime.ts";
 import { measures } from "./telemetry.ts";
 
 export interface SessionCreatePolicy {
@@ -75,18 +74,8 @@ export interface SessionManagerOptions {
   checkpointReuse?: boolean;
   /** How durable the sessions it creates are: they come back from their checkpoints unless given. */
   resolveCreatePolicy?: () => SessionCreatePolicy;
-}
-
-/** The budget `budget` gives the runtime of `adapter`, in bytes, 0 for none. */
-export function runtimeMemoryBudgetOf(
-  budget: RuntimeMemoryBudget | undefined,
-  adapter: Pick<RuntimeAdapter, "runtimeId" | "keepsOfEachCell">,
-): number {
-  return budgetOf(
-    budget ?? {},
-    adapter.runtimeId,
-    Option.fromNullishOr(adapter.keepsOfEachCell),
-  );
+  /** What runs its languages: the runtimes each has of its own unless given. */
+  runtimes?: ReadonlyMap<RuntimeId, SessionRuntime>;
 }
 
 function validateTerminalDimension(name: string, value: number): void {
@@ -148,39 +137,49 @@ export type Stores = Layer.Success<ReturnType<typeof layer>>;
  * for them: by promises, and by calls that answer at once.
  */
 export class SessionManager {
-  private readonly registry: RuntimeRegistry;
+  private readonly languages: readonly Language[];
   private readonly sessions: Service;
   private readonly options: SessionManagerOptions;
   private loaded = false;
   private stopped: Promise<void> | undefined;
 
-  constructor(
-    registry: RuntimeRegistry,
+  private constructor(
+    languages: readonly Language[],
+    options: SessionManagerOptions,
+    sessions: Service,
+  ) {
+    this.languages = languages;
+    this.options = options;
+    this.sessions = sessions;
+  }
+
+  /** The sessions of `kept`, until `scope` ends, in `languages`. */
+  static async open(
+    languages: readonly Language[],
     kept: Context.Context<Stores>,
     options: SessionManagerOptions,
     emit: SessionEventSink,
     scope: Scope.Scope,
-  ) {
-    this.registry = registry;
-    this.options = options;
+  ): Promise<SessionManager> {
     const snapshotter =
       options.processSnapshotter === undefined
         ? processSnapshotter()
         : options.processSnapshotter;
-    const { bundles } = Context.get(kept, Histories);
+    const criu = snapshotter ? Layer.succeed(Criu, snapshotter) : Layer.empty;
+    const runtimes = options.runtimes
+      ? Layer.succeed(Runtimes, options.runtimes)
+      : languagesLayer(languages).pipe(
+          Layer.provide([
+            hostLayer.pipe(Layer.provide([cgroupLayer(), criu])),
+            criu,
+            Layer.succeed(Payload, appliedPayload()),
+            Layer.succeed(Cache, { directory: cacheRoot() }),
+            Layer.succeedContext(kept),
+          ]),
+        );
     const given = Layer.mergeAll(
       Layer.succeedContext(kept),
-      Layer.succeed(
-        Runtimes,
-        new Map(
-          registry
-            .list()
-            .map((binding) => [
-              binding.adapter.runtimeId,
-              runtimeOf(binding, bundles),
-            ]),
-        ),
-      ),
+      runtimes,
       Layer.succeed(Clients, {
         tell: (actorIds, event) =>
           Effect.sync(() => {
@@ -199,9 +198,9 @@ export class SessionManager {
       }),
       Layer.succeed(Measures, measures),
       hostMemoryLayer(),
-      snapshotter ? Layer.succeed(Criu, snapshotter) : Layer.empty,
+      criu,
     );
-    this.sessions = runNow(
+    const sessions = await run(
       Effect.flatMap(Layer.build(given), (context) =>
         Effect.provideContext(
           make({
@@ -216,6 +215,7 @@ export class SessionManager {
         ),
       ).pipe(Scope.provide(scope)),
     );
+    return new SessionManager(languages, options, sessions);
   }
 
   private async ask<A, E>(
@@ -238,7 +238,17 @@ export class SessionManager {
 
   /** The runtimes this engine hosts, in canonical order. */
   runtimeIds(): RuntimeId[] {
-    return this.registry.runtimeIds();
+    return this.languages.map(({ runtimeId }) => runtimeId);
+  }
+
+  /** The runtime of a session that names none: only valid with exactly one. */
+  private onlyRuntimeId(): RuntimeId {
+    const [only, another] = this.runtimeIds();
+    if (!only || another)
+      throw new Error(
+        "runtime must be selected when multiple runtimes are available",
+      );
+    return only;
   }
 
   list(): SessionSummary[] {
@@ -297,7 +307,7 @@ export class SessionManager {
     title: string,
     cwd: string,
     role: SessionRole = "controller",
-    runtimeId: RuntimeId = this.registry.onlyRuntimeId(),
+    runtimeId: RuntimeId = this.onlyRuntimeId(),
   ): Promise<SessionSummary> {
     const { durabilityMode } = this.options.resolveCreatePolicy?.() ?? {
       durabilityMode: "checkpointed",
@@ -395,13 +405,7 @@ export class SessionManager {
   }
 
   shutdown(): Promise<void> {
-    this.stopped ??= (async () => {
-      try {
-        await this.ask(({ shutdown }) => shutdown);
-      } finally {
-        await this.registry.shutdown();
-      }
-    })();
+    this.stopped ??= this.ask(({ shutdown }) => shutdown);
     return this.stopped;
   }
 }

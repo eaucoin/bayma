@@ -7,7 +7,7 @@ import { InMemoryTransport, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/mini";
 import { createMcpApplication, createModelSurface } from "@bayma/engine";
 import { engineOn } from "../../../support/fake-engine.ts";
-import { FakeTransport } from "../../../support/fake-transport.ts";
+import { FakeRuntime } from "../../../support/fake-runtime.ts";
 import { withTempDir } from "../../../support/temp.ts";
 import { toolSchemas } from "../../../../packages/core/src/mcp/tools.ts";
 
@@ -24,13 +24,13 @@ async function withServers(
   fn: (clients: Client[]) => Promise<void>,
 ): Promise<void> {
   await withTempDir(async (dir) => {
-    const { manager, registry } = await engineOn(dir, new FakeTransport(false));
+    const { manager, languages } = await engineOn(dir, new FakeRuntime(false));
     const applications = Array.from({ length: count }, () =>
       createMcpApplication(
         manager,
         () => "actor",
         SNAPSHOT_TOKEN_LIMIT,
-        createModelSurface(registry, SNAPSHOT_TOKEN_LIMIT),
+        createModelSurface(languages, SNAPSHOT_TOKEN_LIMIT),
       ),
     );
     const clients = applications.map(

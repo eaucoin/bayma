@@ -9,6 +9,7 @@ import {
   type Exec,
   type ImageMimeType,
   JSON_CODEC,
+  MESSAGE_BYTES,
   type RuntimeId,
   type Said,
   saying,
@@ -19,7 +20,7 @@ import { bounded } from "./text.ts";
 
 /** The most that is kept of an exec. */
 export const MOST = {
-  messageBytes: 65_536,
+  messageBytes: MESSAGE_BYTES,
   bytes: 4 * 1024 * 1024,
   messages: 4096,
   // An image's base64, as a client is sent it, stays within the 5 MB a model accepts of one, and an

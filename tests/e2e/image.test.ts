@@ -11,7 +11,6 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
   describeExecNotice,
-  digestBefore,
   DOCTOR_RESULT_SCHEMA_VERSION,
   doctorSuccessOutput,
   RUNTIME_IDS,
@@ -543,10 +542,23 @@ slow(
   { millis: IMAGE_TIMEOUT_MS },
 );
 
-// The release before snapshots recorded which runtime they are of.
-const RELEASED = "0.15.19";
+const RELEASED = "0.15.27";
 const RELEASED_IMAGE =
-  "ghcr.io/eaucoin/bayma@sha256:f44581271abe3c560e6480c3277b0034601333fd6c261e008270aefdcfdacaa1";
+  "ghcr.io/eaucoin/bayma@sha256:8dbec5a86ef9767d12e8ad1bed4bbd9ec6e50782ee80bce874db69dda0785a61";
+
+/** What `image` says its runtimes are, each digested. */
+async function runtimesOf(image: string): Promise<Record<RuntimeId, string>> {
+  const inspected = await run([
+    "docker",
+    "image",
+    "inspect",
+    "--format",
+    `{{index .Config.Labels "${RUNTIMES_LABEL}"}}`,
+    image,
+  ]);
+  expect(inspected.exitCode).toBe(0);
+  return JSON.parse(inspected.stdout) as Record<RuntimeId, string>;
+}
 
 slow(
   "REPL sessions another version of bayma left come back whole where their runtime is the same, and from their checkpoints, saying so, where it is not",
@@ -554,22 +566,14 @@ slow(
   promised(async () => {
     const { home, stateDir } = makeHome();
     try {
-      const inspected = await run([
-        "docker",
-        "image",
-        "inspect",
-        "--format",
-        `{{index .Config.Labels "${RUNTIMES_LABEL}"}}`,
-        IMAGE,
-      ]);
-      expect(inspected.exitCode).toBe(0);
-      const here = JSON.parse(inspected.stdout) as Record<RuntimeId, string>;
+      const here = await runtimesOf(IMAGE);
       // Lean's sessions are never snapshotted.
       const runtimes = RUNTIME_IDS.filter((id) => id !== "lean");
       const sessions = new Map<RuntimeId, string>();
       // Before its server is waited for, which answers within a minute.
       const pulled = await run(["docker", "pull", "--quiet", RELEASED_IMAGE]);
       expect({ ...pulled }).toMatchObject({ exitCode: 0 });
+      const there = await runtimesOf(RELEASED_IMAGE);
       const released = await serve(home, stateDir, { image: RELEASED_IMAGE });
       try {
         for (const runtimeId of runtimes) {
@@ -606,7 +610,7 @@ slow(
             sessionId,
             LIVE_STATE[runtimeId].read,
           );
-          const same = digestBefore(RELEASED, runtimeId) === here[runtimeId];
+          const same = there[runtimeId] === here[runtimeId];
           console.log(
             `${runtimeId}: ${same ? "the same runtime as" : "another runtime than"} ${RELEASED}'s`,
           );

@@ -21,15 +21,16 @@ function toolchain(name: string) {
 /** A repository holding one file of each kind toolchains are built from. */
 function writeSources(repoRoot: string): void {
   const files = [
-    "packages/runtime-rust/native/Cargo.lock",
-    "packages/runtime-rust/native/bayma-rust-host/src/main.rs",
-    "packages/runtime-rust/native/evcxr/src/lib.rs",
-    "packages/runtime-rust/native/bayma-rust-support/src/lib.rs",
-    "packages/runtime-cpp/native/src/host.cpp",
-    "packages/runtime-lean/native/BaymaLeanHost.lean",
-    "packages/runtime-lean/native/lakefile.toml",
-    "packages/runtime-lean/native/lean-toolchain",
-    "packages/runtime-go/native/main.go",
+    "packages-runtimes/rust/native/Cargo.lock",
+    "packages-runtimes/rust/native/bayma-rust-host/src/main.rs",
+    "packages-runtimes/rust/native/evcxr/src/lib.rs",
+    "packages-runtimes/rust/native/bayma-rust-support/src/lib.rs",
+    "packages-runtimes/cpp/native/src/host.cpp",
+    "packages-runtimes/lean/native/BaymaLeanBridge.lean",
+    "packages-runtimes/lean/native/BaymaLeanHost.lean",
+    "packages-runtimes/lean/native/lakefile.toml",
+    "packages-runtimes/lean/native/lean-toolchain",
+    "packages-runtimes/go/native/main.go",
     "skills/bayma-runtime-python/SKILL.md",
     "toolbelt/Cargo.lock",
     "toolbelt/toolbelt.ts",
@@ -98,17 +99,17 @@ slow(
       appendFileSync(join(repoRoot, file), "changed\n");
     expect(await retagged(() => undefined)).toEqual([]);
     expect(
-      await retagged(change("packages/runtime-go/native/main.go")),
+      await retagged(change("packages-runtimes/go/native/main.go")),
     ).toEqual(["go"]);
     expect(
-      await retagged(change("packages/runtime-cpp/native/src/host.cpp")),
+      await retagged(change("packages-runtimes/cpp/native/src/host.cpp")),
     ).toEqual(["clang"]);
     expect(
-      await retagged(change("packages/runtime-lean/native/lakefile.toml")),
+      await retagged(change("packages-runtimes/lean/native/lakefile.toml")),
     ).toEqual(["lean"]);
     expect(
       await retagged(
-        change("packages/runtime-rust/native/bayma-rust-support/src/lib.rs"),
+        change("packages-runtimes/rust/native/bayma-rust-support/src/lib.rs"),
       ),
     ).toEqual(["rust"]);
     // The Cargo seed carries the toolbelt's locked crates.

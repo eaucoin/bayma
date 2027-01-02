@@ -1,6 +1,6 @@
 import { expect, promised, slow } from "@bayma/testing";
 import { TRUNCATION_MARKER_MAX_BYTES } from "@bayma/engine";
-import { BUN_INSPECTION_POLICY } from "@bayma/runtime-bun";
+import { INSPECTION } from "@bayma/runtime-bun";
 import {
   waitForSettledExec,
   withMcpStdio,
@@ -171,7 +171,7 @@ for (const line of ["four", "five", "six"]) console.log(line);
       expect(durableResult).toBeDefined();
       expect(
         Buffer.byteLength(durableResult!.text, "utf8"),
-      ).toBeLessThanOrEqual(BUN_INSPECTION_POLICY.maxRenderedBytes);
+      ).toBeLessThanOrEqual(INSPECTION.maxRenderedBytes);
       expect(durableResult!.text).toContain("characters omitted");
 
       const retainedOriginal = await submitAndSettle("_.length");
@@ -229,7 +229,7 @@ hostile
       expect(durableStdout).toBeDefined();
       expect(
         Buffer.byteLength(durableStdout!.text, "utf8"),
-      ).toBeLessThanOrEqual(BUN_INSPECTION_POLICY.maxRenderedBytes);
+      ).toBeLessThanOrEqual(INSPECTION.maxRenderedBytes);
 
       await client.callTool("session.close", { session_id: sessionId });
     });

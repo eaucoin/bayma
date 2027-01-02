@@ -20,13 +20,13 @@ async function main(): Promise<void> {
   }
   const [
     { runCli },
-    { bunAdapter },
-    { cAdapter, cppAdapter },
-    { dotnetScriptAdapter },
-    { goAdapter },
-    { leanAdapter },
-    { pythonAdapter },
-    { rustAdapter },
+    { bun },
+    { c, cpp },
+    { dotnetScript },
+    { go },
+    { lean },
+    { python },
+    { rust },
   ] = await Promise.all([
     import("@bayma/engine"),
     import("@bayma/runtime-bun"),
@@ -37,16 +37,7 @@ async function main(): Promise<void> {
     import("@bayma/runtime-python"),
     import("@bayma/runtime-rust"),
   ]);
-  return runCli([
-    bunAdapter,
-    pythonAdapter,
-    dotnetScriptAdapter,
-    rustAdapter,
-    cAdapter,
-    cppAdapter,
-    leanAdapter,
-    goAdapter,
-  ]);
+  return runCli([bun, python, dotnetScript, rust, c, cpp, lean, go]);
 }
 
 main().catch((error: unknown) => {

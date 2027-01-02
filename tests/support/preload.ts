@@ -5,11 +5,8 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import {
-  applyPayloadEnvironment,
-  installToolbelt,
-  PAYLOAD_MANIFEST,
-} from "@bayma/engine";
+import { applyPayloadEnvironment, installToolbelt } from "@bayma/engine";
+import { PAYLOAD_MANIFEST } from "@bayma/payload";
 import { SHUTDOWN_TIMEOUT_MS } from "@bayma/engine/telemetry";
 import {
   startTelemetry,
@@ -25,7 +22,7 @@ await startTelemetry();
 
 const payloadDir = resolve(import.meta.dir, "..", "..", "dist", "payload");
 if (existsSync(join(payloadDir, PAYLOAD_MANIFEST))) {
-  applyPayloadEnvironment(payloadDir);
+  await applyPayloadEnvironment(payloadDir);
   // Servers the tests spawn run from the same payload, as the image names its
   // own.
   process.env.BAYMA_PAYLOAD_DIR = payloadDir;

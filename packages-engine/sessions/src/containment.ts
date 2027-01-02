@@ -64,8 +64,8 @@ export const makeContainment = Effect.fnUntraced(function* (
       const runtime = yield* Effect.option(runtimeOf(session));
       yield* directories.removeLeft(
         session.sessionId,
-        Option.match(runtime, {
-          onNone: () => [],
+        yield* Option.match(runtime, {
+          onNone: () => Effect.succeed([]),
           onSome: (each) =>
             each.leftBehind(directories.scratchOf(session.sessionId), pid),
         }),

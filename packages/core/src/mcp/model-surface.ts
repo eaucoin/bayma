@@ -1,4 +1,4 @@
-import type { RuntimeRegistry } from "../runtime/registry.ts";
+import type { Language } from "@bayma/languages";
 import { SESSIONS_URI } from "./uris.ts";
 
 /** The server's name and the instructions the model reads before using it. */
@@ -14,14 +14,13 @@ function readableList(values: readonly string[]): string {
 }
 
 export function createModelSurface(
-  registry: RuntimeRegistry,
+  languages: readonly Language[],
   snapshotTokenLimit: number,
 ): ModelSurface {
-  const profiles = registry.list().map(({ adapter }) => adapter.modelProfile);
   return {
     serverName: "bayma",
     instructions: [
-      `Bayma executes code in long-lived ${readableList(profiles.map(({ heading }) => heading))} sessions.`,
+      `Bayma executes code in long-lived ${readableList(languages.map(({ heading }) => heading))} sessions.`,
       "Create a session with session.create, selecting exactly one runtime. The selected runtime is fixed for the lifetime of the session.",
       "Sessions preserve live language state across exec calls while their runtime remains up, and across a server restart where Bayma restores the session whole, with its network connections closed. Bayma manages persistence and restart recovery internally. The first exec a session runs after it comes back opens with a notice of how it came back, and so of what live state survived.",
       "A session's runtime process that comes to hold more memory of its own than the server's runtime memory budget past what it held as it started, as C# and Go processes are held to by default, is started again from the session's checkpoint once an exec has ended, and its next exec's notice says so. So is one that a cell exits or crashes, or that the kernel kills as it runs out of its container's memory, the exec it ran ending in error, and one that an interrupt could stop no other way; unless the kernel kills it so again, or it ends again with no exec running, within a minute, which quarantines the session.",
@@ -34,7 +33,7 @@ export function createModelSurface(
       "Use session lifecycle tools only when control, interruption, terminal sizing, reconnection, or permanent closure is required.",
       "session.acquire_controller takes over a session whose previous controller's client has no open connection, such as one this client created before it reconnected, waiting a few seconds if that client only just lost its connections; a session another connected client controls stays its own.",
       `Read ${SESSIONS_URI} to discover sessions and exec resources to inspect complete retained execution history.`,
-      ...profiles.map(
+      ...languages.map(
         ({ heading, description }) => `${heading}: ${description}`,
       ),
     ].join(" "),

@@ -27,6 +27,9 @@
       },
       "devDependencies": {
         "@bayma/engine": "workspace:*",
+        "@bayma/languages": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/payload": "workspace:*",
         "@bayma/runtime-bun": "workspace:*",
         "@bayma/runtime-cpp": "workspace:*",
         "@bayma/runtime-dotnet-script": "workspace:*",
@@ -35,8 +38,10 @@
         "@bayma/runtime-python": "workspace:*",
         "@bayma/runtime-rust": "workspace:*",
         "@bayma/server": "workspace:*",
+        "@bayma/sessions": "workspace:*",
         "@bayma/testing": "workspace:*",
         "@bayma/tooling": "workspace:*",
+        "@effect/platform-bun": "catalog:",
         "@types/node": "26.6.2",
         "bun-types": "1.5.0",
         "effect": "catalog:",
@@ -48,6 +53,11 @@
       "version": "0.15.28",
       "dependencies": {
         "@bayma/core": "workspace:*",
+        "@bayma/languages": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/runtime-go": "workspace:*",
+        "@bayma/runtime-lean": "workspace:*",
+        "@bayma/runtime-rust": "workspace:*",
         "@effect/openapi-generator": "4.2.3",
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
@@ -152,6 +162,36 @@
         "effect": "catalog:",
       },
     },
+    "packages-engine/languages": {
+      "name": "@bayma/languages",
+      "version": "0.15.28",
+      "dependencies": {
+        "@bayma/core": "workspace:*",
+        "@bayma/criu": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/payload": "workspace:*",
+        "@bayma/persistence": "workspace:*",
+        "@bayma/process": "workspace:*",
+        "@bayma/runtime-host": "workspace:*",
+        "@bayma/sessions": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/sandbox": "workspace:*",
+        "@bayma/testing": "workspace:*",
+      },
+    },
+    "packages-engine/payload": {
+      "name": "@bayma/payload",
+      "version": "0.15.28",
+      "dependencies": {
+        "@bayma/model": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
     "packages-engine/persistence": {
       "name": "@bayma/persistence",
       "version": "0.15.28",
@@ -226,13 +266,111 @@
         "effect": "catalog:",
       },
     },
+    "packages-runtimes/bun": {
+      "name": "@bayma/runtime-bun",
+      "version": "0.15.28",
+      "dependencies": {
+        "@bayma/languages": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/payload": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/core": "workspace:*",
+        "@bayma/process": "workspace:*",
+        "@bayma/runtime-host": "workspace:*",
+        "@bayma/sandbox": "workspace:*",
+        "@bayma/testing": "workspace:*",
+      },
+    },
+    "packages-runtimes/cpp": {
+      "name": "@bayma/runtime-cpp",
+      "version": "0.15.28",
+      "dependencies": {
+        "@bayma/languages": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/payload": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
+    "packages-runtimes/dotnet-script": {
+      "name": "@bayma/runtime-dotnet-script",
+      "version": "0.15.28",
+      "dependencies": {
+        "@bayma/languages": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/payload": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
+    "packages-runtimes/go": {
+      "name": "@bayma/runtime-go",
+      "version": "0.15.28",
+      "dependencies": {
+        "@bayma/languages": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/payload": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
+    "packages-runtimes/lean": {
+      "name": "@bayma/runtime-lean",
+      "version": "0.15.28",
+      "dependencies": {
+        "@bayma/languages": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/payload": "workspace:*",
+        "@bayma/sessions": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
+    "packages-runtimes/python": {
+      "name": "@bayma/runtime-python",
+      "version": "0.15.28",
+      "dependencies": {
+        "@bayma/languages": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/payload": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
+    "packages-runtimes/rust": {
+      "name": "@bayma/runtime-rust",
+      "version": "0.15.28",
+      "dependencies": {
+        "@bayma/languages": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/payload": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
     "packages/core": {
       "name": "@bayma/engine",
       "version": "0.15.28",
       "dependencies": {
         "@bayma/core": "workspace:*",
         "@bayma/criu": "workspace:*",
+        "@bayma/languages": "workspace:*",
         "@bayma/model": "workspace:*",
+        "@bayma/payload": "workspace:*",
         "@bayma/persistence": "workspace:*",
         "@bayma/process": "workspace:*",
         "@bayma/runtime-host": "workspace:*",
@@ -240,55 +378,6 @@
         "@bayma/sessions": "workspace:*",
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
-      },
-    },
-    "packages/runtime-bun": {
-      "name": "@bayma/runtime-bun",
-      "version": "0.15.28",
-      "dependencies": {
-        "@bayma/engine": "workspace:*",
-      },
-    },
-    "packages/runtime-cpp": {
-      "name": "@bayma/runtime-cpp",
-      "version": "0.15.28",
-      "dependencies": {
-        "@bayma/engine": "workspace:*",
-      },
-    },
-    "packages/runtime-dotnet-script": {
-      "name": "@bayma/runtime-dotnet-script",
-      "version": "0.15.28",
-      "dependencies": {
-        "@bayma/engine": "workspace:*",
-      },
-    },
-    "packages/runtime-go": {
-      "name": "@bayma/runtime-go",
-      "version": "0.15.28",
-      "dependencies": {
-        "@bayma/engine": "workspace:*",
-      },
-    },
-    "packages/runtime-lean": {
-      "name": "@bayma/runtime-lean",
-      "version": "0.15.28",
-      "dependencies": {
-        "@bayma/engine": "workspace:*",
-      },
-    },
-    "packages/runtime-python": {
-      "name": "@bayma/runtime-python",
-      "version": "0.15.28",
-      "dependencies": {
-        "@bayma/engine": "workspace:*",
-      },
-    },
-    "packages/runtime-rust": {
-      "name": "@bayma/runtime-rust",
-      "version": "0.15.28",
-      "dependencies": {
-        "@bayma/engine": "workspace:*",
       },
     },
     "packages/server": {
@@ -311,8 +400,11 @@
       "version": "0.15.28",
       "dependencies": {
         "@bayma/engine": "workspace:*",
+        "@bayma/payload": "workspace:*",
+        "@effect/platform-bun": "catalog:",
         "@opentelemetry/api": "1.9.1",
         "@opentelemetry/api-logs": "0.222.0",
+        "effect": "catalog:",
         "fast-xml-parser": "5.11.1",
         "typescript": "5.9.3",
       },
@@ -342,9 +434,13 @@
 
     "@bayma/generate": ["@bayma/generate@workspace:packages-build/generate"],
 
+    "@bayma/languages": ["@bayma/languages@workspace:packages-engine/languages"],
+
     "@bayma/lint-rules": ["@bayma/lint-rules@workspace:packages-build/lint-rules"],
 
     "@bayma/model": ["@bayma/model@workspace:packages-core/model"],
+
+    "@bayma/payload": ["@bayma/payload@workspace:packages-engine/payload"],
 
     "@bayma/persistence": ["@bayma/persistence@workspace:packages-engine/persistence"],
 
@@ -352,21 +448,21 @@
 
     "@bayma/recording": ["@bayma/recording@workspace:packages-build/recording"],
 
-    "@bayma/runtime-bun": ["@bayma/runtime-bun@workspace:packages/runtime-bun"],
+    "@bayma/runtime-bun": ["@bayma/runtime-bun@workspace:packages-runtimes/bun"],
 
-    "@bayma/runtime-cpp": ["@bayma/runtime-cpp@workspace:packages/runtime-cpp"],
+    "@bayma/runtime-cpp": ["@bayma/runtime-cpp@workspace:packages-runtimes/cpp"],
 
-    "@bayma/runtime-dotnet-script": ["@bayma/runtime-dotnet-script@workspace:packages/runtime-dotnet-script"],
+    "@bayma/runtime-dotnet-script": ["@bayma/runtime-dotnet-script@workspace:packages-runtimes/dotnet-script"],
 
-    "@bayma/runtime-go": ["@bayma/runtime-go@workspace:packages/runtime-go"],
+    "@bayma/runtime-go": ["@bayma/runtime-go@workspace:packages-runtimes/go"],
 
     "@bayma/runtime-host": ["@bayma/runtime-host@workspace:packages-engine/runtime-host"],
 
-    "@bayma/runtime-lean": ["@bayma/runtime-lean@workspace:packages/runtime-lean"],
+    "@bayma/runtime-lean": ["@bayma/runtime-lean@workspace:packages-runtimes/lean"],
 
-    "@bayma/runtime-python": ["@bayma/runtime-python@workspace:packages/runtime-python"],
+    "@bayma/runtime-python": ["@bayma/runtime-python@workspace:packages-runtimes/python"],
 
-    "@bayma/runtime-rust": ["@bayma/runtime-rust@workspace:packages/runtime-rust"],
+    "@bayma/runtime-rust": ["@bayma/runtime-rust@workspace:packages-runtimes/rust"],
 
     "@bayma/sandbox": ["@bayma/sandbox@workspace:packages-engine/sandbox"],
 

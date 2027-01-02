@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { aggregateFailure } from "@bayma/core/failure";
-import type { RuntimeAdapter } from "./runtime/adapter.ts";
+import { type Language, wrongAnswer } from "@bayma/languages";
+import { Option } from "effect";
 import type { RuntimeId } from "./runtime/id.ts";
 import {
   processSnapshotter,
@@ -11,6 +12,7 @@ import {
   type ProcessSnapshotter,
 } from "./runtime/process-snapshots.ts";
 import { createEngine, type Engine } from "./engine.ts";
+import type { SessionManagerOptions } from "./session/session-manager.ts";
 import { inSpan } from "./telemetry/record.ts";
 
 // `doctor` proves that every selected runtime can create a session and
@@ -24,6 +26,8 @@ export interface DoctorOptions {
   outputFormat?: "text" | "json";
   /** The environment's snapshotter unless given; null for none. */
   processSnapshotter?: ProcessSnapshotter | null;
+  /** What runs its languages: the runtimes each has of its own unless given. */
+  runtimes?: SessionManagerOptions["runtimes"];
 }
 
 export const DOCTOR_RESULT_SCHEMA_VERSION = 1 as const;
@@ -66,50 +70,51 @@ export function assertDoctorProcessResult(
 /** Proves one runtime, as the span `bayma.doctor.probe`. */
 function probe(
   engine: Engine,
-  adapter: RuntimeAdapter,
+  language: Language,
   actorId: string,
   cwd: string,
 ): Promise<string> {
   return inSpan(
     "bayma.doctor.probe",
-    { "bayma.runtime": adapter.runtimeId },
-    () => probeRuntime(engine, adapter, actorId, cwd),
+    { "bayma.runtime": language.runtimeId },
+    () => probeRuntime(engine, language, actorId, cwd),
   );
 }
 
 async function probeRuntime(
   engine: Engine,
-  adapter: RuntimeAdapter,
+  language: Language,
   actorId: string,
   cwd: string,
 ): Promise<string> {
   const session = await engine.manager.create(
     actorId,
-    `doctor ${adapter.displayName}`,
+    `doctor ${language.displayName}`,
     cwd,
     "controller",
-    adapter.runtimeId,
+    language.runtimeId,
   );
   const { execId } = await engine.manager.submitExec(
     session.sessionId,
     actorId,
-    adapter.doctor.probeCode,
+    language.probe,
   );
   const deadline = Date.now() + PROBE_TIMEOUT_MS;
   while (Date.now() < deadline) {
     const exec = engine.manager.exec(session.sessionId, execId);
     if (exec.status === "ok") {
-      adapter.doctor.assertSuccess(exec);
+      const wrong = Option.getOrUndefined(wrongAnswer(exec));
+      if (wrong !== undefined) throw new Error(wrong);
       return session.sessionId;
     }
     if (exec.status === "error" || exec.status === "interrupted") {
       throw new Error(
-        `${adapter.runtimeId} doctor exec ended with status ${exec.status}`,
+        `${language.runtimeId} doctor exec ended with status ${exec.status}`,
       );
     }
     await sleep(25);
   }
-  throw new Error(`${adapter.runtimeId} doctor exec timed out`);
+  throw new Error(`${language.runtimeId} doctor exec timed out`);
 }
 
 /**
@@ -126,21 +131,21 @@ function checkSnapshots(
 
 /** Runs doctor as the span `bayma.doctor`. */
 export async function runDoctor(
-  adapters: readonly RuntimeAdapter[],
+  languages: readonly Language[],
   options: DoctorOptions,
 ): Promise<void> {
-  await inSpan("bayma.doctor", {}, () => diagnose(adapters, options));
+  await inSpan("bayma.doctor", {}, () => diagnose(languages, options));
 }
 
 async function diagnose(
-  adapters: readonly RuntimeAdapter[],
+  languages: readonly Language[],
   options: DoctorOptions,
 ): Promise<void> {
   const stateDir =
     options.stateDir ?? mkdtempSync(join(tmpdir(), "bayma-doctor-"));
   const cleanupStateDir = options.stateDir === undefined;
   const actorId = "doctor";
-  const runtimeIds = adapters.map(({ runtimeId }) => runtimeId);
+  const runtimeIds = languages.map(({ runtimeId }) => runtimeId);
 
   let engine: Engine | undefined;
   let engineShutdownSucceeded = false;
@@ -149,19 +154,20 @@ async function diagnose(
   let operationError: unknown;
   try {
     engine = await createEngine(
-      adapters,
+      languages,
       {
         stateDir: resolve(stateDir),
-        maxSessions: Math.max(4, adapters.length),
+        maxSessions: Math.max(4, languages.length),
         warnUsagePercent: 75,
         defaultCols: 120,
         defaultRows: 40,
+        runtimes: options.runtimes,
       },
       () => undefined,
     );
-    for (const adapter of adapters) {
+    for (const language of languages) {
       doctorSessionIds.push(
-        await probe(engine, adapter, actorId, resolve(options.cwd)),
+        await probe(engine, language, actorId, resolve(options.cwd)),
       );
     }
     snapshotsUnavailable = await checkSnapshots(

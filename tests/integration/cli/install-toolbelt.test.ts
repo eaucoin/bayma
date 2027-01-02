@@ -34,8 +34,8 @@ async function bayma(
 }
 
 /** The environment bayma runs with, with a payload in `dir`. */
-function environment(dir: string): Record<string, string> {
-  const payload = writePayload(join(dir, "payload"));
+async function environment(dir: string): Promise<Record<string, string>> {
+  const payload = await writePayload(join(dir, "payload"));
   mkdirSync(join(payload, TOOLBELT_DIR));
   return {
     ...processEnvironment(),
@@ -49,7 +49,7 @@ slow(
   "a server is started",
   promised(async () => {
     await withTempDir(async (dir) => {
-      const env = environment(dir);
+      const env = await environment(dir);
       const target = toolbeltPath(env);
 
       expect(await bayma(["install-toolbelt"], env)).toEqual({
@@ -87,7 +87,7 @@ slow(
   "a server is started",
   promised(async () => {
     await withTempDir(async (dir) => {
-      const env = environment(dir);
+      const env = await environment(dir);
       // Where the data root would be is a file.
       writeFileSync(join(dir, "file"), "");
       const blocked = { ...env, XDG_DATA_HOME: join(dir, "file") };

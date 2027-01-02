@@ -102,7 +102,7 @@ const COMMANDS: Record<string, (args: string[]) => Promise<number>> = {
     usage();
   },
   async payload() {
-    console.log(assemblePayload(repoRoot, requireProvision(), distDir));
+    console.log(await assemblePayload(repoRoot, requireProvision(), distDir));
     return 0;
   },
   async image() {

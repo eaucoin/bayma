@@ -8,11 +8,7 @@ import {
   type ExecSnapshot,
 } from "../../support/mcp-stdio-client.ts";
 import type { RuntimeId } from "../../support/runtimes.ts";
-import {
-  RUNTIME_OUTPUT_CAPTURE_POLICY,
-  assertDoctorExecResult,
-  type ExecRecord,
-} from "@bayma/engine";
+import { MESSAGE_BYTES } from "@bayma/model";
 import {
   PYTHON_STREAM_CONTRACT_STDERR,
   PYTHON_STREAM_CONTRACT_STDOUT,
@@ -128,47 +124,6 @@ const IMAGE_SCENARIOS: Record<RuntimeId, (path: string) => string> = {
   go: (path) =>
     `import "os"\nbayma_display_image_file(${path})\npixel, _ := os.ReadFile(${path})\nbayma_display_image(pixel)`,
 };
-
-function doctorExec(
-  resultTexts: string[],
-  status: ExecRecord["status"] = "ok",
-): ExecRecord {
-  return {
-    execId: "exec_doctor_fixture",
-    code: "40 + 2",
-    status,
-    submittedAtMs: 1,
-    startedAtMs: 1,
-    finishedAtMs: 2,
-    durationMs: 1,
-    messages: resultTexts.map((text, index) => ({
-      seq: index + 1,
-      messageId: `exec_doctor_fixture_${index + 1}`,
-      kind: "result",
-      text,
-      occurredAtMs: 2,
-    })),
-  };
-}
-
-slow(
-  "runtime doctors require one exact result",
-  "a runtime is started",
-  promised(() => {
-    expect(() =>
-      assertDoctorExecResult(doctorExec(["42"]), "42"),
-    ).not.toThrow();
-    expect(() => assertDoctorExecResult(doctorExec(["142"]), "42")).toThrow(
-      "exact expected result",
-    );
-    expect(() =>
-      assertDoctorExecResult(doctorExec(["42", "42"]), "42"),
-    ).toThrow("exact expected result");
-    expect(() =>
-      assertDoctorExecResult(doctorExec(["42"], "error"), "42"),
-    ).toThrow("ended with status error");
-  }),
-);
 
 slow(
   "Python redirected streams satisfy the terminal-reporter contract",
@@ -648,7 +603,7 @@ for (const scenario of RUNTIME_SCENARIOS) {
         expect(runtimeMessageWasTruncated || snapshotWasTruncated).toBe(true);
         expect(
           Buffer.byteLength(largeOutput.stdout_text ?? "", "utf8"),
-        ).toBeLessThanOrEqual(RUNTIME_OUTPUT_CAPTURE_POLICY.maxMessageBytes);
+        ).toBeLessThanOrEqual(MESSAGE_BYTES);
 
         const splitUtf8Output = await waitForSettledExec(
           client,

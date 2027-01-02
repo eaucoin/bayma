@@ -1,15 +1,22 @@
-/** `bun run generate`, which writes the packages in packages-generated, or checks them. */
+/** `bun run generate`, which writes what is generated here, or checks it. */
 import { runMain } from "@bayma/core";
 import { Console, Effect, Path, Schema } from "effect";
 import { Command, Flag } from "effect/cli";
 import { FetchHttpClient } from "effect/http";
 
 import { dockerPackage } from "./docker.ts";
-import { describeAgain, problems, write } from "./generated.ts";
+import {
+  describeAgain,
+  problems,
+  problemsOfFile,
+  write,
+  writeFile,
+} from "./generated.ts";
+import { hostFiles } from "./hosts.ts";
 
 const GENERATED = [dockerPackage];
 
-/** A package is not what it would be written as. */
+/** Something is not what it would be written as. */
 class NotAsWritten extends Schema.TaggedError<NotAsWritten>()("NotAsWritten", {
   problems: Schema.Array(Schema.String),
 }) {
@@ -37,14 +44,20 @@ const main = Command.make(
       const wrong = yield* Effect.forEach(GENERATED, (each) =>
         problems(root, each),
       );
-      yield* wrong.flat().length > 0
-        ? new NotAsWritten({ problems: wrong.flat() })
-        : Effect.void;
+      const wrongFiles = yield* Effect.forEach(hostFiles, (each) =>
+        problemsOfFile(root, each),
+      );
+      const all = [...wrong.flat(), ...wrongFiles.flat()];
+      yield* all.length > 0 ? new NotAsWritten({ problems: all }) : Effect.void;
     } else {
       for (const each of GENERATED) {
         yield* describe ? describeAgain(root, each) : Effect.void;
         yield* write(root, each);
         yield* Console.log(`wrote ${each.directory}`);
+      }
+      for (const each of hostFiles) {
+        yield* writeFile(root, each);
+        yield* Console.log(`wrote ${each.file}`);
       }
     }
   }),

@@ -242,7 +242,7 @@ const make = Effect.gen(function* () {
 
   const start = <E>(profile: RuntimeProfile<E>, starting: Starting) =>
     Effect.gen(function* () {
-      yield* profile.prepare ?? Effect.void;
+      const { env = {}, ...program } = yield* profile.command(starting);
       const dumped = profile.snapshots ? criu : Option.none();
       // Where no snapshot can be taken, a runtime may start anywhere.
       if (
@@ -251,7 +251,6 @@ const make = Effect.gen(function* () {
       ) {
         yield* pastFloor(dumped.value);
       }
-      const { env = {}, ...program } = profile.command(starting);
       const running = yield* launch(profile, {
         starting,
         program,

@@ -126,7 +126,7 @@ export interface SessionRuntime {
   readonly leftBehind: (
     scratchDir: string,
     pid: number,
-  ) => ReadonlyArray<string>;
+  ) => Effect.Effect<ReadonlyArray<string>>;
 }
 
 /** The runtimes the server hosts, in the order they are listed in. */

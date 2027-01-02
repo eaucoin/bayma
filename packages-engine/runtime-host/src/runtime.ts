@@ -24,12 +24,16 @@ export interface Probe {
 
 /** A language's runtime. */
 export interface RuntimeProfile<E = never> {
-  /** What it is run as, and the variables it is given besides the server's own. */
-  readonly command: (starting: Starting) => Program & {
-    readonly env?: Readonly<Record<string, string | undefined>>;
-  };
-  /** What is to be done before it is started, as by one that must build something. */
-  readonly prepare?: Effect.Effect<void, E>;
+  /**
+   * What it is run as, and the variables it is given besides the server's own, once what it needs is
+   * there.
+   */
+  readonly command: (starting: Starting) => Effect.Effect<
+    Program & {
+      readonly env?: Readonly<Record<string, string | undefined>>;
+    },
+    E
+  >;
   /** What its prompt is matched by: a global expression. */
   readonly prompt: RegExp;
   /** How long it may take from its start to its first prompt, where that is longer than most need. */

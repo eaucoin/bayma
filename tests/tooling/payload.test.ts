@@ -1,8 +1,9 @@
 import { expect, live, promised, slow } from "@bayma/testing";
 import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { RUNTIME_IDS, readPayloadManifest } from "@bayma/engine";
+import { RUNTIME_IDS } from "@bayma/engine";
 import { packageManifest } from "../../tooling/src/build.ts";
+import { readManifest } from "../../tooling/src/payload.ts";
 import {
   PLATFORMS,
   PLATFORM_IDS,
@@ -42,7 +43,7 @@ live(
 live(
   "the assembled payload describes every runtime and its pins",
   promised(() => {
-    const manifest = readPayloadManifest(payloadDir);
+    const manifest = readManifest(join(payloadDir, "payload.json"));
     expect(manifest.platform).toBe(hostPlatformId());
     expect(manifest.version).toBe(packageManifest(repoRoot).version);
     expect(Object.keys(manifest.runtimes).sort()).toEqual(

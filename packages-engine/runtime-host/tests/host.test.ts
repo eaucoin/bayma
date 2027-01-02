@@ -38,7 +38,7 @@ const shell = (
   script: string,
   profile: Partial<RuntimeProfile> = {},
 ): RuntimeProfile => ({
-  command: () => ({ file: "/bin/sh", args: ["-c", script] }),
+  command: () => Effect.succeed({ file: "/bin/sh", args: ["-c", script] }),
   prompt: /(?:^|[\r\n])READY> /gu,
   interrupt: "write_ctrl_c",
   snapshots: false,
@@ -112,14 +112,15 @@ hosting(
       shell(
         `echo "$TMPDIR $TERM $GIVEN $(cat /proc/self/oom_score_adj)"; ${answering(":")}`,
         {
-          command: ({ scratchDir }) => ({
-            file: "/bin/sh",
-            args: [
-              "-c",
-              `echo "$TMPDIR $GIVEN $(cat /proc/$$/oom_score_adj)"; ${answering(":")}`,
-            ],
-            env: { GIVEN: `for ${scratchDir}` },
-          }),
+          command: ({ scratchDir }) =>
+            Effect.succeed({
+              file: "/bin/sh",
+              args: [
+                "-c",
+                `echo "$TMPDIR $GIVEN $(cat /proc/$$/oom_score_adj)"; ${answering(":")}`,
+              ],
+              env: { GIVEN: `for ${scratchDir}` },
+            }),
         },
       ),
     );
@@ -148,17 +149,21 @@ hosting(
 for (const [name, profile, said] of [
   [
     "whose program is not there",
-    { command: () => ({ file: "no-such-command", args: [] }) },
+    { command: () => Effect.succeed({ file: "no-such-command", args: [] }) },
     /^transport session sess_1 exited unexpectedly \(code=127, signal=none\)\n.*no-such-command: not found$/u,
   ],
   [
     "that exits before it prompts",
     {
-      command: () => ({
-        file: "/bin/sh",
-        // A character that comes in parts is whole in what is said of it.
-        args: ["-c", "printf '\\342'; sleep 0.01; printf '\\202\\254'; exit 7"],
-      }),
+      command: () =>
+        Effect.succeed({
+          file: "/bin/sh",
+          // A character that comes in parts is whole in what is said of it.
+          args: [
+            "-c",
+            "printf '\\342'; sleep 0.01; printf '\\202\\254'; exit 7",
+          ],
+        }),
     },
     /^transport session sess_1 exited unexpectedly \(code=7, signal=none\)\n€$/u,
   ],
@@ -459,11 +464,11 @@ const stepsOf = Effect.fnUntraced(function* (
   const runtime = yield* start(
     shell("", {
       snapshots: true,
-      prepare: step("prepare"),
-      command: () => {
-        steps.push("start");
-        return { file: "/bin/sh", args: ["-c", answering(":")] };
-      },
+      command: () =>
+        Effect.as(step("prepare"), {
+          file: "/bin/sh",
+          args: ["-c", answering(":")],
+        }),
     }),
   ).pipe(Effect.provide(criu));
   yield* runtime.prompted();
@@ -488,7 +493,6 @@ for (const [name, at, refused, steps] of [
         "prepare",
         "able",
         ...steps,
-        "start",
       ]);
     }),
   );

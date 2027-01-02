@@ -9,7 +9,7 @@ import {
 } from "@modelcontextprotocol/node";
 import { isInitializeRequest } from "@modelcontextprotocol/server";
 import { aggregateFailure, failureDetail } from "@bayma/core/failure";
-import type { RuntimeAdapter } from "../runtime/adapter.ts";
+import type { Language } from "@bayma/languages";
 import type { ToolbeltInstall } from "../runtime/toolbelt.ts";
 import { createEngine } from "../engine.ts";
 import type {
@@ -241,7 +241,7 @@ async function readJsonBody(request: http.IncomingMessage): Promise<unknown> {
 }
 
 export async function serveMcpHttp(
-  adapters: readonly RuntimeAdapter[],
+  languages: readonly Language[],
   config: McpHttpConfig,
 ): Promise<never> {
   validateSnapshotTokenLimit(config.snapshotTokenLimit);
@@ -317,7 +317,7 @@ export async function serveMcpHttp(
       : undefined;
 
   const engine = await createEngine(
-    adapters,
+    languages,
     {
       stateDir: config.stateDir,
       maxSessions: config.maxSessions,
@@ -339,7 +339,7 @@ export async function serveMcpHttp(
   );
   const { manager } = engine;
   const modelSurface = createModelSurface(
-    engine.registry,
+    engine.languages,
     config.snapshotTokenLimit,
   );
 

@@ -10,7 +10,7 @@ import {
   sessionExecImageUri,
 } from "@bayma/engine";
 import { engineOn } from "../../../support/fake-engine.ts";
-import { FakeTransport } from "../../../support/fake-transport.ts";
+import { FakeRuntime } from "../../../support/fake-runtime.ts";
 import { withTempDir } from "../../../support/temp.ts";
 
 // A one-pixel PNG.
@@ -23,24 +23,22 @@ live(
   "snapshots carry the images an exec showed as image content, and each image is a blob resource",
   promised(async () => {
     await withTempDir(async (dir) => {
-      const transport = new FakeTransport(false);
-      const { manager, registry } = await engineOn(dir, transport, {
+      const fake = new FakeRuntime(false);
+      const { manager, languages } = await engineOn(dir, fake, {
         resolveCreatePolicy: () => ({ durabilityMode: "ephemeral" }),
       });
       const { sessionId } = await manager.create("actor", "images", dir);
       const { execId } = await manager.submitExec(sessionId, "actor", "show()");
-      await transport.written(sessionId);
-      const marker = transport.pendingEventPrefix(sessionId);
+      await fake.given(sessionId);
       const payloadPath = join(dir, "plot.png");
       writeFileSync(payloadPath, PNG);
-      for (const envelope of [
+      fake.say(
+        sessionId,
         { kind: "stdout", text: "plotted\n" },
         { kind: "image", payloadPath },
         { kind: "result", text: "42" },
-      ]) {
-        transport.emit(sessionId, `${marker}${JSON.stringify(envelope)}\n`);
-      }
-      transport.completeNext(sessionId);
+      );
+      fake.end(sessionId);
       while (manager.exec(sessionId, execId).status !== "ok")
         await Bun.sleep(1);
 
@@ -48,7 +46,7 @@ live(
         manager,
         () => "actor",
         10_000,
-        createModelSurface(registry, 10_000),
+        createModelSurface(languages, 10_000),
       );
       const client = new Client({
         name: "bayma-test-client",

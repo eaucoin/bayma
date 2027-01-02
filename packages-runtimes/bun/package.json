@@ -1,0 +1,20 @@
+{
+  "name": "@bayma/runtime-bun",
+  "private": true,
+  "version": "0.15.28",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@bayma/languages": "workspace:*",
+    "@bayma/model": "workspace:*",
+    "@bayma/payload": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/core": "workspace:*",
+    "@bayma/process": "workspace:*",
+    "@bayma/runtime-host": "workspace:*",
+    "@bayma/sandbox": "workspace:*",
+    "@bayma/testing": "workspace:*"
+  }
+}

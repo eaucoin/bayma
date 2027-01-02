@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { parseCliOptions } from "./cli-options.ts";
-import type { RuntimeAdapter } from "./runtime/adapter.ts";
+import type { Language } from "@bayma/languages";
+import { payloadDirectory } from "@bayma/payload";
+import { run } from "./effect.ts";
 import { parseRuntimeId, RUNTIME_IDS, type RuntimeId } from "./runtime/id.ts";
 import { applyPayloadEnvironment } from "./runtime/payload-environment.ts";
-import { requirePayloadDir } from "./runtime/payload.ts";
 import {
   installToolbelt,
   startToolbeltInstall,
@@ -329,7 +330,7 @@ function reportInstall(message: string): void {
 async function serveInstallingToolbelt(
   serve: (toolbelt: ToolbeltInstall) => Promise<never>,
 ): Promise<never> {
-  const payload = requirePayloadDir();
+  const payload = await run(payloadDirectory(process.env));
   const toolbelt = startToolbeltInstall(
     {
       file: process.execPath,
@@ -338,8 +339,8 @@ async function serveInstallingToolbelt(
     { ...process.env },
     reportInstall,
   );
-  applyPayloadEnvironment(payload);
   try {
+    await applyPayloadEnvironment(payload);
     return await serve(toolbelt);
   } catch (error) {
     await toolbelt.stop();
@@ -347,11 +348,9 @@ async function serveInstallingToolbelt(
   }
 }
 
-export async function runCli(
-  adapters: readonly RuntimeAdapter[],
-): Promise<void> {
+export async function runCli(languages: readonly Language[]): Promise<void> {
   try {
-    await runCommand(adapters);
+    await runCommand(languages);
   } catch (error) {
     log(SeverityNumber.ERROR, failureDetail(error));
     throw error;
@@ -360,7 +359,7 @@ export async function runCli(
   }
 }
 
-async function runCommand(adapters: readonly RuntimeAdapter[]): Promise<void> {
+async function runCommand(languages: readonly Language[]): Promise<void> {
   const [command = "help", ...args] = process.argv.slice(2);
   switch (command) {
     case "version":
@@ -374,7 +373,7 @@ async function runCommand(adapters: readonly RuntimeAdapter[]): Promise<void> {
       const config = serverConfig(parseCliOptions(args, SERVER_OPTIONS));
       await startCommandTelemetry();
       await serveInstallingToolbelt((toolbelt) =>
-        serveMcpStdio(adapters, { ...config, toolbelt }),
+        serveMcpStdio(languages, { ...config, toolbelt }),
       );
       return;
     }
@@ -398,7 +397,7 @@ async function runCommand(adapters: readonly RuntimeAdapter[]): Promise<void> {
         readTokenFile(telemetryTokenFile, "telemetry bearer token");
       await startCommandTelemetry(telemetryTokenFile);
       await serveInstallingToolbelt((toolbelt) =>
-        serveMcpHttp(adapters, {
+        serveMcpHttp(languages, {
           host: option(parsed, "--host", "127.0.0.1"),
           port: Number(option(parsed, "--port", "7290")),
           path: option(parsed, "--path", "/mcp"),
@@ -436,18 +435,18 @@ async function runCommand(adapters: readonly RuntimeAdapter[]): Promise<void> {
       const requested = option(parsed, "--runtime", "all");
       const selected =
         requested === "all"
-          ? adapters
-          : adapters.filter(
+          ? languages
+          : languages.filter(
               ({ runtimeId }) => runtimeId === parseRuntimeId(requested),
             );
       if (selected.length === 0)
         throw new Error(`runtime is unavailable: ${requested}`);
       await startCommandTelemetry();
-      const payload = requirePayloadDir();
+      const payload = await run(payloadDirectory(process.env));
       // Unlike a server, doctor finishes with the toolbelt installed, so an
       // image built by running it carries the toolbelt in place.
       await installToolbelt(payload, process.env, reportInstall);
-      applyPayloadEnvironment(payload);
+      await applyPayloadEnvironment(payload);
       await runDoctor(selected, {
         cwd: option(parsed, "--cwd", process.cwd()),
         stateDir: parsed.get("--state-dir"),
@@ -458,7 +457,7 @@ async function runCommand(adapters: readonly RuntimeAdapter[]): Promise<void> {
     case "install-toolbelt": {
       parseCliOptions(args, []);
       await startCommandTelemetry();
-      const payload = requirePayloadDir();
+      const payload = await run(payloadDirectory(process.env));
       // Stopped, as a server stops the install it runs, it removes what it
       // assembled, then ends of the signal.
       const stopping = new AbortController();

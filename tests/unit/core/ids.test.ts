@@ -1,15 +1,14 @@
 import { expect, live, promised } from "@bayma/testing";
 import { createOpaqueId } from "@bayma/engine";
 import { engineOn } from "../../support/fake-engine.ts";
-import { FakeTransport } from "../../support/fake-transport.ts";
+import { FakeRuntime } from "../../support/fake-runtime.ts";
 import { withTempDir } from "../../support/temp.ts";
 
 live(
   "id scope rules are enforced",
   promised(async () => {
     await withTempDir(async (dir) => {
-      const transport = new FakeTransport(false);
-      const { manager } = await engineOn(dir, transport);
+      const { manager } = await engineOn(dir, new FakeRuntime(false));
 
       const one = await manager.create("conn_a", "one", dir, "controller");
       const two = await manager.create("conn_b", "two", dir, "controller");
