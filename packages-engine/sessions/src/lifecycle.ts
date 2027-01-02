@@ -370,7 +370,7 @@ export const makeLifecycle = Effect.fnUntraced(function* (
             return;
           }
           const running = live.running.value;
-          if (!(yield* execs.hear(session, runtime, running, bytes))) {
+          if (!(yield* execs.hear(session, runtime, live, running, bytes))) {
             return;
           }
           yield* execs.ending(session, runtime, live, running);

@@ -363,6 +363,8 @@ export const makeWorld = Effect.fnUntraced(function* (
     /** What the operator was told. */
     said: new Array<string>(),
     measured: new Array<Readonly<Record<string, number | string>>>(),
+    /** What is waited for as a session is kept, before its entry is. */
+    keeping: Effect.void,
     /** What each of these fails with, where it does. */
     fails: {
       catalogWrite: Option.none<string>(),
@@ -419,7 +421,10 @@ const given = (world: World) => {
       ...catalog,
       write: (entry: Parameters<typeof catalog.write>[0]) =>
         Effect.andThen(
-          broken(() => world.fails.catalogWrite, "writeFile"),
+          Effect.andThen(
+            Effect.suspend(() => world.keeping),
+            broken(() => world.fails.catalogWrite, "writeFile"),
+          ),
           catalog.write(entry),
         ),
       remove: (sessionId: string) =>

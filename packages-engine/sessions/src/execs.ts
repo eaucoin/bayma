@@ -215,15 +215,22 @@ export const makeExecs = Effect.fnUntraced(function* (
       return output;
     });
 
-  /** What the exec that `live` runs said in `bytes`, and whether it is over. */
+  /**
+   * What the exec that `live` runs said in `bytes`, and whether it is over. Something else may have
+   * ended it while this waited for its turn: what it said then is heard no more.
+   */
   const hear = (
     session: Session,
     { runtimeId }: SessionRuntime,
+    live: Live,
     running: Running,
     bytes: Uint8Array,
   ) =>
     ledger.exclusively(
       Effect.gen(function* () {
+        if (!isRunning(live, running)) {
+          return false;
+        }
         const { sessionId } = session;
         const { execId } = running.output.exec;
         if (actorsOf(session.state).length > 0) {

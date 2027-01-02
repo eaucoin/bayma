@@ -190,6 +190,27 @@ live(
 );
 
 live(
+  "what an exec says as its interruption is kept leaves it ended",
+  Effect.gen(function* () {
+    const world = yield* makeWorld();
+    const server = yield* serve(world);
+    const sessionId = yield* opened(server);
+    const execId = yield* begun(server, world, sessionId);
+    world.language.interrupting = Effect.sync(() => {
+      world.keeping = Effect.andThen(
+        world.language.says(sessionId, { kind: "stdout", text: "late" }),
+        settled,
+      );
+    });
+    yield* server.interrupt(sessionId, ACTOR);
+    world.keeping = Effect.void;
+    yield* settled;
+    expect((yield* server.exec(sessionId, execId)).status).toBe("interrupted");
+    expect((yield* ran(server, world, sessionId)).status).toBe("ok");
+  }),
+);
+
+live(
   "a runtime that ends as it is interrupted comes back, the exec it ran ended",
   Effect.gen(function* () {
     const world = yield* makeWorld();
