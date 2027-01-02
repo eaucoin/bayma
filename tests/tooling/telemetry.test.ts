@@ -137,13 +137,13 @@ describe("configuration", () => {
   );
 
   live(
-    "otel.env.example names what config.ts describes, and nothing else",
+    "otel.env.example names what settings.ts describes, and nothing else",
     promised(() => {
       const variables = readFileSync(join(repoRoot, "otel.env.example"), "utf8")
         .split("\n")
         .filter((line) => line.trim() !== "" && !line.startsWith("#"));
       const described = readFileSync(
-        join(repoRoot, "packages", "core", "src", "telemetry", "config.ts"),
+        join(repoRoot, "packages-core/telemetry/src/settings.ts"),
         "utf8",
       );
       expect(variables.length).toBeGreaterThan(0);

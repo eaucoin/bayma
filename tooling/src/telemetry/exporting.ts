@@ -7,7 +7,6 @@ import {
   type DiagLogger,
 } from "@opentelemetry/api";
 import { settleTelemetryEnvironment } from "./config.ts";
-import type { Stop } from "./sdk.ts";
 
 // Starting and stopping the telemetry of bayma's development. Until it starts,
 // OpenTelemetry's API, which is all that records anything, records nothing; it
@@ -18,7 +17,7 @@ import type { Stop } from "./sdk.ts";
 export const SHUTDOWN_TIMEOUT_MS = 30_000;
 
 interface Running {
-  stop: Stop;
+  stop: () => Promise<void>;
   /** The trace this process continues, from the process that started it. */
   parent: Context;
 }

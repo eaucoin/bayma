@@ -38,7 +38,7 @@ import type { SignalExport } from "./config.ts";
 // processor its own settings, from OpenTelemetry's environment variables.
 
 /** What exports what is left, and stops. */
-export type Stop = () => Promise<void>;
+type Stop = () => Promise<void>;
 
 /**
  * Starts the SDK for `exports`, with `attributes` as the resource beneath
