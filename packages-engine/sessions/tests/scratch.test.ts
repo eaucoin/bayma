@@ -12,7 +12,7 @@ import {
   said,
   serve,
   type World,
-} from "./support.ts";
+} from "@bayma/sessions/testing";
 
 const scratchOf = ({ directory }: World, sessionId: string) =>
   `${directory}/scratch/${sessionId}`;

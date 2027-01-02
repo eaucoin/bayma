@@ -18,7 +18,7 @@ import {
   settled,
   type Server,
   type World,
-} from "./support.ts";
+} from "@bayma/sessions/testing";
 
 const KEPT = { durabilityMode: "checkpointed" } as const;
 

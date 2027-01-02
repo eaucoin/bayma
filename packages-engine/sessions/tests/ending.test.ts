@@ -17,7 +17,7 @@ import {
   serve,
   settled,
   until,
-} from "./support.ts";
+} from "@bayma/sessions/testing";
 
 live(
   "a runtime an exec ends comes back however often, the exec ended saying why, and each next one told",

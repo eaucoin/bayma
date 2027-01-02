@@ -12,7 +12,7 @@ import {
   refusal,
   serve,
   until,
-} from "./support.ts";
+} from "@bayma/sessions/testing";
 
 const LATE = `Bayma stopped retaining runtime output after ${MOST.bytes} bytes or ${MOST.messages} messages.`;
 

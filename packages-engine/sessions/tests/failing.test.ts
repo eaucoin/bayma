@@ -16,7 +16,7 @@ import {
   said,
   serve,
   settled,
-} from "./support.ts";
+} from "@bayma/sessions/testing";
 
 live(
   "a runtime that cannot be written an exec is not given another: the session is quarantined",

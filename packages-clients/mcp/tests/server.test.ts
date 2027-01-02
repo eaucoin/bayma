@@ -1,13 +1,14 @@
 /** What a client is offered, and answered. */
+import { joined, refusal } from "@bayma/mcp/testing";
 import { expect, live } from "@bayma/testing";
 import { Effect, Queue } from "effect";
 
-import { DEFINITION, joined, refusal } from "./support.ts";
+import { DEFINITION } from "./support.ts";
 
 live(
   "a client is told what the server is, and each tool with the schemas it has",
   Effect.gen(function* () {
-    const { client } = yield* joined;
+    const { client } = yield* joined(DEFINITION);
     expect(client.getServerVersion()).toEqual({
       name: "greeter",
       version: "1.2.3",
@@ -90,7 +91,7 @@ live(
 live(
   "a tool answers a program and a model, and says why it fails",
   Effect.gen(function* () {
-    const { client } = yield* joined;
+    const { client } = yield* joined(DEFINITION);
     const greet = (name: string) =>
       Effect.promise(() =>
         client.callTool({ name: "greet", arguments: { name } }),
@@ -140,7 +141,7 @@ for (const [given, said] of [
   live(
     `refused: ${said}`,
     Effect.gen(function* () {
-      const { client } = yield* joined;
+      const { client } = yield* joined(DEFINITION);
       const answer = yield* Effect.promise(() =>
         client.callTool({ name: "greet", arguments: given }),
       );
@@ -160,7 +161,7 @@ for (const [given, said] of [
 live(
   "resources are listed, those of a template too, and read",
   Effect.gen(function* () {
-    const { client } = yield* joined;
+    const { client } = yield* joined(DEFINITION);
     const { resources } = yield* Effect.promise(() => client.listResources());
     expect(resources).toEqual([
       {
@@ -197,7 +198,7 @@ live(
 live(
   "a client is told of what it subscribed to, answers a ping, and is waited for until it goes",
   Effect.gen(function* () {
-    const { client, served } = yield* joined;
+    const { client, served } = yield* joined(DEFINITION);
     const told = yield* Queue.unbounded<string>();
     client.setNotificationHandler(
       "notifications/resources/updated",

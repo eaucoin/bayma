@@ -15,7 +15,7 @@ import {
   serve,
   settled,
   type World,
-} from "./support.ts";
+} from "@bayma/sessions/testing";
 
 const MIB = 1024 ** 2;
 const KEEPS = Option.some("every cell it ran");

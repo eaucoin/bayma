@@ -15,7 +15,7 @@ import {
   settled,
   turn,
   type World,
-} from "./support.ts";
+} from "@bayma/sessions/testing";
 
 const Deed = Schema.Literals([
   "submit",

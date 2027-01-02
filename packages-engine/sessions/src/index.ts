@@ -10,5 +10,5 @@ export { ENDS_APART } from "./lifecycle.ts";
 export { MOST } from "./output.ts";
 export * from "./runtime.ts";
 export { type Creating } from "./requests.ts";
-export { make, Sessions } from "./sessions.ts";
+export { make, type NotDone, Sessions } from "./sessions.ts";
 export { type Settings } from "./settings.ts";

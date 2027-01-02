@@ -19,6 +19,7 @@ import {
 
 import {
   type Caller,
+  type Content,
   type Contents,
   type FixedResource,
   type ResourceTemplate,
@@ -87,9 +88,25 @@ const aboutOf = ({
     ? { title, description }
     : { title, description, mimeType };
 
-const contentsAt = (uri: URL) => (contents: Contents) => ({
-  contents: [{ uri: uri.href, ...contents }],
-});
+const contentsAt = (uri: URL) => (contents: Contents) => {
+  const { mimeType } = contents;
+  return {
+    contents: [
+      "text" in contents
+        ? { uri: uri.href, mimeType, text: contents.text }
+        : { uri: uri.href, mimeType, blob: contents.bytes.toBase64() },
+    ],
+  };
+};
+
+const contentOf = (content: Content) =>
+  content.type === "text"
+    ? content
+    : {
+        type: content.type,
+        data: content.bytes.toBase64(),
+        mimeType: content.mimeType,
+      };
 
 /** Runs what answers a request of a client's. */
 type Answering = <A>(
@@ -157,7 +174,7 @@ const register = (
             answer(args, caller),
           );
           return {
-            content: [...content],
+            content: content.map(contentOf),
             structuredContent: { ...structured },
           };
         },

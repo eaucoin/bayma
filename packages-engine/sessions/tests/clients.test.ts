@@ -12,7 +12,7 @@ import {
   refusal,
   serve,
   settled,
-} from "./support.ts";
+} from "@bayma/sessions/testing";
 
 live(
   "one actor controls a session, others observe it, and each is told of it until it leaves",

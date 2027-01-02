@@ -16,7 +16,7 @@ import {
   serve,
   settled,
   until,
-} from "./support.ts";
+} from "@bayma/sessions/testing";
 
 live(
   "an exec interrupted softly ends, and the next runs on the same runtime, told of nothing",

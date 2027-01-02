@@ -388,6 +388,23 @@
         "@bayma/testing": "workspace:*",
       },
     },
+    "packages-surfaces/mcp": {
+      "name": "@bayma/mcp-surface",
+      "version": "0.15.29",
+      "dependencies": {
+        "@bayma/core": "workspace:*",
+        "@bayma/mcp": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/persistence": "workspace:*",
+        "@bayma/sandbox": "workspace:*",
+        "@bayma/sessions": "workspace:*",
+        "@bayma/telemetry": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
     "packages/core": {
       "name": "@bayma/engine",
       "version": "0.15.29",
@@ -467,6 +484,8 @@
     "@bayma/lint-rules": ["@bayma/lint-rules@workspace:packages-build/lint-rules"],
 
     "@bayma/mcp": ["@bayma/mcp@workspace:packages-clients/mcp"],
+
+    "@bayma/mcp-surface": ["@bayma/mcp-surface@workspace:packages-surfaces/mcp"],
 
     "@bayma/model": ["@bayma/model@workspace:packages-core/model"],
 

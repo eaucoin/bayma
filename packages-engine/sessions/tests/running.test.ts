@@ -13,7 +13,7 @@ import {
   ran,
   serve,
   settled,
-} from "./support.ts";
+} from "@bayma/sessions/testing";
 
 live(
   "a session runs its execs one at a time, in the order they were submitted, and tells of each",

@@ -1,0 +1,22 @@
+{
+  "name": "@bayma/mcp-surface",
+  "private": true,
+  "version": "0.15.29",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "@bayma/mcp": "workspace:*",
+    "@bayma/model": "workspace:*",
+    "@bayma/persistence": "workspace:*",
+    "@bayma/sandbox": "workspace:*",
+    "@bayma/sessions": "workspace:*",
+    "@bayma/telemetry": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

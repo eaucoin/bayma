@@ -1,8 +1,9 @@
 /** What is recorded of a client's requests. */
+import { joined, makeKeeping, refusal } from "@bayma/mcp/testing";
 import { expect, live } from "@bayma/testing";
 import { Effect, Metric, Option, Tracer } from "effect";
 
-import { joined, makeKeeping, refusal } from "./support.ts";
+import { DEFINITION } from "./support.ts";
 
 const TRACE = "0af7651916cd43dd8448eb211c80319c";
 const PARENT = "b7ad6b7169203331";
@@ -12,7 +13,7 @@ live(
   Effect.gen(function* () {
     const { spans, tracer } = makeKeeping();
     const asked = Effect.gen(function* () {
-      const { client, served } = yield* joined;
+      const { client, served } = yield* joined(DEFINITION);
       yield* Effect.promise(() =>
         client.callTool({
           name: "greet",

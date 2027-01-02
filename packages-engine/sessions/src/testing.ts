@@ -46,7 +46,7 @@ import {
   type Sessions,
   type SessionRuntime,
   type Settings,
-} from "../src/index.ts";
+} from "./index.ts";
 
 /** What a test waited for did not come about. */
 class NeverSo extends Data.TaggedError("NeverSo")<{ readonly what: string }> {

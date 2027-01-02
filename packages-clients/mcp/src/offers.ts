@@ -14,8 +14,7 @@ export type Content =
   | { readonly type: "text"; readonly text: string }
   | {
       readonly type: "image";
-      /** In base64. */
-      readonly data: string;
+      readonly bytes: Uint8Array;
       readonly mimeType: string;
     };
 
@@ -68,11 +67,7 @@ export const tool = <I, O>(
 /** What a resource holds. */
 export type Contents =
   | { readonly mimeType: string; readonly text: string }
-  | {
-      readonly mimeType: string;
-      /** In base64. */
-      readonly blob: string;
-    };
+  | { readonly mimeType: string; readonly bytes: Uint8Array };
 
 interface ResourceAbout {
   readonly title: string;
