@@ -1,7 +1,7 @@
 import { expect, promised, slow } from "@bayma/testing";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   Client,
@@ -9,6 +9,7 @@ import {
 } from "@modelcontextprotocol/client";
 import { CallToolResultSchema } from "@modelcontextprotocol/core";
 import { RUNTIME_IDS, type ExecActivity, type RuntimeId } from "@bayma/model";
+import { version } from "../../packages-entrypoints/server/package.json";
 import {
   holdConnections,
   PROBE_CONNECTIONS,
@@ -34,10 +35,6 @@ import {
 // runtime `runsc`, and Docker's experimental features, which restore a
 // container from a checkpoint: ci.yml's sandbox job sets them up.
 
-const repoRoot = resolve(import.meta.dir, "..", "..");
-const version = JSON.parse(
-  readFileSync(join(repoRoot, "packages", "server", "package.json"), "utf8"),
-).version as string;
 const IMAGE = `bayma:${version}`;
 const TEST_TIMEOUT_MS = 1_800_000;
 // No command the tests run takes this long: one that does is stuck, and its

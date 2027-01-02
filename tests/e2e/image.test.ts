@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { told } from "@bayma/mcp-surface";
 import { RUNTIME_IDS, type RuntimeId } from "@bayma/model";
 import { DOCTOR_SCHEMA_VERSION, doctorRecord } from "@bayma/server";
@@ -25,6 +25,7 @@ import {
 } from "../support/mcp-stdio-client.ts";
 import { expectExactMcpSurface } from "../support/mcp-surface.ts";
 import { OtlpSink } from "../support/otlp-sink.ts";
+import { version } from "../../packages-entrypoints/server/package.json";
 import { RUNTIMES_LABEL } from "../../tooling/src/image.ts";
 
 // bayma as its users run it: the image `bun run image` builds, started with
@@ -33,10 +34,6 @@ import { RUNTIMES_LABEL } from "../../tooling/src/image.ts";
 // keeps its live state across two of them was restored from its process
 // snapshot, not rebuilt from its checkpoint.
 
-const repoRoot = resolve(import.meta.dir, "..", "..");
-const version = JSON.parse(
-  readFileSync(join(repoRoot, "packages", "server", "package.json"), "utf8"),
-).version as string;
 const IMAGE = `bayma:${version}`;
 const IMAGE_TIMEOUT_MS = 1_800_000;
 

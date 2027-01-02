@@ -11,6 +11,7 @@ import {
   waitForSettledExec,
   type ExecSnapshot,
 } from "../support/mcp-stdio-client.ts";
+import { version } from "../../packages-entrypoints/server/package.json";
 import {
   FAKE_MCP_CLIENT_LOG,
   fakeMcpClientRuns,
@@ -23,9 +24,6 @@ import {
 // BAYMA_IMAGE names, with fake claude and codex commands on PATH.
 
 const repoRoot = resolve(import.meta.dir, "..", "..");
-const version = JSON.parse(
-  readFileSync(join(repoRoot, "packages", "server", "package.json"), "utf8"),
-).version as string;
 const IMAGE = `bayma:${version}`;
 const IMAGE_TIMEOUT_MS = 1_800_000;
 
