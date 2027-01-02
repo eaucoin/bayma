@@ -45,6 +45,9 @@ export interface Creating extends Pick<Asked, "cwd" | "runtimeId" | "title"> {
   readonly durabilityMode: DurabilityMode;
 }
 
+/** How long an interrupt waits for a runtime to have taken what it is to interrupt. */
+const GIVEN_WITHIN = Duration.seconds(1);
+
 /** Refuses what was asked of `session`, for what it is quarantined for. */
 const quarantinedFor = (session: Session) =>
   Effect.fail(
@@ -283,6 +286,11 @@ export const makeRequests = Effect.fnUntraced(function* (
       return;
     }
     running.value.interrupting = true;
+    // One its runtime is yet to be written would run once the runtime had been interrupted.
+    yield* Effect.raceFirst(
+      running.value.given.await,
+      sandbox.sleep(GIVEN_WITHIN),
+    );
     const how = yield* live.runtime.interrupt;
     const restart = yield* lifecycle.restartOf(session, runtime);
     const over = yield* ledger.exclusively(

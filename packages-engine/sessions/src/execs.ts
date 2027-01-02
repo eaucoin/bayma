@@ -23,6 +23,7 @@ import {
   Duration,
   Effect,
   FileSystem,
+  Latch,
   Option,
   Result,
   Stream,
@@ -96,6 +97,7 @@ const runningOf = (prepared: Prepared, exec: Exec) =>
   Effect.map(Deferred.make<void>(), (over): Running => ({
     prepared,
     decoder: new TextDecoder(),
+    given: Latch.makeUnsafe(),
     over,
     output: outputOf(exec),
     pieces: 0,
@@ -471,6 +473,7 @@ export const makeExecs = Effect.fnUntraced(function* (
                 gone ? Effect.void : Effect.fail(error),
               ),
           ),
+          Effect.ensuring(running.given.open),
         );
         yield* Deferred.await(running.over);
         return true;

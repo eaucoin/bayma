@@ -21,6 +21,8 @@ import { type SessionState } from "./state.ts";
 export interface Running {
   readonly prepared: Prepared;
   readonly decoder: TextDecoder;
+  /** Open once its runtime was written it. */
+  readonly given: Latch.Latch;
   /** Done once it has ended, however it did. */
   readonly over: Deferred.Deferred<void>;
   output: Output;

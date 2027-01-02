@@ -15,6 +15,7 @@ import {
   refusal,
   serve,
   settled,
+  until,
 } from "./support.ts";
 
 live(
@@ -91,6 +92,25 @@ live(
     yield* ready.open;
     yield* world.language.written(sessionId);
     expect(world.language.last(sessionId).written).toEqual(["next"]);
+  }),
+);
+
+live(
+  "an exec interrupted as its runtime is given it is interrupted once the runtime has it",
+  Effect.gen(function* () {
+    const room = yield* Latch.make();
+    const world = yield* makeWorld();
+    const server = yield* serve(world);
+    const sessionId = yield* opened(server);
+    world.language.writing = room.await;
+    const { execId } = yield* server.submit(sessionId, ACTOR, "for (;;);");
+    yield* until("it is running", () => kinds(world).includes("exec/started"));
+    world.language.interrupting = Effect.sync(() => {
+      expect(world.language.last(sessionId).written).toEqual(["for (;;);"]);
+    });
+    yield* Effect.forkChild(Effect.andThen(settled, room.open));
+    yield* server.interrupt(sessionId, ACTOR);
+    expect((yield* server.exec(sessionId, execId)).status).toBe("interrupted");
   }),
 );
 

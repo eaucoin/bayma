@@ -31,7 +31,7 @@ slow(
     for (const runtimeId of RUNTIME_IDS.filter((id) => id !== "bun")) {
       const report = await runRuntimeUtilityReport(runtimeId, bun.latency);
       writeReport(report);
-      expect(report.failures).toEqual([]);
+      expect(report.scenarios.filter(({ ok }) => !ok)).toEqual([]);
       expect(report.recommendation).toBe("ship-candidate");
     }
   }),

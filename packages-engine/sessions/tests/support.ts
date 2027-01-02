@@ -151,6 +151,8 @@ export const makeLanguage = Effect.fnUntraced(function* (
     interrupts: "soft" as "recycle" | "soft",
     /** What is done as one is interrupted, before it is. */
     interrupting: Effect.void,
+    /** What is waited for before one is written an exec. */
+    writing: Effect.void,
     /** What is waited for before one starts. */
     starting: Effect.void,
     unsnapshottable: Option.none<{ readonly told: Option.Option<string> }>(),
@@ -198,7 +200,10 @@ export const makeLanguage = Effect.fnUntraced(function* (
         output: Stream.fromQueue(output),
         write: (text: string) =>
           Effect.andThen(
-            failing(() => fails.write),
+            Effect.andThen(
+              Effect.suspend(() => controls.writing),
+              failing(() => fails.write),
+            ),
             Effect.suspend(() => {
               if (text === PROBE) {
                 return print(each, [], true);
