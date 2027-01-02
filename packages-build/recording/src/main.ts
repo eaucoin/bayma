@@ -73,27 +73,17 @@ const inImage =
 const unpacked =
   (root: string, home: string): Target["command"] =>
   (args, env) =>
-    ChildProcess.make(
-      "node",
-      [
-        "--no-memory-reducer",
-        "--expose-gc",
-        "--disable-warning=ExperimentalWarning",
-        `${root}/bayma.js`,
-        ...args,
-      ],
-      {
-        cwd: home,
-        extendEnv: false,
-        env: {
-          HOME: home,
-          PATH: "/usr/local/bin:/usr/bin:/bin",
-          LANG: "C.UTF-8",
-          BAYMA_PAYLOAD_DIR: `${root}/payload`,
-          ...env,
-        },
+    ChildProcess.make(`${root}/bayma`, args, {
+      cwd: home,
+      extendEnv: false,
+      env: {
+        HOME: home,
+        PATH: "/usr/local/bin:/usr/bin:/bin",
+        LANG: "C.UTF-8",
+        BAYMA_PAYLOAD_DIR: `${root}/payload`,
+        ...env,
       },
-    );
+    });
 
 const conversation = Effect.fn("conversation")(function* (
   target: Target["command"],
@@ -180,7 +170,7 @@ const main = Command.make(
       Flag.optional,
     ),
     unpacked: Flag.String("unpacked").pipe(
-      Flag.withDescription("a folder that holds bayma.js and its payload"),
+      Flag.withDescription("a folder that holds bayma and its payload"),
       Flag.withDefault("/opt/bayma"),
     ),
     version: Flag.String("bayma-version").pipe(

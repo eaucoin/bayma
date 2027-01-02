@@ -128,6 +128,29 @@ const bodyOf = (asked: Asked) =>
         );
   });
 
+/** Answers a request, for a stream or to end it, of the client whose session it `named`. */
+const ofSession = (
+  clients: HttpClients,
+  asked: Asked,
+  request: Request,
+  named: string | null,
+) =>
+  Effect.gen(function* () {
+    if (named === null) {
+      return new Response("missing MCP session", { status: 400 });
+    }
+    const client = clients.get(named);
+    if (client === undefined) {
+      return new Response("unknown MCP session", { status: 404 });
+    }
+    const isStream = asked.method === "GET";
+    yield* (isStream ? client.holdStream : client.hold)(asked.ended);
+    const reply = yield* client.session.handle(request);
+    // What an ended session controlled is free once its client is told that it ended.
+    yield* isStream || !reply.ok ? Effect.void : client.close;
+    return reply;
+  });
+
 /** Serves what `definition` says over HTTP to `clients`, until the scope ends. */
 export const serveHttp = (
   { host, port, path, keepAlive, tokenFile, ...keeping }: HttpOptions,
@@ -212,23 +235,6 @@ export const serveHttp = (
           : refused(404, -32_004, "unknown MCP session");
       }).pipe(Effect.catch(Effect.succeed));
 
-    const ofSession = (asked: Asked, request: Request, named: string | null) =>
-      Effect.gen(function* () {
-        if (named === null) {
-          return new Response("missing MCP session", { status: 400 });
-        }
-        const client = clients.get(named);
-        if (client === undefined) {
-          return new Response("unknown MCP session", { status: 404 });
-        }
-        const isStream = asked.method === "GET";
-        yield* (isStream ? client.holdStream : client.hold)(asked.ended);
-        const reply = yield* client.session.handle(request);
-        // What an ended session controlled is free once its client is told that it ended.
-        yield* isStream || !reply.ok ? Effect.void : client.close;
-        return reply;
-      });
-
     const answer = (asked: Asked) =>
       Effect.gen(function* () {
         // A restored server runs before it hears of the restore, which may replace its token: while it
@@ -272,7 +278,7 @@ export const serveHttp = (
           return yield* post(asked, request, named);
         }
         return asked.method === "GET" || asked.method === "DELETE"
-          ? yield* ofSession(asked, request, named)
+          ? yield* ofSession(clients, asked, request, named)
           : empty(405);
       }).pipe(
         Effect.provideContext(services),
@@ -297,9 +303,11 @@ export const serveHttp = (
       }).pipe(
         // Clients lost their connections: each has as long from now as it ever had to come back in.
         Effect.ensuring(
-          Effect.forEach([...clients.values()], (each) => each.startAgain, {
-            discard: true,
-          }),
+          Effect.suspend(() =>
+            Effect.forEach([...clients.values()], (each) => each.startAgain, {
+              discard: true,
+            }),
+          ),
         ),
         Effect.provideContext(services),
       ),

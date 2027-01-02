@@ -2,7 +2,7 @@
  * A runtime's process, from its start to its end: what it prints, when it prompts, and how it is
  * written to, interrupted and terminated.
  */
-import { systemMessage } from "@bayma/core/failure";
+import { failureMessage } from "@bayma/core/failure";
 import {
   Cgroup,
   KILL_FIRST,
@@ -211,7 +211,7 @@ export const launch = Effect.fnUntraced(function* <E>(
       ),
       Effect.catch((error) =>
         end(
-          new StreamFailed({ session, stream, reason: systemMessage(error) }),
+          new StreamFailed({ session, stream, reason: failureMessage(error) }),
         ),
       ),
       Effect.forkScoped,
@@ -287,7 +287,7 @@ export const launch = Effect.fnUntraced(function* <E>(
             new StreamFailed({
               session,
               stream: "stdin",
-              reason: systemMessage(error),
+              reason: failureMessage(error),
             }),
           ),
           ended,

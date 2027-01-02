@@ -301,6 +301,38 @@
         "@bayma/testing": "workspace:*",
       },
     },
+    "packages-entrypoints/server": {
+      "name": "@bayma/server",
+      "version": "0.15.29",
+      "dependencies": {
+        "@bayma/core": "workspace:*",
+        "@bayma/criu": "workspace:*",
+        "@bayma/languages": "workspace:*",
+        "@bayma/mcp": "workspace:*",
+        "@bayma/mcp-surface": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/payload": "workspace:*",
+        "@bayma/persistence": "workspace:*",
+        "@bayma/process": "workspace:*",
+        "@bayma/runtime-bun": "workspace:*",
+        "@bayma/runtime-cpp": "workspace:*",
+        "@bayma/runtime-dotnet-script": "workspace:*",
+        "@bayma/runtime-go": "workspace:*",
+        "@bayma/runtime-host": "workspace:*",
+        "@bayma/runtime-lean": "workspace:*",
+        "@bayma/runtime-python": "workspace:*",
+        "@bayma/runtime-rust": "workspace:*",
+        "@bayma/sandbox": "workspace:*",
+        "@bayma/sandbox-hook": "workspace:*",
+        "@bayma/sessions": "workspace:*",
+        "@bayma/telemetry": "workspace:*",
+        "@bayma/toolbelt": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
     "packages-generated/docker": {
       "name": "@bayma/docker-generated",
       "version": "0.15.29",
@@ -457,7 +489,7 @@
       },
     },
     "packages/server": {
-      "name": "@bayma/server",
+      "name": "@bayma/server-before",
       "version": "0.15.29",
       "devDependencies": {
         "@bayma/core": "workspace:*",
@@ -550,7 +582,9 @@
 
     "@bayma/sandbox-hook": ["@bayma/sandbox-hook@workspace:packages-surfaces/sandbox-hook"],
 
-    "@bayma/server": ["@bayma/server@workspace:packages/server"],
+    "@bayma/server": ["@bayma/server@workspace:packages-entrypoints/server"],
+
+    "@bayma/server-before": ["@bayma/server-before@workspace:packages/server"],
 
     "@bayma/sessions": ["@bayma/sessions@workspace:packages-engine/sessions"],
 

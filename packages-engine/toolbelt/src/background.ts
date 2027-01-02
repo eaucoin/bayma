@@ -1,5 +1,5 @@
 /** Installing the toolbelt while a server serves. */
-import { systemMessage } from "@bayma/core/failure";
+import { failureMessage } from "@bayma/core/failure";
 import {
   Cgroup,
   killedFirst,
@@ -112,7 +112,7 @@ export const installInBackground = Effect.fnUntraced(function* (
   }).pipe(
     Effect.scoped,
     Effect.catch((error) =>
-      Effect.succeed(End.NotStarted({ reason: systemMessage(error) })),
+      Effect.succeed(End.NotStarted({ reason: failureMessage(error) })),
     ),
   );
 

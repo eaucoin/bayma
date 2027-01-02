@@ -18,7 +18,10 @@ export const given = Effect.gen(function* () {
   const target = path.join(root, "data", TOOLBELT_DIR);
 
   /** Writes a payload of `version` whose toolbelt holds one package, and `files` more files. */
-  const payload = Effect.fnUntraced(function* (version: string, files = 0) {
+  const payload = Effect.fnUntraced(function* (
+    version: string,
+    files: number = 0,
+  ) {
     const at = path.join(root, "payloads", version);
     const directory = path.join(at, TOOLBELT_DIR, "node_modules", "package");
     yield* fs.makeDirectory(directory, { recursive: true });

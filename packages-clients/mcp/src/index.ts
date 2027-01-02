@@ -5,4 +5,5 @@
  */
 export * from "./http.ts";
 export * from "./offers.ts";
+export * from "./pipe.ts";
 export * from "./server.ts";

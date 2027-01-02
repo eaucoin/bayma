@@ -6,9 +6,9 @@ import { runOrThrow } from "./shared/process.ts";
 import { assertShipsOwnTelemetry } from "./telemetry/boundary.ts";
 import { recordArtifact } from "./telemetry/index.ts";
 
-// The server is packages/server; its manifest is the one source of the
+// The server is packages-entrypoints/server; its manifest is the one source of the
 // product version, which the image is tagged with.
-export const PACKAGE_DIR = "packages/server";
+export const PACKAGE_DIR = "packages-entrypoints/server";
 const ENTRYPOINT = join(PACKAGE_DIR, "src", "main.ts");
 /** The server, a program by itself, in a directory of its own, the image's /opt/bayma. */
 export const PROGRAM_DIR = "bayma";
@@ -34,7 +34,7 @@ export function packageManifest(repoRoot: string): PackageManifest {
   // its payload are tagged with the server's; a divergence would ship an
   // image that reports a version other than its tag.
   const engine = readJson<PackageManifest>(
-    join(repoRoot, "packages", "core", "package.json"),
+    join(repoRoot, "packages-core", "core", "package.json"),
   );
   if (manifest.version !== engine.version) {
     throw new Error(

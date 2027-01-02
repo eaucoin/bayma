@@ -1,5 +1,5 @@
 {
-  "name": "@bayma/server",
+  "name": "@bayma/server-before",
   "private": true,
   "version": "0.15.29",
   "type": "module",

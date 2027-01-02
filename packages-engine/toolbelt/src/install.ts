@@ -1,5 +1,5 @@
 /** Installing the toolbelt where the skills name it. */
-import { failureMessage, systemMessage } from "@bayma/core/failure";
+import { failureMessage } from "@bayma/core/failure";
 import { PAYLOAD_MANIFEST } from "@bayma/payload";
 import { lockFile, removeTree } from "@bayma/persistence";
 import { report } from "@bayma/telemetry";
@@ -105,7 +105,7 @@ const stage = Effect.fnUntraced(function* (
   const discarding = (staged: string) =>
     Effect.catch(removeTree(staged), (error) =>
       tell(
-        `bayma: could not remove ${staged}, which the toolbelt's install staged: ${systemMessage(error)}`,
+        `bayma: could not remove ${staged}, which the toolbelt's install staged: ${failureMessage(error)}`,
       ),
     );
   const staging = yield* Effect.acquireRelease(
@@ -179,7 +179,7 @@ export const installToolbelt = (payload: string, target: string) =>
           Effect.matchEffect({
             onFailure: (error) =>
               tell(
-                `bayma: could not remove ${left}, which an interrupted install left: ${systemMessage(error)}`,
+                `bayma: could not remove ${left}, which an interrupted install left: ${failureMessage(error)}`,
               ),
             onSuccess: () =>
               tell(`bayma: removed ${left}, which an interrupted install left`),
@@ -198,9 +198,7 @@ export const installToolbelt = (payload: string, target: string) =>
     Effect.mapError(
       (error) =>
         new ToolbeltNotInstalled({
-          reason: Predicate.isTagged(error, "PlatformError")
-            ? systemMessage(error)
-            : failureMessage(error),
+          reason: failureMessage(error),
         }),
     ),
   );

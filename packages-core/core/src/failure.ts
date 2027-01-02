@@ -70,10 +70,16 @@ export const failureDetail = (failure: unknown): string => {
     : [`${first}: ${message}`, ...frames].join("\n");
 };
 
-/** A failure's message alone, for a sentence that names it. */
-export const failureMessage = (failure: unknown): string =>
-  Predicate.isError(failure) ? failure.message : String(failure);
+const isOfSystem = (failure: unknown): failure is PlatformError.PlatformError =>
+  Predicate.isTagged(failure, "PlatformError") && Predicate.isError(failure);
 
-/** What the system said of a failure of its own, without what was asked of it beside that. */
-export const systemMessage = (error: PlatformError.PlatformError): string =>
-  failureMessage(error.reason.cause ?? error);
+/**
+ * A failure's message alone, for a sentence that names it: for one of the system's, what the system
+ * said, without what was asked of it beside that.
+ */
+export const failureMessage = (failure: unknown): string => {
+  const told = isOfSystem(failure)
+    ? (failure.reason.cause ?? failure)
+    : failure;
+  return Predicate.isError(told) ? told.message : String(told);
+};
