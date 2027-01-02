@@ -102,7 +102,11 @@ jobs:
           password: ${{ github.token }}
       - run: bun run toolchains pull
       - run: bun run payload
+      # The unit tests' files are in memory: how long a sync takes on a shared
+      # machine's disk says nothing of what they test, and they are timed.
       - run: bun run test:shard ${{ matrix.shard }}
+        env:
+          TMPDIR: ${{ matrix.shard == 'unit' && '/dev/shm' || '/tmp' }}
 
   image:
     needs: toolchains
