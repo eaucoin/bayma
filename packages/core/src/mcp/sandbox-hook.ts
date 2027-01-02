@@ -94,13 +94,13 @@ export async function saveSandboxServer(
  * Otherwise it tells each live session's next exec how it came back, and why
  * the sandbox stopped where its host said (`stopReason`).
  */
-export function restoreSandboxServer(
+export async function restoreSandboxServer(
   manager: Pick<SessionManager, "assertSandboxRestorable" | "sandboxRestored">,
   savedAtMs: number,
   stopReason?: string,
-): void {
-  manager.assertSandboxRestorable();
-  manager.sandboxRestored(savedAtMs, stopReason);
+): Promise<void> {
+  await manager.assertSandboxRestorable();
+  await manager.sandboxRestored(savedAtMs, stopReason);
 }
 
 // A Unix socket's path is at most this many bytes long.

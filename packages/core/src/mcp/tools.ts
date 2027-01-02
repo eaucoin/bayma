@@ -337,17 +337,28 @@ function sessionResult(session: SessionSummary) {
 }
 
 /** A snapshot's text, then each image the exec showed, for the model to see. */
-function execSnapshotResult(manager: SessionManager, snapshot: ExecSnapshot) {
+async function execSnapshotResult(
+  manager: SessionManager,
+  snapshot: ExecSnapshot,
+) {
+  const images = await Promise.all(
+    snapshot.images.map(async ({ seq, mime_type }) => {
+      const { bytes } = await manager.execImage(
+        snapshot.session_id,
+        snapshot.exec_id,
+        seq,
+      );
+      return {
+        type: "image" as const,
+        data: Buffer.from(bytes).toString("base64"),
+        mimeType: mime_type,
+      };
+    }),
+  );
   return {
     content: [
       { type: "text" as const, text: renderExecSnapshotText(snapshot) },
-      ...snapshot.images.map(({ seq, mime_type }) => ({
-        type: "image" as const,
-        data: manager
-          .execImage(snapshot.session_id, snapshot.exec_id, seq)
-          .bytes.toString("base64"),
-        mimeType: mime_type,
-      })),
+      ...images,
     ],
     structuredContent: { ...snapshot },
   };

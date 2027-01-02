@@ -75,7 +75,7 @@ export function filesClosed(): Promise<void> {
 
 /**
  * The save a sandbox was restored from is one its state directory has moved
- * on from (../session/state-generation.ts): the restored server must not run
+ * on from (Generation, in @bayma/persistence): the restored server must not run
  * on, writing over what is newer.
  */
 export class SandboxSaveOutlived extends Error {

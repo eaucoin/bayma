@@ -1,0 +1,22 @@
+{
+  "name": "@bayma/sessions",
+  "private": true,
+  "version": "0.15.27",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@bayma/core": "workspace:*",
+    "@bayma/criu": "workspace:*",
+    "@bayma/model": "workspace:*",
+    "@bayma/persistence": "workspace:*",
+    "@bayma/process": "workspace:*",
+    "@bayma/runtime-host": "workspace:*",
+    "@bayma/sandbox": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@bayma/testing": "workspace:*"
+  }
+}

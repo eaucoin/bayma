@@ -3,21 +3,17 @@ import { expect, live, slow } from "@bayma/testing";
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
 import {
-  CheckpointStore,
   createMcpApplication,
   createModelSurface,
   describeExecNotice,
-  ExecHistoryStore,
+  type Engine,
   renderExecSnapshotText,
-  RuntimeRegistry,
-  SessionCatalogStore,
-  SessionManager,
 } from "@bayma/engine";
-import { bunAdapter } from "@bayma/runtime-bun";
 import {
   PidReservingSnapshotter,
   SnapshottingTransport,
 } from "../../../support/fake-transport.ts";
+import { engineOn } from "../../../support/fake-engine.ts";
 import { withTempDir } from "../../../support/temp.ts";
 import { reporting } from "../../../support/reporting.ts";
 
@@ -32,25 +28,10 @@ beforeEach(() => {
 
 afterEach(() => restoreStderr());
 
-function managerFor(
-  dir: string,
-  transport: SnapshottingTransport,
-  registry = new RuntimeRegistry([{ adapter: bunAdapter, transport }]),
-): SessionManager {
-  return new SessionManager(
-    registry,
-    new SessionCatalogStore(dir),
-    new ExecHistoryStore(dir),
-    new CheckpointStore(dir),
-    {
-      maxSessions: 8,
-      warnUsagePercent: 75,
-      defaultCols: 80,
-      defaultRows: 24,
-      processSnapshotter: new PidReservingSnapshotter().snapshotter,
-    },
-    () => undefined,
-  );
+function serve(dir: string, transport: SnapshottingTransport): Promise<Engine> {
+  return engineOn(dir, transport, {
+    processSnapshotter: new PidReservingSnapshotter().snapshotter,
+  });
 }
 
 live(
@@ -122,23 +103,17 @@ slow(
   "a server and its client are made",
   reporting(async () => {
     await withTempDir(async (dir) => {
-      const stopped = managerFor(dir, new SnapshottingTransport());
-      const { sessionId } = await stopped.createWithPolicy(
+      const stopped = await serve(dir, new SnapshottingTransport());
+      const { sessionId } = await stopped.manager.create(
         "actor",
         "notice",
         dir,
-        { durabilityMode: "checkpointed" },
-        "controller",
       );
       await stopped.shutdown();
 
       const transport = new SnapshottingTransport();
       transport.checkpointValue = {};
-      const registry = new RuntimeRegistry([
-        { adapter: bunAdapter, transport },
-      ]);
-      const manager = managerFor(dir, transport, registry);
-      await manager.loadCatalog();
+      const { manager, registry } = await serve(dir, transport);
       const application = createMcpApplication(
         manager,
         () => "actor",

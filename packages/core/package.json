@@ -16,6 +16,7 @@
     "@bayma/process": "workspace:*",
     "@bayma/runtime-host": "workspace:*",
     "@bayma/sandbox": "workspace:*",
+    "@bayma/sessions": "workspace:*",
     "@effect/platform-bun": "catalog:",
     "effect": "catalog:"
   }

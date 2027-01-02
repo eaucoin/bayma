@@ -3,8 +3,7 @@ import type {
   CheckpointPayloadKind,
   RuntimeCheckpointCommit,
   RuntimeCheckpointSnapshot,
-  SessionCheckpoint,
-} from "../session/checkpoint-store.ts";
+} from "./checkpoints.ts";
 import type { DurabilityMode } from "../session/model.ts";
 import type { RuntimeId } from "./id.ts";
 import type { RuntimeModelProfile } from "./profile.ts";
@@ -220,39 +219,6 @@ export const JSON_CHECKPOINT_CODEC = {
   codecVersion: 1,
   payloadKind: "json-inline",
 } as const satisfies RuntimeCheckpointCodec;
-
-type RuntimeCheckpointDescriptor = Pick<
-  SessionCheckpoint | RuntimeCheckpointCommit,
-  "runtimeId" | "codecId" | "codecVersion" | "payloadKind"
->;
-
-export function assertRuntimeCheckpointCompatible(
-  adapter: RuntimeAdapter,
-  checkpoint: RuntimeCheckpointDescriptor,
-): void {
-  if (
-    checkpoint.runtimeId !== "legacy" &&
-    checkpoint.runtimeId !== adapter.runtimeId
-  ) {
-    throw new Error(
-      `checkpoint runtime ${checkpoint.runtimeId} is incompatible with ${adapter.runtimeId}`,
-    );
-  }
-  const codec = adapter.checkpointCodecs.find(
-    (candidate) =>
-      candidate.codecId === checkpoint.codecId &&
-      candidate.codecVersion === checkpoint.codecVersion &&
-      candidate.payloadKind === checkpoint.payloadKind,
-  );
-  if (
-    !codec ||
-    (checkpoint.runtimeId === "legacy" && codec.codecId !== "json-v1")
-  ) {
-    throw new Error(
-      `checkpoint codec ${checkpoint.codecId}@${checkpoint.codecVersion}/${checkpoint.payloadKind} is incompatible with ${adapter.runtimeId}`,
-    );
-  }
-}
 
 /**
  * One language runtime: how to talk to a process of it, and how execs and

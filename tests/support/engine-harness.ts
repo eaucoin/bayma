@@ -24,12 +24,7 @@ export interface EngineHarnessOptions {
   maxSessions?: number;
   warnUsagePercent?: number;
   stateDir?: string;
-  resolveCreatePolicy?: (request: {
-    actorId: string;
-    title: string;
-    cwd: string;
-    role: SessionRole;
-  }) => SessionCreatePolicy;
+  resolveCreatePolicy?: () => SessionCreatePolicy;
 }
 
 interface EventWaiter {

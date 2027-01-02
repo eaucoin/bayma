@@ -1,15 +1,6 @@
 import { expect, live, promised } from "@bayma/testing";
-import { existsSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import {
-  SessionManager,
-  SessionCatalogStore,
-  ExecHistoryStore,
-  CheckpointStore,
-  createOpaqueId,
-  RuntimeRegistry,
-} from "@bayma/engine";
-import { bunAdapter } from "@bayma/runtime-bun";
+import { createOpaqueId } from "@bayma/engine";
+import { engineOn } from "../../support/fake-engine.ts";
 import { FakeTransport } from "../../support/fake-transport.ts";
 import { withTempDir } from "../../support/temp.ts";
 
@@ -18,19 +9,7 @@ live(
   promised(async () => {
     await withTempDir(async (dir) => {
       const transport = new FakeTransport(false);
-      const manager = new SessionManager(
-        new RuntimeRegistry([{ adapter: bunAdapter, transport: transport }]),
-        new SessionCatalogStore(dir),
-        new ExecHistoryStore(dir),
-        new CheckpointStore(dir),
-        {
-          maxSessions: 8,
-          warnUsagePercent: 75,
-          defaultCols: 80,
-          defaultRows: 24,
-        },
-        () => undefined,
-      );
+      const { manager } = await engineOn(dir, transport);
 
       const one = await manager.create("conn_a", "one", dir, "controller");
       const two = await manager.create("conn_b", "two", dir, "controller");
@@ -60,31 +39,5 @@ live(
       "invalid opaque ID prefix",
     );
     expect(createOpaqueId("a".repeat(95))).toHaveLength(128);
-  }),
-);
-
-live(
-  "persisted session IDs cannot escape state store directories",
-  promised(async () => {
-    await withTempDir((dir) => {
-      const sentinel = join(dir, "sentinel.txt");
-      writeFileSync(sentinel, "keep\n", "utf8");
-      const stores = [
-        new SessionCatalogStore(dir),
-        new ExecHistoryStore(dir),
-        new CheckpointStore(dir),
-      ];
-
-      expect(() => stores[0]!.remove("..")).toThrow(
-        "invalid persisted session ID",
-      );
-      expect(() => stores[1]!.remove("..")).toThrow(
-        "invalid persisted session ID",
-      );
-      expect(() => stores[2]!.remove("..")).toThrow(
-        "invalid persisted session ID",
-      );
-      expect(existsSync(sentinel)).toBe(true);
-    });
   }),
 );

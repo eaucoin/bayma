@@ -728,7 +728,7 @@ export async function serveMcpHttp(
         resolveListen();
       });
     });
-    stopSandboxHook = await serveSandboxHook(engine.catalogStore.rootDir, {
+    stopSandboxHook = await serveSandboxHook(engine.stateDir, {
       stop: heldStop,
       save: (options) => saveSandboxServer(manager, options),
       collect: () => manager.collectGarbage(),
@@ -736,7 +736,7 @@ export async function serveMcpHttp(
       // left open; those carrying one, as an event stream does, are left.
       ending: () => server.closeIdleConnections(),
       restore: async (savedAtMs, stopReason) => {
-        restoreSandboxServer(manager, savedAtMs, stopReason);
+        await restoreSandboxServer(manager, savedAtMs, stopReason);
         try {
           // The restored sandbox may serve another host, with a token of
           // its own; with no token it can read, it lets no request in.

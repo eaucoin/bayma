@@ -5,16 +5,11 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
 import {
-  CheckpointStore,
   createMcpApplication,
   createModelSurface,
-  ExecHistoryStore,
-  RuntimeRegistry,
-  SessionCatalogStore,
   sessionExecImageUri,
-  SessionManager,
 } from "@bayma/engine";
-import { bunAdapter } from "@bayma/runtime-bun";
+import { engineOn } from "../../../support/fake-engine.ts";
 import { FakeTransport } from "../../../support/fake-transport.ts";
 import { withTempDir } from "../../../support/temp.ts";
 
@@ -29,30 +24,12 @@ live(
   promised(async () => {
     await withTempDir(async (dir) => {
       const transport = new FakeTransport(false);
-      const registry = new RuntimeRegistry([
-        { adapter: bunAdapter, transport },
-      ]);
-      const manager = new SessionManager(
-        registry,
-        new SessionCatalogStore(dir),
-        new ExecHistoryStore(dir),
-        new CheckpointStore(dir),
-        {
-          maxSessions: 8,
-          warnUsagePercent: 75,
-          defaultCols: 80,
-          defaultRows: 24,
-        },
-        () => undefined,
-      );
-      const { sessionId } = await manager.createWithPolicy(
-        "actor",
-        "images",
-        dir,
-        { durabilityMode: "ephemeral" },
-        "controller",
-      );
+      const { manager, registry } = await engineOn(dir, transport, {
+        resolveCreatePolicy: () => ({ durabilityMode: "ephemeral" }),
+      });
+      const { sessionId } = await manager.create("actor", "images", dir);
       const { execId } = await manager.submitExec(sessionId, "actor", "show()");
+      await transport.written(sessionId);
       const marker = transport.pendingEventPrefix(sessionId);
       const payloadPath = join(dir, "plot.png");
       writeFileSync(payloadPath, PNG);
@@ -64,7 +41,8 @@ live(
         transport.emit(sessionId, `${marker}${JSON.stringify(envelope)}\n`);
       }
       transport.completeNext(sessionId);
-      await Bun.sleep(0);
+      while (manager.exec(sessionId, execId).status !== "ok")
+        await Bun.sleep(1);
 
       const application = createMcpApplication(
         manager,

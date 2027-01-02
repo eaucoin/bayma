@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { sessionUri, CheckpointStore } from "@bayma/engine";
+import { sessionUri } from "@bayma/engine";
 import {
   McpStdioClient,
   waitForSettledExec,
@@ -11,6 +11,11 @@ import {
 } from "../../support/mcp-stdio-client.ts";
 import { withEngine } from "../../support/engine-harness.ts";
 import type { RuntimeId } from "../../support/runtimes.ts";
+import {
+  keepCheckpoint,
+  keptCheckpoint,
+  keptPayload,
+} from "../../support/state-files.ts";
 
 interface RuntimeScenario {
   runtimeId: RuntimeId;
@@ -623,18 +628,19 @@ slow(
         await seedClient.close();
       }
 
-      const store = new CheckpointStore(stateDir);
-      const sidecar = store.snapshot(sessionId)!;
-      const inlineJson = JSON.parse(
-        readFileSync(sidecar.payloadAbsolutePath!, "utf8"),
-      ) as unknown;
-      store.write(sessionId, {
-        ...sidecar.manifest,
+      // As one committed by a bayma that kept it in its manifest.
+      const inlineJson: unknown = JSON.parse(
+        readFileSync(keptPayload(stateDir, sessionId), "utf8"),
+      );
+      const bytes = JSON.stringify(inlineJson);
+      keepCheckpoint(stateDir, sessionId, {
+        ...keptCheckpoint(stateDir, sessionId),
         payloadKind: "json-inline",
         payloadPath: undefined,
         inlineJson,
+        byteLength: Buffer.byteLength(bytes),
+        sha256: new Bun.CryptoHasher("sha256").update(bytes).digest("hex"),
       });
-      expect(store.read(sessionId)?.payloadKind).toBe("json-inline");
 
       const recoveryClient = await connectCheckpointed(stateDir);
       try {
@@ -652,7 +658,9 @@ slow(
         await recoveryClient.close();
       }
 
-      expect(store.read(sessionId)?.payloadKind).toBe("text-sidecar");
+      expect(keptCheckpoint(stateDir, sessionId).payloadKind).toBe(
+        "text-sidecar",
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -742,7 +750,7 @@ slow(
 
           const exec = await actor.run(
             sessionId,
-            "globalThis.keep += 1; globalThis.$checkpoint = { keep: globalThis.keep }; keep",
+            "globalThis.$checkpoint = { keep: globalThis.$checkpoint.keep + 1 }; globalThis.$checkpoint.keep",
             10_000,
           );
           expect(exec.status).toBe("ok");
@@ -758,7 +766,6 @@ slow(
       {
         resolveCreatePolicy: () => ({
           durabilityMode: "checkpointed",
-          bootstrapCode: "globalThis.keep = globalThis.$checkpoint?.keep ?? 0;",
         }),
       },
     );

@@ -1,28 +1,24 @@
 import { resolve } from "node:path";
 import { aggregateFailure, failureMessage } from "@bayma/core/failure";
+import { Histories, layer, StateDirectory } from "@bayma/persistence";
+import { Context, Exit, Layer, Scope } from "effect";
+import { run } from "./effect.ts";
 import type { RuntimeAdapter } from "./runtime/adapter.ts";
 import { RuntimeRegistry, type RuntimeBinding } from "./runtime/registry.ts";
 import type { SessionEventSink } from "./session/events.ts";
-import { SessionCatalogStore } from "./session/catalog-store.ts";
-import { ExecHistoryStore } from "./session/exec-history-store.ts";
-import { CheckpointStore } from "./session/checkpoint-store.ts";
 import {
   SessionManager,
   validateSessionManagerOptions,
   type SessionManagerOptions,
 } from "./session/session-manager.ts";
 import { removeAllExecFileWorkspaces } from "./runtime/exec-files.ts";
-import {
-  acquireStateDirectoryLease,
-  type StateDirectoryLease,
-} from "./runtime/state-directory-lease.ts";
 import { observeSessions } from "./session/telemetry.ts";
 import { inSpan, report } from "./telemetry/record.ts";
 
 // If initialization cannot prove that its transport stopped, retaining the
-// lease until process exit is safer than allowing another runtime to mutate
-// the same state beside a potentially live transport.
-const unsafeInitializationLeasesHeldUntilExit = new Set<StateDirectoryLease>();
+// state directory until process exit is safer than allowing another runtime
+// to mutate the same state beside a potentially live transport.
+const heldUntilExit = new Set<Scope.Scope>();
 
 export interface EngineConfig extends SessionManagerOptions {
   stateDir: string;
@@ -31,9 +27,8 @@ export interface EngineConfig extends SessionManagerOptions {
 export interface Engine {
   registry: RuntimeRegistry;
   manager: SessionManager;
-  catalogStore: SessionCatalogStore;
-  historyStore: ExecHistoryStore;
-  checkpointStore: CheckpointStore;
+  /** Where it keeps its state, which it alone writes until its shutdown. */
+  stateDir: string;
   shutdown: () => Promise<void>;
 }
 
@@ -55,59 +50,37 @@ async function openEngine(
   emit: SessionEventSink,
 ): Promise<Engine> {
   validateSessionManagerOptions(config);
-  const lease = await acquireStateDirectoryLease(resolve(config.stateDir));
-  const rootDir = lease.stateDir;
+  // The state directory is its own until this ends.
+  const scope = Scope.makeUnsafe();
+  const release = () => run(Scope.close(scope, Exit.void));
   let registry: RuntimeRegistry | undefined;
-  let catalogStore: SessionCatalogStore;
-  let historyStore: ExecHistoryStore;
-  let checkpointStore: CheckpointStore;
   let manager: SessionManager;
+  let stateDir: string;
   try {
+    const kept = await run(
+      Layer.buildWithScope(layer(resolve(config.stateDir)), scope),
+    );
+    stateDir = Context.get(kept, StateDirectory).directory;
     registry = new RuntimeRegistry(runtimes);
-    catalogStore = new SessionCatalogStore(rootDir);
-    historyStore = new ExecHistoryStore(rootDir);
-    checkpointStore = new CheckpointStore(rootDir);
     // A cleanup, which says what it could not do and never stops the start.
     const leftWorkspaces = removeAllExecFileWorkspaces(
-      historyStore.execBundlesDir,
+      Context.get(kept, Histories).bundles,
     );
     if (leftWorkspaces)
       report(
         `bayma: could not remove the execs' file workspaces the server before left: ${failureMessage(leftWorkspaces)}`,
       );
-    manager = new SessionManager(
-      registry,
-      catalogStore,
-      historyStore,
-      checkpointStore,
-      config,
-      emit,
-    );
+    manager = new SessionManager(registry, kept, config, emit, scope);
     await manager.loadCatalog();
   } catch (error) {
-    const cleanupFailures: unknown[] = [];
-    let registryStopped = registry === undefined;
-    if (registry) {
-      try {
-        await registry.shutdown();
-        registryStopped = true;
-      } catch (cleanupError) {
-        cleanupFailures.push(cleanupError);
-      }
-    }
-    if (registryStopped) {
-      try {
-        await lease.release();
-      } catch (cleanupError) {
-        cleanupFailures.push(cleanupError);
-      }
-    } else {
-      unsafeInitializationLeasesHeldUntilExit.add(lease);
-    }
-    if (cleanupFailures.length > 0) {
+    try {
+      await registry?.shutdown();
+      await release();
+    } catch (cleanupError) {
+      heldUntilExit.add(scope);
       throw aggregateFailure(
         "Bayma catalog load failed and transport cleanup was incomplete",
-        [error, ...cleanupFailures],
+        [error, cleanupError],
       );
     }
     throw error;
@@ -116,14 +89,12 @@ async function openEngine(
   return {
     registry,
     manager,
-    catalogStore,
-    historyStore,
-    checkpointStore,
+    stateDir,
     shutdown: () =>
       inSpan("bayma.shutdown", {}, async () => {
         stopObservingSessions();
         await manager.shutdown();
-        await lease.release();
+        await release();
       }),
   };
 }

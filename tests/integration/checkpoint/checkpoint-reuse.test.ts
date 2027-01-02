@@ -1,14 +1,18 @@
 import { expect, promised, slow } from "@bayma/testing";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { CheckpointStore, type SessionCheckpoint } from "@bayma/engine";
 import {
   waitForSettledExec,
   McpStdioClient,
   type ExecSnapshot,
 } from "../../support/mcp-stdio-client.ts";
 import type { RuntimeId } from "../../support/runtimes.ts";
+import {
+  keepCheckpoint,
+  keptCheckpoint,
+  keptPayload,
+} from "../../support/state-files.ts";
 
 // With --checkpoint-reuse on, a Python session reads its committed checkpoint
 // only as an exec reads it, and a Bun or Python session whose exec left its
@@ -60,22 +64,13 @@ async function run(
   return settled.result_text ?? "";
 }
 
-/** The session's committed checkpoint's manifest. */
-function manifest(
-  stateDir: string,
-  sessionId: string,
-): SessionCheckpoint | null {
-  return new CheckpointStore(stateDir).inspect(sessionId).checkpoint;
-}
-
 /** The value the session's committed Python checkpoint holds, as pickle reads it, as JSON. */
 function committedPython(stateDir: string, sessionId: string): string {
-  const snapshot = new CheckpointStore(stateDir).snapshot(sessionId);
   const read = Bun.spawnSync([
     "python3",
     "-c",
     "import json, pickle, sys; print(json.dumps(pickle.load(open(sys.argv[1], 'rb')), sort_keys=True))",
-    snapshot!.payloadAbsolutePath!,
+    keptPayload(stateDir, sessionId),
   ]);
   expect(read.stderr.toString()).toBe("");
   return read.stdout.toString().trim();
@@ -117,7 +112,7 @@ async function script(
       }
       results.push(await run(client, sessionId, code));
       await Bun.sleep(pauseAfterMs);
-      revisions.push(manifest(stateDir, sessionId)?.revision);
+      revisions.push(keptCheckpoint(stateDir, sessionId)?.revision);
     }
     return {
       results,
@@ -235,29 +230,19 @@ slow(
             : '$checkpoint = { n: 1 }; "seeded"',
         );
         await run(client, sessionId, '"left"');
-        const made = manifest(stateDir, sessionId)!;
+        const made = keptCheckpoint(stateDir, sessionId);
         await client.close();
         // As an older runtime made it.
-        const path = new CheckpointStore(stateDir).manifestPath(sessionId);
-        const written = JSON.parse(
-          readFileSync(path, "utf8"),
-        ) as SessionCheckpoint;
-        writeFileSync(
-          path,
-          JSON.stringify({
-            ...written,
-            compatibility: {
-              ...written.compatibility,
-              runtimeVersion: "0.0.1",
-            },
-          }),
-        );
+        keepCheckpoint(stateDir, sessionId, {
+          ...made,
+          compatibility: { ...made.compatibility, runtimeVersion: "0.0.1" },
+        });
         client = await serve(stateDir, "on");
         await client.callTool("session.acquire_controller", {
           session_id: sessionId,
         });
         await run(client, sessionId, '"left again"');
-        const now = manifest(stateDir, sessionId)!;
+        const now = keptCheckpoint(stateDir, sessionId);
         expect(now.revision).not.toBe(made.revision);
         expect(now.compatibility).toEqual(made.compatibility);
         expect(now.sha256).toBe(made.sha256);
@@ -363,7 +348,7 @@ slow(
           '"gone"',
         ].join("\n"),
       );
-      const committed = manifest(stateDir, sessionId)!.revision;
+      const committed = keptCheckpoint(stateDir, sessionId).revision;
       expect(await run(client, sessionId, "1 + 1")).toBe("2");
       const read = await waitForSettledExec(
         client,
@@ -381,7 +366,7 @@ slow(
         "ModuleNotFoundError: No module named 'counted'",
       );
       // What is committed stays as it was.
-      expect(manifest(stateDir, sessionId)!.revision).toBe(committed);
+      expect(keptCheckpoint(stateDir, sessionId).revision).toBe(committed);
     } finally {
       await client?.close().catch(() => undefined);
       rmSync(root, { recursive: true, force: true });

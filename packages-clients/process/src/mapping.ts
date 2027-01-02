@@ -46,7 +46,7 @@ const userIn = (text: string): string | undefined =>
  * The processes of this process's user, other than this one, that map a file under one of the
  * directories `roots`, as each one's /proc/<pid>/maps says: none where /proc cannot be read.
  */
-export const processesMapping = Effect.fn("processesMapping")(function* (
+export const processesMapping = Effect.fnUntraced(function* (
   roots: ReadonlyArray<string>,
 ) {
   const fs = yield* FileSystem.FileSystem;
@@ -96,9 +96,7 @@ export const processesMapping = Effect.fn("processesMapping")(function* (
  * Kills `found` (SIGKILL) if its pid is still its own, of the start time it was found with, read
  * again just before: whether it did.
  */
-export const killIfStill = Effect.fn("killIfStill")(function* (
-  found: MappingProcess,
-) {
+export const killIfStill = Effect.fnUntraced(function* (found: MappingProcess) {
   const startTime = yield* startTimeAt(found.pid);
   return Option.contains(startTime, found.startTime)
     ? yield* sendSignal(found.pid, "SIGKILL")

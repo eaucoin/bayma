@@ -171,6 +171,12 @@ export class FakeTransport implements RuntimeTransport {
     session.writes.shift();
   }
 
+  /** Once the session's runtime was written an exec it has yet to end. */
+  async written(sessionId: string): Promise<void> {
+    while (this.requireSession(sessionId).writes.length === 0)
+      await Bun.sleep(1);
+  }
+
   pendingEventPrefix(sessionId: string): string {
     const write = this.requireSession(sessionId).writes[0];
     if (!write) {

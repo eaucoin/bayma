@@ -24,7 +24,10 @@ slow(
         expect(interrupted.status).toBe("interrupted");
         expect(interrupted.interruptionReason).toBe("controller_request");
 
-        const exec = await actor.run(sessionId, "keep + 1");
+        const exec = await actor.run(
+          sessionId,
+          "globalThis.$checkpoint.keep + 1",
+        );
         expect(exec.status).toBe("ok");
         expect(
           exec.messages.some(
@@ -36,7 +39,6 @@ slow(
       {
         resolveCreatePolicy: () => ({
           durabilityMode: "checkpointed",
-          bootstrapCode: "globalThis.keep = globalThis.$checkpoint?.keep ?? 0;",
         }),
       },
     );

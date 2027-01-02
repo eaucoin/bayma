@@ -1,12 +1,10 @@
 import { expect, promised, slow } from "@bayma/testing";
-import {
-  SessionCatalogStore,
-  CheckpointStore,
-  ExecHistoryStore,
-  sessionExecUri,
-  sessionUri,
-} from "@bayma/engine";
+import { sessionExecUri, sessionUri } from "@bayma/engine";
 import { McpStdioClient } from "../../support/mcp-stdio-client.ts";
+import {
+  keepLegacyCheckpoint,
+  keepSession,
+} from "../../support/state-files.ts";
 import { withTempDir } from "../../support/temp.ts";
 
 const poisonedStateStartupBudgetMs = 5_000;
@@ -17,69 +15,49 @@ slow(
   "a server is started",
   promised(async () => {
     await withTempDir(async (dir) => {
-      const catalogStore = new SessionCatalogStore(dir);
-      const historyStore = new ExecHistoryStore(dir);
-      const checkpointStore = new CheckpointStore(dir);
-
-      catalogStore.write({
-        sessionId: "sess_recoverable",
-        runtimeId: "bun",
-        title: "recoverable",
-        cwd: process.cwd(),
-        status: "live_busy",
-        durabilityMode: "checkpointed",
-        bootstrapCode:
-          "globalThis.answer = globalThis.$checkpoint?.answer ?? 0;",
-        checkpointRevision: "ckpt_good",
-        checkpointUpdatedAtMs: 2,
-        runtimeGeneration: 5,
-        createdAtMs: 1,
-        updatedAtMs: 2,
-        closed: false,
-        cols: 80,
-        rows: 24,
-      });
-      historyStore.write("sess_recoverable", [
+      keepSession(
+        dir,
+        "sess_recoverable",
         {
-          execId: "exec_poison",
-          code: "await new Promise(() => {})",
-          status: "running",
-          submittedAtMs: 1,
-          startedAtMs: 1,
-          messages: [],
+          cwd: process.cwd(),
+          status: "live_busy",
+          checkpointRevision: "ckpt_good",
+          checkpointUpdatedAtMs: 2,
+          runtimeGeneration: 5,
         },
-      ]);
-      checkpointStore.write("sess_recoverable", {
-        revision: "ckpt_good",
-        updatedAtMs: 2,
-        value: { answer: 41 },
+        [
+          {
+            execId: "exec_poison",
+            code: "await new Promise(() => {})",
+            status: "running",
+            submittedAtMs: 1,
+            startedAtMs: 1,
+            messages: [],
+          },
+        ],
+      );
+      keepLegacyCheckpoint(dir, "sess_recoverable", "ckpt_good", {
+        answer: 41,
       });
-
-      catalogStore.write({
-        sessionId: "sess_quarantined",
-        runtimeId: "bun",
-        title: "quarantined",
-        cwd: process.cwd(),
-        status: "live_idle",
-        durabilityMode: "checkpointed",
-        checkpointRevision: "ckpt_missing",
-        checkpointUpdatedAtMs: 2,
-        runtimeGeneration: 3,
-        createdAtMs: 1,
-        updatedAtMs: 2,
-        closed: false,
-        cols: 80,
-        rows: 24,
-      });
-      historyStore.write("sess_quarantined", [
+      keepSession(
+        dir,
+        "sess_quarantined",
         {
-          execId: "exec_old",
-          code: "42",
-          status: "queued",
-          submittedAtMs: 1,
-          messages: [],
+          cwd: process.cwd(),
+          checkpointRevision: "ckpt_missing",
+          checkpointUpdatedAtMs: 2,
+          runtimeGeneration: 3,
         },
-      ]);
+        [
+          {
+            execId: "exec_old",
+            code: "42",
+            status: "queued",
+            submittedAtMs: 1,
+            messages: [],
+          },
+        ],
+      );
 
       const startedAtMs = Date.now();
       const client = await McpStdioClient.connect({ stateDir: dir });
@@ -165,7 +143,7 @@ slow(
           result_text: string;
         }>("exec", {
           session_id: "sess_recoverable",
-          code: "answer + 1",
+          code: "$checkpoint.answer + 1",
           yield_time_ms: 1_000,
         });
         expect(snapshot.done).toBe(true);

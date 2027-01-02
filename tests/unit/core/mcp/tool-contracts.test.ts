@@ -5,16 +5,8 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/mini";
-import {
-  CheckpointStore,
-  createMcpApplication,
-  createModelSurface,
-  ExecHistoryStore,
-  RuntimeRegistry,
-  SessionCatalogStore,
-  SessionManager,
-} from "@bayma/engine";
-import { bunAdapter } from "@bayma/runtime-bun";
+import { createMcpApplication, createModelSurface } from "@bayma/engine";
+import { engineOn } from "../../../support/fake-engine.ts";
 import { FakeTransport } from "../../../support/fake-transport.ts";
 import { withTempDir } from "../../../support/temp.ts";
 import { toolSchemas } from "../../../../packages/core/src/mcp/tools.ts";
@@ -32,22 +24,7 @@ async function withServers(
   fn: (clients: Client[]) => Promise<void>,
 ): Promise<void> {
   await withTempDir(async (dir) => {
-    const registry = new RuntimeRegistry([
-      { adapter: bunAdapter, transport: new FakeTransport(false) },
-    ]);
-    const manager = new SessionManager(
-      registry,
-      new SessionCatalogStore(dir),
-      new ExecHistoryStore(dir),
-      new CheckpointStore(dir),
-      {
-        maxSessions: 8,
-        warnUsagePercent: 75,
-        defaultCols: 80,
-        defaultRows: 24,
-      },
-      () => undefined,
-    );
+    const { manager, registry } = await engineOn(dir, new FakeTransport(false));
     const applications = Array.from({ length: count }, () =>
       createMcpApplication(
         manager,

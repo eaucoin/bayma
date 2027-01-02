@@ -436,7 +436,10 @@
   "logs": {
     "session <sess> closed: closed": {
       "severity": "INFO",
-      "attributes": []
+      "attributes": [
+        "bayma.runtime",
+        "bayma.session.id"
+      ]
     },
     "session <sess> is recovering": {
       "severity": "INFO",
@@ -461,7 +464,7 @@
         "bayma.session.id"
       ]
     },
-    "session <sess> was quarantined: Error: transport session <sess> failed to start: spawn /bin/sh ENOENT": {
+    "session <sess> was quarantined: transport session <sess> failed to start: spawn /bin/sh ENOENT": {
       "severity": "WARN",
       "attributes": [
         "bayma.runtime",

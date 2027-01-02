@@ -3,17 +3,13 @@ import { expect, live, promised, slow } from "@bayma/testing";
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport } from "@modelcontextprotocol/server";
 import {
-  CheckpointStore,
   createMcpApplication,
   createModelSurface,
-  ExecHistoryStore,
   type McpApplication,
-  RuntimeRegistry,
+  type RuntimeRegistry,
   SESSIONS_URI,
-  SessionCatalogStore,
-  SessionManager,
 } from "@bayma/engine";
-import { bunAdapter } from "@bayma/runtime-bun";
+import { engineOn } from "../../../support/fake-engine.ts";
 import { FakeTransport } from "../../../support/fake-transport.ts";
 import { withTempDir } from "../../../support/temp.ts";
 import { z } from "../../../../packages/core/src/zod.ts";
@@ -34,22 +30,7 @@ async function withManager(
   ) => Promise<void>,
 ): Promise<void> {
   await withTempDir(async (dir) => {
-    const registry = new RuntimeRegistry([
-      { adapter: bunAdapter, transport: new FakeTransport(false) },
-    ]);
-    const manager = new SessionManager(
-      registry,
-      new SessionCatalogStore(dir),
-      new ExecHistoryStore(dir),
-      new CheckpointStore(dir),
-      {
-        maxSessions: 8,
-        warnUsagePercent: 75,
-        defaultCols: 80,
-        defaultRows: 24,
-      },
-      () => undefined,
-    );
+    const { manager, registry } = await engineOn(dir, new FakeTransport(false));
     const surface = createModelSurface(registry, SNAPSHOT_TOKEN_LIMIT);
     try {
       await fn(

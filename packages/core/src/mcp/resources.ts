@@ -160,7 +160,7 @@ export function registerMcpResources(
         "An image an exec showed, as the image message at seq of its messages.",
     },
     async (uri, { sessionId, execId, seq }) => {
-      const image = manager.execImage(
+      const image = await manager.execImage(
         templateValue(sessionId, "sessionId"),
         templateValue(execId, "execId"),
         Number(templateValue(seq, "seq")),
@@ -170,7 +170,7 @@ export function registerMcpResources(
           {
             uri: uri.href,
             mimeType: image.mimeType,
-            blob: image.bytes.toString("base64"),
+            blob: Buffer.from(image.bytes).toString("base64"),
           },
         ],
       };

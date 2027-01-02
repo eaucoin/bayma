@@ -61,7 +61,7 @@ export type SessionEvent =
     })
   | (OfSession & {
       readonly type: "session/checkpointFailed";
-      readonly execId?: string;
+      readonly execId?: string | undefined;
       readonly reason: string;
     })
   | (OfSession & {
@@ -71,7 +71,7 @@ export type SessionEvent =
     })
   | (OfSession & {
       readonly type: "session/controllerChanged";
-      readonly actorId?: string;
+      readonly actorId?: string | undefined;
     })
   | (OfSession & {
       readonly type: "session/recoveryFinished" | "session/recoveryStarted";
@@ -89,7 +89,7 @@ export type SessionEvent =
   | (OfSession & {
       readonly type: "session/statusChanged";
       readonly status: SessionStatus;
-      readonly reason?: string;
+      readonly reason?: string | undefined;
     })
   | {
       readonly type: "session/pressureWarning";

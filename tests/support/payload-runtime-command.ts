@@ -15,16 +15,24 @@
 import { rmSync, writeFileSync } from "node:fs";
 import {
   applyPayloadEnvironment,
-  CheckpointStore,
-  ExecHistoryStore,
   preparePayloadRuntime,
   type RuntimeId,
-  RuntimeRegistry,
-  SessionCatalogStore,
-  SessionManager,
+  type StartSessionInput,
+  type TransportSessionHandle,
 } from "@bayma/engine";
-import { bunAdapter } from "@bayma/runtime-bun";
-import { CountingTransport } from "./session-fixture.ts";
+import { engineOn } from "./fake-engine.ts";
+import { FakeTransport } from "./fake-transport.ts";
+
+class CountingTransport extends FakeTransport {
+  startCount = 0;
+
+  override async startSession(
+    input: StartSessionInput,
+  ): Promise<TransportSessionHandle> {
+    this.startCount += 1;
+    return super.startSession(input);
+  }
+}
 
 if (import.meta.main) {
   const [payload, stateDir, ...steps] = process.argv.slice(2);
@@ -34,14 +42,9 @@ if (import.meta.main) {
     );
   applyPayloadEnvironment(payload);
   const transport = new CountingTransport(false);
-  const manager = new SessionManager(
-    new RuntimeRegistry([{ adapter: bunAdapter, transport }]),
-    new SessionCatalogStore(stateDir),
-    new ExecHistoryStore(stateDir),
-    new CheckpointStore(stateDir),
-    { maxSessions: 8, warnUsagePercent: 75, defaultCols: 80, defaultRows: 24 },
-    () => undefined,
-  );
+  const engine = await engineOn(stateDir, transport, {
+    resolveCreatePolicy: () => ({ durabilityMode: "ephemeral" }),
+  });
   for (const step of steps) {
     const at = step.indexOf(":");
     const [kind, value] = [step.slice(0, at), step.slice(at + 1)];
@@ -51,13 +54,7 @@ if (import.meta.main) {
         preparePayloadRuntime(value as RuntimeId);
         console.log(JSON.stringify("ok"));
       } else if (kind === "create") {
-        await manager.createWithPolicy(
-          "actor_1",
-          "payload",
-          stateDir,
-          { durabilityMode: "ephemeral" },
-          "controller",
-        );
+        await engine.manager.create("actor_1", "payload", stateDir);
         console.log(JSON.stringify({ starts: transport.startCount }));
       } else if (kind === "rm") {
         rmSync(value);
@@ -75,5 +72,5 @@ if (import.meta.main) {
       );
     }
   }
-  await manager.shutdown();
+  await engine.shutdown();
 }

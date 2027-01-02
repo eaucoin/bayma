@@ -189,6 +189,23 @@
         "@bayma/testing": "workspace:*",
       },
     },
+    "packages-engine/sessions": {
+      "name": "@bayma/sessions",
+      "version": "0.15.27",
+      "dependencies": {
+        "@bayma/core": "workspace:*",
+        "@bayma/criu": "workspace:*",
+        "@bayma/model": "workspace:*",
+        "@bayma/persistence": "workspace:*",
+        "@bayma/process": "workspace:*",
+        "@bayma/runtime-host": "workspace:*",
+        "@bayma/sandbox": "workspace:*",
+        "effect": "catalog:",
+      },
+      "devDependencies": {
+        "@bayma/testing": "workspace:*",
+      },
+    },
     "packages-entrypoints/cli": {
       "name": "@bayma/cli",
       "version": "0.15.27",
@@ -220,6 +237,7 @@
         "@bayma/process": "workspace:*",
         "@bayma/runtime-host": "workspace:*",
         "@bayma/sandbox": "workspace:*",
+        "@bayma/sessions": "workspace:*",
         "@effect/platform-bun": "catalog:",
         "effect": "catalog:",
       },
@@ -353,6 +371,8 @@
     "@bayma/sandbox": ["@bayma/sandbox@workspace:packages-engine/sandbox"],
 
     "@bayma/server": ["@bayma/server@workspace:packages/server"],
+
+    "@bayma/sessions": ["@bayma/sessions@workspace:packages-engine/sessions"],
 
     "@bayma/static": ["@bayma/static@workspace:packages-build/static"],
 

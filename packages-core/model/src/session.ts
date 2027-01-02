@@ -24,22 +24,22 @@ export type SessionRole = typeof SessionRole.Type;
 export interface SessionSummary {
   readonly sessionId: string;
   /** None of one whose catalog entry cannot be read. */
-  readonly runtimeId?: RuntimeId;
+  readonly runtimeId?: RuntimeId | undefined;
   readonly title: string;
   readonly cwd: string;
   readonly status: SessionStatus;
-  readonly quarantineReason?: string;
+  readonly quarantineReason?: string | undefined;
   readonly createdAtMs: number;
   readonly updatedAtMs: number;
-  readonly controllerActorId?: string;
+  readonly controllerActorId?: string | undefined;
   readonly observerActorIds: ReadonlyArray<string>;
   readonly historyLength: number;
 }
 
 export interface SessionDetail extends SessionSummary {
-  readonly activeExecId?: string;
+  readonly activeExecId?: string | undefined;
   readonly queuedExecIds: ReadonlyArray<string>;
-  readonly latestExecId?: string;
+  readonly latestExecId?: string | undefined;
   readonly execCount: number;
 }
 

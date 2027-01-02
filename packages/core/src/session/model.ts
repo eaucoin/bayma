@@ -45,7 +45,7 @@ export interface ExecActivity {
    */
   idleSinceMs: number | null;
   /**
-   * The state directory's generation (see StateGeneration): a save of the
+   * The state directory's generation (Generation, in @bayma/persistence): a save of the
    * sandbox that caught another may no longer be restored.
    */
   generation: number;

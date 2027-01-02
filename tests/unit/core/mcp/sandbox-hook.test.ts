@@ -343,7 +343,7 @@ live(
       const calls: string[] = [];
       const manager = {
         syncToStorage: async () => void calls.push("synced"),
-        sandboxSaving: () => {
+        sandboxSaving: async () => {
           calls.push("caught");
           return CAUGHT;
         },
@@ -712,29 +712,33 @@ live(
 
 live(
   "a restored server tells its sessions, and does not where the fence refuses",
-  promised(() => {
+  promised(async () => {
     const calls: string[] = [];
     const manager = (refuses: boolean) => ({
-      assertSandboxRestorable: () => {
+      assertSandboxRestorable: async () => {
         calls.push("fence");
         if (refuses) throw new Error("the state directory has moved on");
       },
-      sandboxRestored: (savedAtMs: number, stopReason?: string) =>
+      sandboxRestored: async (savedAtMs: number, stopReason?: string) =>
         void calls.push(
           `sessions told of ${savedAtMs}${stopReason === undefined ? "" : `, stopped as ${stopReason}`}`,
         ),
     });
 
-    restoreSandboxServer(manager(false), 7);
+    await restoreSandboxServer(manager(false), 7);
     expect(calls.splice(0)).toEqual(["fence", "sessions told of 7"]);
-    restoreSandboxServer(manager(false), 7, "it ran out of its memory (4Gi)");
+    await restoreSandboxServer(
+      manager(false),
+      7,
+      "it ran out of its memory (4Gi)",
+    );
     expect(calls.splice(0)).toEqual([
       "fence",
       "sessions told of 7, stopped as it ran out of its memory (4Gi)",
     ]);
     // Refused, the restore fails, and the server it would have restored does
     // nothing.
-    expect(() => restoreSandboxServer(manager(true), 7)).toThrow(
+    await expect(restoreSandboxServer(manager(true), 7)).rejects.toThrow(
       "the state directory has moved on",
     );
     expect(calls.splice(0)).toEqual(["fence"]);

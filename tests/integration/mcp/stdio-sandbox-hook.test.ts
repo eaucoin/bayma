@@ -2,7 +2,6 @@ import { expect, promised, slow } from "@bayma/testing";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { STATE_GENERATION_FILE } from "@bayma/engine";
 import { McpStdioClient } from "../../support/mcp-stdio-client.ts";
 import { runSandboxHookCommand } from "../../support/runtimes.ts";
 
@@ -56,7 +55,7 @@ slow(
         await runSandboxHookCommand(stateDir, "save", "arguments"),
       ).toEqual({ status: 0, stderr: "" });
       // The sandbox, saved live, ran on, and told a client of a change.
-      const path = join(stateDir, STATE_GENERATION_FILE);
+      const path = join(stateDir, "generation.json");
       const { generation } = JSON.parse(readFileSync(path, "utf8")) as {
         generation: number;
       };

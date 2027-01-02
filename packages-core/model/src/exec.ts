@@ -43,19 +43,21 @@ export type ExecImage = typeof ExecImage.Type;
 
 const TextKind = Schema.Literals(["stdout", "stderr", "result", "error"]);
 
-const MessageFields = {
-  seq: Count,
-  messageId: Schema.NonEmptyString,
-  occurredAtMs: Millis,
-};
+const MessageFields = { seq: Count, messageId: Schema.NonEmptyString };
 
 /** What an exec said: text, or an image it showed. */
 export const ExecMessage = Schema.Union([
-  Schema.Struct({ ...MessageFields, kind: TextKind, text: Schema.String }),
+  Schema.Struct({
+    ...MessageFields,
+    kind: TextKind,
+    text: Schema.String,
+    occurredAtMs: Millis,
+  }),
   Schema.Struct({
     ...MessageFields,
     kind: Schema.Literal("image"),
     text: Schema.Literal(""),
+    occurredAtMs: Millis,
     image: ExecImage,
   }),
 ]);
@@ -262,12 +264,16 @@ export const saying = (
   atMs: number,
 ): readonly [Exec, ExecMessage] => {
   const seq = exec.messages.length + 1;
-  const message: ExecMessage = {
-    seq,
-    messageId: `${exec.execId}_${seq}`,
-    occurredAtMs: Math.min(timeIn(exec, atMs), exec.finishedAtMs ?? Infinity),
-    ...said,
-  };
+  const of = { seq, messageId: `${exec.execId}_${seq}` };
+  const occurredAtMs = Math.min(
+    timeIn(exec, atMs),
+    exec.finishedAtMs ?? Infinity,
+  );
+  // In the order its clients have always had them in.
+  const message: ExecMessage =
+    said.kind === "image"
+      ? { ...of, kind: said.kind, text: "", occurredAtMs, image: said.image }
+      : { ...of, kind: said.kind, text: said.text, occurredAtMs };
   return [{ ...exec, messages: [...exec.messages, message] }, message];
 };
 

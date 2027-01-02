@@ -3,6 +3,7 @@
  * they come back from, as they are on disk and on the wire, with nothing of how they come about.
  */
 export * from "./checkpoint.ts";
+export * from "./envelope.ts";
 export * from "./event.ts";
 export * from "./exec.ts";
 export * from "./ids.ts";

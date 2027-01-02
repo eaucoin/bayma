@@ -1,6 +1,6 @@
 import { spyOn } from "bun:test";
 import { expect, live, promised, slow } from "@bayma/testing";
-import { chmodSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   assertDoctorProcessResult,
@@ -8,11 +8,12 @@ import {
   doctorSuccessOutput,
   runDoctor,
   snapshotterOf,
-  SessionCatalogStore,
-  CheckpointStore,
-  ExecHistoryStore,
 } from "@bayma/engine";
 import { bunAdapter } from "@bayma/runtime-bun";
+import {
+  keepLegacyCheckpoint,
+  keepSession,
+} from "../../support/state-files.ts";
 import { withTempDir } from "../../support/temp.ts";
 
 slow(
@@ -21,42 +22,27 @@ slow(
   promised(async () => {
     await withTempDir(async (dir) => {
       const sessionId = "sess_preexisting";
-      const catalog = new SessionCatalogStore(dir);
-      const history = new ExecHistoryStore(dir);
-      const checkpoints = new CheckpointStore(dir);
-      const checkpoint = checkpoints.writeCommit(sessionId, {
-        runtimeId: "bun",
-        codecId: "json-v1",
-        codecVersion: 1,
-        payloadKind: "json-inline",
-        inlineJson: { answer: 41 },
-      });
-      history.write(sessionId, []);
-      catalog.write({
-        sessionId,
-        runtimeId: "bun",
-        title: "preexisting",
-        cwd: dir,
+      keepSession(dir, sessionId, {
         status: "suspended",
-        durabilityMode: "checkpointed",
-        checkpointRevision: checkpoint.revision,
-        checkpointUpdatedAtMs: checkpoint.updatedAtMs,
-        runtimeGeneration: 1,
-        createdAtMs: checkpoint.updatedAtMs,
-        updatedAtMs: checkpoint.updatedAtMs,
-        closed: false,
-        cols: 80,
-        rows: 24,
+        checkpointRevision: "ckpt_kept",
+        checkpointUpdatedAtMs: 2,
       });
+      keepLegacyCheckpoint(dir, sessionId, "ckpt_kept", { answer: 41 });
+      const kept = () =>
+        Object.fromEntries(
+          [...new Bun.Glob("{sessions,histories,checkpoints}/**").scanSync(dir)]
+            .sort()
+            .map((file) => [
+              file,
+              JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown,
+            ]),
+        );
+      const before = kept();
 
       await runDoctor([bunAdapter], { cwd: dir, stateDir: dir });
 
-      expect(catalog.read(sessionId)?.status).toBe("suspended");
-      expect(checkpoints.read(sessionId)?.inlineJson).toEqual({ answer: 41 });
-      expect(history.read(sessionId)).toEqual([]);
-      expect(catalog.list().entries.map((entry) => entry.sessionId)).toEqual([
-        sessionId,
-      ]);
+      expect(kept()).toEqual(before);
+      expect(Object.keys(before)).toHaveLength(3);
     });
   }),
 );

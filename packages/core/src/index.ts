@@ -42,26 +42,7 @@ export {
   type SessionCreatePolicy,
   type RuntimeMemoryBudget,
   type SessionManagerOptions,
-  type SessionRecord,
 } from "./session/session-manager.ts";
-export * from "./session/retention-policy.ts";
-export { hostAnonymousBytes } from "./session/host-memory.ts";
-export * from "./session/catalog-store.ts";
-export * from "./session/checkpoint-store.ts";
-export * from "./session/exec-history-store.ts";
-export * from "./session/state-generation.ts";
-export {
-  killIfStill,
-  type MappingProcess,
-  procHidepid,
-} from "./runtime/mapping-processes.ts";
-export * from "./session/exec-recovery.ts";
-export { EventLog } from "./session/event-log.ts";
-export {
-  ExecOutputCapture,
-  appendExecMessage,
-  imageMimeType,
-} from "./session/exec-capture.ts";
 
 // Runtimes: the adapter contract and the machinery adapters build on.
 export * from "./runtime/id.ts";
@@ -81,7 +62,7 @@ export * from "./runtime/exec-files.ts";
 export * from "./runtime/exec-markers.ts";
 export * from "./runtime/output-capture.ts";
 export * from "./runtime/asset.ts";
-export * from "./runtime/state-directory-lease.ts";
+export * from "./runtime/checkpoints.ts";
 export * from "./paths.ts";
 export * from "./sandbox.ts";
 

@@ -163,7 +163,7 @@ const onPath = Effect.fnUntraced(function* (name: string, searched: string) {
 });
 
 /** The programs on `searched`, a PATH, where both are there. */
-export const programsOn = Effect.fn("programsOn")(function* (searched: string) {
+export const programsOn = Effect.fnUntraced(function* (searched: string) {
   return Option.all({
     criu: yield* onPath(CRIU, searched),
     advancePids: yield* onPath(ADVANCE_PIDS, searched),
@@ -271,7 +271,7 @@ const make = Effect.fnUntraced(function* ({ criu, advancePids }: Programs) {
 
   const bootId = Effect.map(fs.readFileString(BOOT_ID), (text) => text.trim());
 
-  const dump = Effect.fn("Criu.dump")(
+  const dump = Effect.fnUntraced(
     function* (pid: number, directory: string, stdio: Stdio) {
       yield* fs.remove(directory, { recursive: true, force: true });
       yield* fs.makeDirectory(directory, { recursive: true, mode: 0o700 });
@@ -366,7 +366,7 @@ const make = Effect.fnUntraced(function* ({ criu, advancePids }: Programs) {
     dump,
     bootId,
     counter,
-    restoring: Effect.fn("Criu.restoring")(function* (snapshot, directory) {
+    restoring: Effect.fnUntraced(function* (snapshot, directory) {
       const pidFile = path.join(directory, RESTORED_PID_FILE);
       // The PID file appears only once this restore has finished.
       yield* fs.remove(pidFile, { force: true });
@@ -397,10 +397,7 @@ const make = Effect.fnUntraced(function* ({ criu, advancePids }: Programs) {
       Effect.map(logIn(directory, RESTORE_LOG), (log) =>
         failureOf(ended, output, log),
       ),
-    advancePast: Effect.fn("Criu.advancePast")(function* (
-      pid,
-      { wrapping = false } = {},
-    ) {
+    advancePast: Effect.fnUntraced(function* (pid, { wrapping = false } = {}) {
       const now = yield* counter;
       if (!wrapping && Option.exists(now, (at) => isPast(at, pid))) {
         return;

@@ -8,8 +8,6 @@ slow(
     const first = await EngineHarness.launch({
       resolveCreatePolicy: () => ({
         durabilityMode: "checkpointed",
-        bootstrapCode:
-          "globalThis.answer = globalThis.$checkpoint?.answer ?? 0;",
       }),
     });
     try {
@@ -37,7 +35,10 @@ slow(
         );
         expect(suspended?.status).toBe("suspended");
 
-        const exec = await reconnect.run(sessionId, "answer + 1");
+        const exec = await reconnect.run(
+          sessionId,
+          "globalThis.$checkpoint.answer + 1",
+        );
         expect(exec.status).toBe("ok");
         expect(
           exec.messages.some(

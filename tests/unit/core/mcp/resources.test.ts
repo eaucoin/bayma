@@ -9,14 +9,10 @@ import {
   SubscribedResourceUpdatePublisher,
   sessionExecUri,
   sessionUri,
-  SessionCatalogStore,
-  CheckpointStore,
-  ExecHistoryStore,
-  SessionManager,
-  RuntimeRegistry,
   createModelSurface,
 } from "@bayma/engine";
-import { bunAdapter } from "@bayma/runtime-bun";
+import { engineOn } from "../../../support/fake-engine.ts";
+import { keepSession } from "../../../support/state-files.ts";
 import { FakeTransport } from "../../../support/fake-transport.ts";
 import { withTempDir } from "../../../support/temp.ts";
 
@@ -30,29 +26,15 @@ slow(
   "much is written first",
   promised(async () => {
     await withTempDir(async (dir) => {
-      const catalogStore = new SessionCatalogStore(dir);
-      const historyStore = new ExecHistoryStore(dir);
       const sessionIds = Array.from(
         { length: SESSIONS },
         (_, index) => `sess_${String(index).padStart(4, "0")}`,
       );
       for (const sessionId of sessionIds) {
-        catalogStore.write({
+        keepSession(
+          dir,
           sessionId,
-          runtimeId: "bun",
-          title: `workbench ${sessionId}`,
-          cwd: dir,
-          status: "live_idle",
-          durabilityMode: "checkpointed",
-          runtimeGeneration: 1,
-          createdAtMs: 1,
-          updatedAtMs: 2,
-          closed: false,
-          cols: 80,
-          rows: 24,
-        });
-        historyStore.write(
-          sessionId,
+          {},
           Array.from({ length: EXECS_PER_SESSION }, (_, index) => ({
             execId: `exec_${String(index).padStart(4, "0")}`,
             code: "1 + 1",
@@ -65,23 +47,7 @@ slow(
           })),
         );
       }
-      const registry = new RuntimeRegistry([
-        { adapter: bunAdapter, transport: new FakeTransport() },
-      ]);
-      const manager = new SessionManager(
-        registry,
-        catalogStore,
-        historyStore,
-        new CheckpointStore(dir),
-        {
-          maxSessions: 8,
-          warnUsagePercent: 75,
-          defaultCols: 80,
-          defaultRows: 24,
-        },
-        () => undefined,
-      );
-      await manager.loadCatalog();
+      const { manager, registry } = await engineOn(dir, new FakeTransport());
 
       const application = createMcpApplication(
         manager,

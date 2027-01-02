@@ -81,7 +81,7 @@ export async function serveMcpStdio(
   // nothing to start again but its sessions to tell.
   let stopSandboxHook: () => Promise<void>;
   try {
-    stopSandboxHook = await serveSandboxHook(engine.catalogStore.rootDir, {
+    stopSandboxHook = await serveSandboxHook(engine.stateDir, {
       save: (options) => saveSandboxServer(manager, options),
       collect: () => manager.collectGarbage(),
       restore: async (savedAtMs, stopReason) =>
